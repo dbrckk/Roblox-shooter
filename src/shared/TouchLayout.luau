@@ -65,6 +65,44 @@ local function clearJumpButton(buttons, row, jump, gap)
     end
 end
 
+local function overlapsJump(buttons, jump)
+    for _, name in ipairs(Layout.NAMES) do
+        if intersects(buttons[name], jump) then return true end
+    end
+    return false
+end
+
+local function compactAroundJump(width, height, jump, gap)
+    local left = 0
+    for _, menu in pairs(Layout.MENU_BUTTONS) do
+        left = math.max(left, menu.x + menu.w + gap)
+    end
+    local stride = 28 + gap
+    local right = left + math.floor((width - left - 28) / stride) * stride
+    local cells = {}
+    local fireIndex
+    for y = 88, height - 28, stride do
+        local first = #cells + 1
+        for x = right, left, -stride do
+            local rect = box(x, y, 28, 28)
+            if not intersects(rect, jump) then table.insert(cells, rect) end
+        end
+        if #cells >= first + 1 then fireIndex = first end
+    end
+    if #cells < #Layout.NAMES or not fireIndex then return nil end
+
+    local buttons = { Fire = cells[fireIndex], Aim = cells[fireIndex + 1] }
+    local index = 1
+    for _, name in ipairs(Layout.NAMES) do
+        if not buttons[name] then
+            if index == fireIndex then index += 2 end
+            buttons[name] = cells[index]
+            index += 1
+        end
+    end
+    return buttons
+end
+
 function Layout.compute(width, height, preset, nativeJump)
     assert(type(width) == "number" and type(height) == "number"
         and width >= Layout.MIN_WIDTH and height >= Layout.MIN_HEIGHT, "Invalid touch viewport")
@@ -118,13 +156,17 @@ function Layout.compute(width, height, preset, nativeJump)
         clearJumpButton(buttons, WEAPONS, jump, gap)
         clearJumpButton(buttons, ACTIONS, jump, gap)
         clearJumpButton(buttons, AIM_AND_FIRE, jump, gap)
+        if overlapsJump(buttons, nativeJump) then
+            return compactAroundJump(width, height, jump, 2)
+                or compactAroundJump(width, height, nativeJump, 0) or buttons
+        end
     end
     return buttons
 end
 
 -- Also reserve a reachable settings button outside the firing cluster.
 -- Per-frame runtime cost is zero: this function runs only on resize/preset changes.
-function Layout.check(width, height, buttons)
+function Layout.check(width, height, buttons, nativeJump)
     for menuName, menu in pairs(Layout.MENU_BUTTONS) do
         if menu.x < 0 or menu.y < 88 or menu.x + menu.w > width or menu.y + menu.h > height then
             return false, "Mobile menu button outside safe viewport"
@@ -145,6 +187,9 @@ function Layout.check(width, height, buttons)
             if intersects(r, menu) then
                 return false, "Touch button overlaps a menu: " .. name
             end
+        end
+        if nativeJump and nativeJump.w > 0 and nativeJump.h > 0 and intersects(r, nativeJump) then
+            return false, "Touch button overlaps native jump: " .. name
         end
     end
     for i = 1, #Layout.NAMES do

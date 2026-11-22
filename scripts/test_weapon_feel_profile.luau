@@ -48,6 +48,12 @@ assert(durations.Sniper > durations.Pistol,
     "Sniper pose visibly persists longer than pistol")
 assert(kicks.Knife < 0 and kicks.Shotgun > kicks.AssaultRifle,
     "Knife throw and shotgun are not generic rifle recoil")
+assert(Feel.shotBack("AssaultRifle", false) > 0.055
+    and Feel.shotBack("AssaultRifle", true) <= 0.055,
+    "Only the rifle opening shot gives a heavier rearward impulse")
+assert(Feel.knifeRecovery(0.12, 0.78) > 0 and Feel.knifeRecovery(0.6, 0.78) > 0
+    and Feel.knifeRecovery(0.78, 0.78) == 0,
+    "Knife lowers after release and returns to the ready pose by the next throw")
 assert(Feel.get("Unknown") == nil)
 assert(Feel.kick("Unknown", 0, 0.5) == 0)
 assert(Feel.recover("Shotgun", 0/0, 0.1) == 0)
@@ -56,6 +62,8 @@ assert(Feel.shotEnvelope("Shotgun", math.huge) == 0)
 assert(Feel.shotEnvelope("Shotgun", -1) == 0)
 assert(Feel.mechanism("Shotgun", 0.39) == 1)
 assert(Feel.mechanism("Shotgun", 0.01) == 0)
+assert(Feel.mechanism("Shotgun", 0.70) > 0 and Feel.mechanism("Shotgun", 0.85) == 0,
+    "The pump returns to rest just before the next shot is available")
 assert(Feel.mechanism("Sniper", 0.43) == 1)
 assert(Feel.mechanism("Pistol", 0) == 1)
 assert(Feel.mechanism("Pistol", 0.20) == 0)

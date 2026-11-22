@@ -48,14 +48,14 @@ function Duel.boutWinner(healthA, maximumA, healthB, maximumB, expired)
     if not finite(healthA) or not finite(healthB)
         or not finite(maximumA) or not finite(maximumB)
         or maximumA <= 0 or maximumB <= 0 then return nil end
-    if healthA <= 0 and healthB <= 0 then return "DRAW" end
-    if healthA <= 0 then return "B" end
-    if healthB <= 0 then return "A" end
+    if healthA <= 0 and healthB <= 0 then return "DRAW", "DOUBLE_KO" end
+    if healthA <= 0 then return "B", "ELIMINATION" end
+    if healthB <= 0 then return "A", "ELIMINATION" end
     if expired ~= true then return nil end
     local a = math.min(1, healthA / maximumA)
     local b = math.min(1, healthB / maximumB)
-    if math.abs(a - b) < 0.00001 then return "DRAW" end
-    return a > b and "A" or "B"
+    if math.abs(a - b) < 0.00001 then return "DRAW", "HEALTH_TIE" end
+    return a > b and "A" or "B", "HEALTH"
 end
 -- At the deadline, surviving operators take priority. Ties are decided
 -- by remaining health as a fraction of each operator's maximum health.
@@ -64,7 +64,7 @@ function Duel.teamBoutWinner(health, maximum, expired)
     local aliveB = (health[2] > 0 and 1 or 0) + (health[4] > 0 and 1 or 0)
     if aliveA == 0 or aliveB == 0 then return Duel.boutWinner(aliveA, 2, aliveB, 2, false) end
     if expired ~= true then return nil end
-    if aliveA ~= aliveB then return aliveA > aliveB and "A" or "B" end
+    if aliveA ~= aliveB then return aliveA > aliveB and "A" or "B", "SURVIVORS" end
     return Duel.boutWinner(health[1] / maximum[1] + health[3] / maximum[3], 2,
         health[2] / maximum[2] + health[4] / maximum[4], 2, true)
 end

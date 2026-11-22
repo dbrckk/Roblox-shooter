@@ -100,8 +100,13 @@ local MUZZLE_SIGNATURES = {
         advance = 0.34, finAlpha = 0.22, duration = 0.090},
 }
 
-function Profile.muzzleSignature(weaponId)
+local RIFLE_FOLLOW_UP_FLASH = {tint = {248, 207, 143}, coreRadius = 0.17,
+    finThickness = 0.05, finWidth = 0.18, finLength = 0.34,
+    advance = 0.20, finAlpha = 0.39, duration = 0.048}
+
+function Profile.muzzleSignature(weaponId, localFollowUp)
     if weaponId == "Knife" then return nil end
+    if weaponId == "AssaultRifle" and localFollowUp then return RIFLE_FOLLOW_UP_FLASH end
     return MUZZLE_SIGNATURES[weaponId] or MUZZLE_SIGNATURES.AssaultRifle
 end
 

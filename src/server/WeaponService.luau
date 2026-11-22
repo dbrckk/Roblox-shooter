@@ -10,6 +10,7 @@ local FireEpochPolicy = require(shared:WaitForChild("FireEpochPolicy"))
 local WeaponSpreadPolicy = require(shared:WaitForChild("WeaponSpreadPolicy"))
 local DuelRoom = require(script.Parent:WaitForChild("DuelRoom"))
 local DuelCombatState = require(script.Parent:WaitForChild("DuelCombatState"))
+local DuelDiagnostics = require(script.Parent:WaitForChild("DuelDiagnostics"))
 local AimStancePolicy = require(shared:WaitForChild("AimStancePolicy"))
 local FeedbackPolicy = require(shared:WaitForChild("CombatFeedbackPolicy"))
 local RemoteGuard = require(script.Parent:WaitForChild("RemoteGuard"))
@@ -162,6 +163,9 @@ end
 
 local function sendFeedback(player, message)
     if remotes then
+        if message.kind == "Hit" and DuelDiagnostics.hasBout() then
+            DuelDiagnostics.hit(DuelCombatState.sideOf(player), message.weaponId, message.killed, os.clock())
+        end
         message.epoch = weaponRoundEpoch
         message.rangeSession = PracticeMode.session(player)
         remotes.WeaponFeedback:FireClient(player, message)
@@ -188,6 +192,7 @@ local function broadcastFireFx(player, weaponId, origin, soundOnly)
         CombatFxRelay.send(remotes.WeaponFx, {
             kind = "FireSound",
             shooterUserId = player.UserId,
+            epoch = weaponRoundEpoch,
             weaponId = weaponId,
             origin = origin,
         }, origin, player)
@@ -243,7 +248,7 @@ local function canDamage(attacker, targetPlayer, targetCharacter)
         workspace:GetAttribute("IronYardMatchMode"), DuelRoom.combatantCount())
 end
 
-local function damageHit(attacker, weaponId, config, raycastResult, origin)
+local function damageHit(attacker, weaponId, config, raycastResult, origin, diagnosticShotId)
     if not canUseWeapons(attacker) then return false end
     if not raycastResult then return false end
 
@@ -281,6 +286,7 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
     sendFeedback(attacker, {
         kind = "Hit",
         weaponId = weaponId,
+        diagnosticShotId = diagnosticShotId,
         hitPosition = raycastResult.Position,
         targetName = targetPlayer and targetPlayer.DisplayName or targetCharacter.Name,
         damage = FeedbackPolicy.actualDamage(healthBefore, targetHumanoid.Health),
@@ -496,7 +502,7 @@ local function randomSpread(direction, spreadDegrees)
         * CFrame.Angles(math.cos(theta) * radius, math.sin(theta) * radius, 0)).LookVector
 end
 
-local function fireRaycastWeapon(player, weaponId, config, direction, coneDegrees)
+local function fireRaycastWeapon(player, weaponId, config, direction, coneDegrees, diagnosticShotId)
     local character, _, head = getLiveCharacter(player)
     if not character then
         return
@@ -509,11 +515,11 @@ local function fireRaycastWeapon(player, weaponId, config, direction, coneDegree
     local shotDirection = randomSpread(direction, coneDegrees)
     local result = workspace:Raycast(origin, shotDirection * config.range, params)
     broadcastTrace(player, weaponId, origin, shotDirection, config.range, result)
-    local hit, killed = damageHit(player, weaponId, config, result, origin)
+    local hit, killed = damageHit(player, weaponId, config, result, origin, diagnosticShotId)
     PracticeRange.record(player, weaponId, 1, hit and 1 or 0, killed and 1 or 0)
 end
 
-local function firePelletWeapon(player, weaponId, config, direction, coneDegrees)
+local function firePelletWeapon(player, weaponId, config, direction, coneDegrees, diagnosticShotId)
     local character, _, head = getLiveCharacter(player)
     if not character then return end
     local origin = head.Position
@@ -621,6 +627,7 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
         local entry = confirmedHit
         sendFeedback(player, {
             kind = "Hit", weaponId = weaponId,
+            diagnosticShotId = diagnosticShotId,
             hitPosition = entry.hitPosition,
             targetName = entry.player and entry.player.DisplayName or entry.model.Name,
             headshot = entry.headshots > 0, killed = strongestPriority == 3, distance = entry.distance,
@@ -646,7 +653,7 @@ local function createKnifeVisual(origin, direction)
     return knife
 end
 
-local function fireKnife(player, weaponId, config, direction)
+local function fireKnife(player, weaponId, config, direction, diagnosticShotId)
     local character, _, head = getLiveCharacter(player)
     if not character then
         return
@@ -660,7 +667,7 @@ local function fireKnife(player, weaponId, config, direction)
     local initialHit = workspace:Raycast(start, origin - start, params)
     if initialHit then
         broadcastFireFx(player, weaponId, start, true)
-        local hit, killed = damageHit(player, weaponId, config, initialHit, start)
+        local hit, killed = damageHit(player, weaponId, config, initialHit, start, diagnosticShotId)
         PracticeRange.record(player, weaponId, 1, hit and 1 or 0, killed and 1 or 0)
         return
     end
@@ -710,7 +717,7 @@ local function fireKnife(player, weaponId, config, direction)
 
             if result then
                 knife.CFrame = CFrame.lookAt(result.Position, result.Position + direction) * CFrame.new(0, 0, -1.1)
-                local hit, killed = damageHit(player, weaponId, config, result, origin)
+                local hit, killed = damageHit(player, weaponId, config, result, origin, diagnosticShotId)
                 if launchedInPractice and hit then
                     PracticeRange.record(player, weaponId, 0, 1, killed and 1 or 0,
                         launchedSession, launchedRevision, launchDrillId)
@@ -831,20 +838,26 @@ local function onFireWeapon(player, payload)
 
     -- Shooting forfeits the temporary defensive shield; no invincible attackers.
     SpawnService.clearProtection(player.Character)
+    -- An optional client sequence is echoed only in the shooter's existing
+    -- confirmed hit. It never participates in shot admission or damage.
+    local diagnosticShotId = payload.diagnosticShotId
+    if not FireEpochPolicy.valid(diagnosticShotId) or diagnosticShotId == 0 then
+        diagnosticShotId = nil
+    end
     if config.kind == "Raycast" then
         local coneDegrees = acceptedRaycastSpread(player, weaponId, config)
         local aimed = acceptedAimReady(player, weaponId,
             liveCharacter, liveHumanoid, liveRoot)
         local adjusted = AimStancePolicy.cone(weaponId, coneDegrees, aimed)
-        fireRaycastWeapon(player, weaponId, config, direction, adjusted or coneDegrees)
+        fireRaycastWeapon(player, weaponId, config, direction, adjusted or coneDegrees, diagnosticShotId)
     elseif config.kind == "Pellet" then
         local aimed = acceptedAimReady(player, weaponId,
             liveCharacter, liveHumanoid, liveRoot)
         local adjusted = AimStancePolicy.cone(weaponId, config.spreadDegrees, aimed)
         firePelletWeapon(player, weaponId, config, direction,
-            adjusted or config.spreadDegrees)
+            adjusted or config.spreadDegrees, diagnosticShotId)
     elseif config.kind == "Projectile" then
-        fireKnife(player, weaponId, config, direction)
+        fireKnife(player, weaponId, config, direction, diagnosticShotId)
     end
 end
 

@@ -1,6 +1,10 @@
+local TweenService = game:GetService("TweenService")
 local DummyService = {}
 
 local RESPAWN_DELAY = 5
+local TRACK_HALF_WIDTH = 14
+local TRACK_SPEED = 18
+local TRACK_START = Vector3.new(-TRACK_HALF_WIDTH, 0, -27)
 
 local dummySpawns = {
 	Vector3.new(-12, 0, 10),
@@ -117,10 +121,12 @@ local function addBillboard(model, head, humanoid, displayName)
 end
 
 local function spawn(folder, origin, spawnIndex)
-	local spawnPosition = origin + dummySpawns[spawnIndex]
+    local tracking = spawnIndex == nil
+	local spawnPosition = origin + (tracking and TRACK_START or dummySpawns[spawnIndex])
 
 	local model = Instance.new("Model")
-	model.Name = string.format("TARGET %02d  /  %d STUDS", spawnIndex, 26 - dummySpawns[spawnIndex].Z)
+	model.Name = tracking and "TRACKING TARGET"
+        or string.format("TARGET %02d  /  %d STUDS", spawnIndex, 26 - dummySpawns[spawnIndex].Z)
 
 	local root = makePart("HumanoidRootPart", Vector3.new(2, 2, 1), spawnPosition + Vector3.new(0, 2.8, 0), Color3.fromRGB(70, 78, 94), 1)
 	root.CanQuery = false
@@ -162,7 +168,33 @@ local function spawn(folder, origin, spawnIndex)
 
 	model.PrimaryPart = root
 	local _, nameLabel = addBillboard(model, head, humanoid, model.Name)
+    local travel
+    if tracking then
+        humanoid.AutoRotate = false
+        torso.Color = Color3.fromRGB(70, 131, 135)
+        -- One engine tween moves the anchored root and its welded hit parts.
+        -- The server and every observer see the same hittable rig.
+        for _, child in ipairs(model:GetChildren()) do
+            if child ~= root and child:IsA("BasePart") then
+                local joint = Instance.new("WeldConstraint")
+                joint.Part0 = root
+                joint.Part1 = child
+                joint.Parent = root
+                child.Massless = true
+                child.Anchored = false
+            end
+        end
+        local distance = TRACK_HALF_WIDTH * 2
+        travel = TweenService:Create(root,
+            TweenInfo.new(distance / TRACK_SPEED, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, true),
+            { CFrame = CFrame.new(root.Position + Vector3.new(distance, 0, 0)) })
+        model.Destroying:Once(function()
+            travel:Cancel()
+            travel:Destroy()
+        end)
+    end
 	humanoid.Died:Connect(function()
+        if travel then travel:Cancel() end
 		nameLabel.Text = "RESETTING TARGET"
 		nameLabel.TextColor3 = Color3.fromRGB(255, 106, 106)
 		for _, child in ipairs(model:GetChildren()) do
@@ -178,12 +210,17 @@ local function spawn(folder, origin, spawnIndex)
 		end)
 	end)
 	model.Parent = folder
+    if travel then travel:Play() end
 end
 
 function DummyService.populate(folder, origin)
 	for index in ipairs(dummySpawns) do
 		spawn(folder, origin, index)
 	end
+end
+
+function DummyService.addTrackingTarget(folder, origin)
+    spawn(folder, origin)
 end
 
 return DummyService

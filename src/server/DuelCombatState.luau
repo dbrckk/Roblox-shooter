@@ -37,6 +37,12 @@ function Gate.canFire(player, phase, mode, playerCount)
     return entry ~= nil and player.Character == entry.character
 end
 
+function Gate.sideOf(player)
+    local entry = bout and bout.members[player]
+    if not entry or player.Character ~= entry.character then return nil end
+    return entry.side == 1 and "A" or "B"
+end
+
 function Gate.canDamage(attacker, target, model, phase, mode, playerCount)
     if not Gate.canFire(attacker, phase, mode, playerCount) then return false end
     if mode ~= "DUEL" then return true end

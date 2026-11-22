@@ -11,6 +11,7 @@ local SpawnService = require(script.Parent:WaitForChild("SpawnService"))
 local WeaponService = require(script.Parent:WaitForChild("WeaponService"))
 local DuelRoom = require(script.Parent:WaitForChild("DuelRoom"))
 local DuelCombatState = require(script.Parent:WaitForChild("DuelCombatState"))
+local DuelDiagnostics = require(script.Parent:WaitForChild("DuelDiagnostics"))
 local MovementService = require(script.Parent:WaitForChild("MovementService"))
 local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
 local CombatAwards = require(script.Parent:WaitForChild("CombatAwards"))
@@ -206,6 +207,7 @@ end
 
 local function endDuel(reason, winningSide)
     if not duel then return end
+    DuelDiagnostics.cancel()
     DuelCombatState.clear()
     releaseDuelPrep()
     duel.liveCharacters = nil
@@ -278,6 +280,8 @@ local function startDuelBout()
         entry.root.AssemblyAngularVelocity = Vector3.zero
         entry.root.Anchored = true
     end
+    Workspace:SetAttribute("IronYardDuelLastResult", "")
+    Workspace:SetAttribute("IronYardDuelLastReason", "")
     -- Retain the recovery deadline over repeated failed preparations.
     transition("DUEL_PREP", DuelRules.PREP_SECONDS)
     return true
@@ -341,6 +345,16 @@ local function startLiveDuelBout()
     duel.bouts += 1
     publishDuelScores()
     transition("LIVE", DUEL_BOUT_SECONDS)
+    if DuelDiagnostics.enabled() then
+        local pads = {}
+        for index, character in ipairs(duel.liveCharacters) do
+            pads[index] = character:GetAttribute("IronYardDuelPad") or 0
+        end
+        DuelDiagnostics.open({
+            series = round, bout = duel.bouts, arena = duel.arena,
+            size = #players, pads = pads,
+        }, os.clock())
+    end
     return true
 end
 
@@ -373,13 +387,16 @@ local function startDuelSeries(players)
     if not startDuelBout() then transition("DUEL_BREAK", 2) end
 end
 
-local function finishDuelBout(result)
+local function finishDuelBout(result, boutReason)
     if not duel then return end
     DuelCombatState.clear()
     local a,b,n,complete,winner,finishReason=DuelRules.advance(
         duel.aWins,duel.bWins,duel.bouts-1,result)
     if not a then return end
+    if DuelDiagnostics.hasBout() then DuelDiagnostics.finish(result, boutReason, os.clock()) end
     duel.aWins,duel.bWins = a,b
+    local epoch = Workspace:GetAttribute("IronYardFireEpoch") or 0
+    Workspace:SetAttribute("IronYardDuelLastReason", string.format("%d/%s/%s", epoch, result, boutReason))
     Workspace:SetAttribute("IronYardDuelLastResult", result)
     -- DuelRules.advance counts resolved bouts. The currently started bout
     -- was already included in duel.bouts at spawn; never count it twice.
@@ -468,6 +485,7 @@ local function tick()
     -- Last disconnect is not an abandoned 1v1 with a surviving winner.
     -- Clear stale duel mode and public RESULTS before the next player joins.
     if MatchLobbyPolicy.shouldReset(#players, phase, mode, duel ~= nil, lobbyMode) then
+        DuelDiagnostics.cancel()
         DuelCombatState.clear()
         releaseDuelPrep()
         duel = nil
@@ -550,13 +568,13 @@ local function tick()
                     humanoid and humanoid.Health or 0, humanoid and humanoid.MaxHealth or 100)
             end
             local expired = remaining <= 0
-            local result
+            local result, boutReason
             if #duel.players == 4 then
-                result = DuelRules.teamBoutWinner(health, maximum, expired)
+                result, boutReason = DuelRules.teamBoutWinner(health, maximum, expired)
             else
-                result = DuelRules.boutWinner(health[1], maximum[1], health[2], maximum[2], expired)
+                result, boutReason = DuelRules.boutWinner(health[1], maximum[1], health[2], maximum[2], expired)
             end
-            if result then finishDuelBout(result) end
+            if result then finishDuelBout(result, boutReason) end
         else
             local standings = currentStandings().standings
             local topScore = standings[1] and standings[1].eliminations or 0
@@ -743,6 +761,7 @@ function MatchService.start()
                     -- discard stale bout state and resume an ordinary lobby.
                     -- Never award a win or reset player progression on error.
                     local recovered, recoveryErr = pcall(function()
+                        DuelDiagnostics.cancel()
                         DuelCombatState.clear()
                         releaseDuelPrep()
                         duel = nil

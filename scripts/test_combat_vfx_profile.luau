@@ -1,5 +1,14 @@
 local Vfx = require("../src/shared/CombatVfxProfile")
 
+local openingFlash = Vfx.muzzleSignature("AssaultRifle")
+local burstFlash = Vfx.muzzleSignature("AssaultRifle", true)
+assert(burstFlash.coreRadius < openingFlash.coreRadius
+    and burstFlash.finLength < openingFlash.finLength
+    and burstFlash.duration < openingFlash.duration,
+    "Sustained first-person fire clears the sight line sooner")
+assert(Vfx.muzzleSignature("Shotgun", true) == Vfx.muzzleSignature("Shotgun"))
+assert(Vfx.muzzleSignature("Knife", true) == nil)
+
 local function eq(actual, expected, description)
     assert(actual == expected, description .. ": " .. tostring(actual) .. " ~= " .. tostring(expected))
 end

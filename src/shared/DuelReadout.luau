@@ -1,6 +1,13 @@
 -- IRON YARD / pure, bounded 1v1 public score and result readout.
 -- Never uses local predicted shots or raw/unverified client scores.
 local Readout = {}
+local REASONS = {
+    ELIMINATION = "ELIMINATION",
+    DOUBLE_KO = "DOUBLE KO",
+    SURVIVORS = "TIME · SURVIVORS",
+    HEALTH = "TIME · HEALTH",
+    HEALTH_TIE = "TIME · TIED HEALTH",
+}
 local function validId(n)
     return type(n) == "number" and n == n and n ~= 0
         and math.abs(n) < math.huge and n % 1 == 0
@@ -37,4 +44,12 @@ function Readout.boutLabel(result, userId, aId, bId)
     local winningId = result == "A" and aId or bId
     return userId == winningId and "ROUND WON" or "ROUND LOST"
 end
+
+function Readout.reasonLabel(snapshot, result, epoch)
+    if type(snapshot) ~= "string" or type(epoch) ~= "number" or epoch <= 0 then return nil end
+    local generation, verdict, reason = snapshot:match("^(%d+)/(%u+)/([%u_]+)$")
+    if tonumber(generation) == epoch and verdict == result then return REASONS[reason] end
+    return nil
+end
+
 return Readout

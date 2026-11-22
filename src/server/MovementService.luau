@@ -252,14 +252,16 @@ end
 
 local function requestSlideJump(player, payload)
 	local _, humanoid, root = getCharacterParts(player)
-	if not humanoid or not root then
+	if not humanoid or not root or root.Anchored then
 		return
 	end
 
 	local state = getState(player)
 	local now = os.clock()
 	local canSlideJump = state.sliding or now - state.lastSlideAt <= MovementConfig.slideJumpWindow
-	if not canSlideJump or now - state.lastSlideJumpAt < MovementConfig.slideJumpCooldown then
+	if not canSlideJump or state.lastSlideJumpAt >= state.lastSlideAt
+        or state.lastMantleAt >= state.lastSlideAt or state.lastWallRunAt >= state.lastSlideAt
+        or now - state.lastSlideJumpAt < MovementConfig.slideJumpCooldown then
 		return
 	end
 

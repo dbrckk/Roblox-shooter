@@ -8,6 +8,7 @@ local Profile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("B
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PrecisionNet"))
 local Service = {}
 local RemoteGuard = require(script.Parent:WaitForChild("RemoteGuard"))
+local DuelDiagnostics = require(script.Parent:WaitForChild("DuelDiagnostics"))
 
 local viewer = nil
 local state = nil
@@ -23,6 +24,7 @@ local function authorized(player)
 end
 
 local function stopCapture()
+    DuelDiagnostics.enable(false)
     viewer = nil
     state = nil
     generation += 1
@@ -65,10 +67,11 @@ function Service.start()
             return
         end
         -- Only one authorized observer per server; a second Studio test
-        -- account cannot leak player data (only aggregate bot counts).
+        -- account cannot leak player data (bot counts and anonymous bouts).
         stopCapture()
         viewer = player
         state = Profile.new(now)
+        DuelDiagnostics.enable(true)
         local myGeneration = generation
         remote:FireClient(player, { status = "ON" })
         task.spawn(function()
@@ -81,6 +84,7 @@ function Service.start()
                     workspace:GetAttribute("NeonBotCount") or 0)
                 if snapshot then
                     snapshot.status = "ON"
+                    snapshot.duelBouts = DuelDiagnostics.snapshot()
                     remote:FireClient(player, snapshot)
                 end
             end

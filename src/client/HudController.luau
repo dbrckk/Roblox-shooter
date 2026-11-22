@@ -28,6 +28,8 @@ local FOOTSTEP_VOLUME_ATTRIBUTE = "IronYardOpponentFootstepVolume"
 local FOOTSTEP_VOLUME_STEP = 25
 local RELOAD_COLOR = Color3.fromRGB(241, 189, 97)
 local RELOAD_BAR_WIDTH = 112
+local ADS_DOT_REST_SIZE = UDim2.fromOffset(3, 3)
+local ADS_DOT_SETTLING_SIZE = UDim2.fromOffset(5, 5)
 local MARKER_QUADRANTS = {
     { -1, -1, 45 }, { 1, -1, -45 }, { -1, 1, -45 }, { 1, 1, 45 },
 }
@@ -182,7 +184,7 @@ function HudController:_buildCrosshair()
     adsDot.Name = "IronYardAdsDot"
     adsDot.AnchorPoint = Vector2.new(0.5, 0.5)
     adsDot.Position = UDim2.fromScale(0.5, 0.5)
-    adsDot.Size = UDim2.fromOffset(3, 3)
+    adsDot.Size = ADS_DOT_REST_SIZE
     adsDot.BackgroundColor3 = Color3.fromRGB(235, 235, 222)
     adsDot.BorderSizePixel = 0
     adsDot.Visible = false
@@ -1488,6 +1490,7 @@ function HudController:setWeapon(weaponId)
     self.reticleShotPending = false
     self.reticleKickAt = nil
     self.reticleRadius = nil
+    self.reticleSettling = false
     -- Equip must force a fresh readout even when two magazines happen to
     -- share the same text and the server snapshot arrives a frame later.
     self.lastAmmoText = nil
@@ -1512,6 +1515,7 @@ function HudController:setWeapon(weaponId)
         line.BackgroundColor3 = color
     end
     self.adsDot.BackgroundColor3 = color
+    self.adsDot.Size = ADS_DOT_REST_SIZE
 end
 
 -- Predicted shot bloom is cosmetic; only a server "Hit" triggers damage feedback.
@@ -1526,13 +1530,20 @@ end
 
 -- Wake the existing HUD render callback for the next shot of any weapon.
 -- Recovery uses the shot clock, including after a mobile background pause.
-function HudController:updateCrosshair(moving, running)
-    if not self.crosshair.Visible and not self.reticleShotPending then return end
-    local freshShot = self.reticleShotPending
-    self.reticleShotPending = false
+function HudController:updateCrosshair(moving, running, lastShotAt)
+    if not self.crosshair.Visible and not self.adsDot.Visible then return end
     local now = os.clock()
+    local rifleSettling = CrosshairFeedback.rifleSettling(self.currentWeaponId, lastShotAt, now)
+    if self.adsDot.Visible then
+        local size = rifleSettling and ADS_DOT_SETTLING_SIZE or ADS_DOT_REST_SIZE
+        if self.adsDot.Size ~= size then self.adsDot.Size = size end
+        return
+    end
+    local freshShot = self.reticleShotPending or rifleSettling ~= self.reticleSettling
+    self.reticleShotPending = false
+    self.reticleSettling = rifleSettling
     local kick = CrosshairFeedback.recover(self.reticleKick, now - (self.reticleKickAt or now))
-    local radius = CrosshairFeedback.radius(self.currentWeaponId, moving, running, kick)
+    local radius = CrosshairFeedback.radius(self.currentWeaponId, moving, running, kick, rifleSettling)
     if not CrosshairFeedback.shouldDraw(now,
         self.reticleLastAt, self.reticleRadius, radius, freshShot) then return end
     self.reticleLastAt = now

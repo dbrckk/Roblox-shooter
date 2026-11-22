@@ -25,6 +25,7 @@ Plan.PADS = {
 -- Sorting Bay's collider layout and opposite pads share local coordinates.
 -- Each pair mirrors through the centre of the hall.
 Plan.SortingBay = {
+    modelName = "IRON YARD | Sorting Bay",
     originX = -1940,
     halfWidth = 56,
     halfDepth = 78,

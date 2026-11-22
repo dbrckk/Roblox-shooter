@@ -1,6 +1,7 @@
 local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +23,7 @@ local WeaponViewmodelCachePolicy = require(ReplicatedStorage:WaitForChild("Share
 local WeaponSwapMetrics = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponSwapMetrics"))
 local WeaponMeshLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponMeshLayout"))
 local WeaponAudio = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponAudioPolicy"))
+local ShotResponseMetrics = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShotResponseMetrics"))
 local CartridgeEjection = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CartridgeEjectionPolicy"))
 local ShotgunReloadVisual = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ShotgunReloadVisual"))
 local ViewmodelRenderPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ViewmodelRenderPolicy"))
@@ -43,6 +45,7 @@ local MATERIAL_NEON = Enum.Material.Neon
 local IMPACT_AUDIO_DISTANCE = 145
 local IMPACT_AUDIO_COOLDOWN = 0.095
 local IMPACT_AUDIO_VOICES = 4
+local LOCAL_FIRE_VOICES = 4
 
 local function rgb(channels)
     return Color3.fromRGB(channels[1], channels[2], channels[3])
@@ -171,6 +174,26 @@ function WeaponVisuals.new(WeaponConfig)
     -- A bounded list of remote emitters only. The local weapon's feedback
     -- has absolute priority and does not consume these slots.
     self.remoteSoundEmitters = {}
+    local localAudio = Instance.new("Folder")
+    localAudio.Name = "IronYardLocalWeaponAudio"
+    localAudio.Parent = SoundService
+    script.Destroying:Connect(function() localAudio:Destroy() end)
+    self.localFireVoices = {}
+    self.localFireVoiceIndex = 0
+    for index = 1, LOCAL_FIRE_VOICES do
+        local voices = {}
+        for layer = 1, 2 do
+            local sound = Instance.new("Sound")
+            sound.Name = "IronYardLocalFire"
+            sound.Parent = localAudio
+            voices[layer] = sound
+        end
+        self.localFireVoices[index] = voices
+    end
+    self.readySound = Instance.new("Sound")
+    self.readySound.Name = "IronYardWeaponReady"
+    self.readySound.SoundId = WeaponAudio.readyLayer("AssaultRifle").soundId
+    self.readySound.Parent = localAudio
     self.cartridgeShots = {}
     self.pendingCartridge = nil
     self.pendingLocalFlashAt = nil
@@ -203,6 +226,43 @@ function WeaponVisuals.new(WeaponConfig)
     end)
 
 	return self
+end
+
+function WeaponVisuals:resetCombatFx(resetReload)
+    self.pendingLocalFlashAt = nil
+    self.pendingCartridge = nil
+    self.recoil = 0
+    self.fireStartedAt = -math.huge
+    self.lastConfirmedHitFxAt = -math.huge
+    self.lastImpactSoundAt = -math.huge
+    if resetReload then
+        self.reloadActive = false
+        self.reloadFinishedAt = -math.huge
+        self.lastAmmoLoaded = nil
+        self.reloadBlend = 0
+        self.reloadHandX, self.reloadHandY, self.reloadHandZ = 0, 0, 0
+        self.magazineDipBlend = 0
+        self.pistolOffhandAlpha = 0
+    end
+    for index in pairs(self.activeTransientIndices) do
+        local slot = self.transientParts[index]
+        slot.expiresAt = 0
+        slot.part.Parent = nil
+        if slot.light then slot.light.Enabled = false end
+    end
+    table.clear(self.activeTransientIndices)
+    for _, mark in ipairs(self.impactMarks) do
+        mark.expiresAt = 0
+        mark.part.Parent = nil
+    end
+    self.hasActiveImpactMarks = false
+    for _, voices in ipairs(self.localFireVoices) do
+        for _, sound in ipairs(voices) do sound:Stop() end
+    end
+    for _, sound in ipairs(self.impactSoundVoices) do sound:Stop() end
+    for _, emitter in ipairs(self.remoteSoundEmitters) do emitter:Destroy() end
+    table.clear(self.remoteSoundEmitters)
+    self.readySound:Stop()
 end
 
 function WeaponVisuals:_addPart(model, className, name, size, color, offset, material, transparency, shape)
@@ -1074,10 +1134,13 @@ function WeaponVisuals:_getAnimationCFrame(deltaTime, camera, motion, reloadingP
         * CFrame.Angles(math.rad(feel.equipPitch * equipRemaining),
             math.rad(feel.equipYaw * equipRemaining), 0)
 
-    local fireAlpha = WeaponFeel.shotEnvelope(self.currentWeaponId,
-        timeNow - self.fireStartedAt)
+    local shotAge = timeNow - self.fireStartedAt
+    local fireAlpha = WeaponFeel.shotEnvelope(self.currentWeaponId, shotAge)
     local fireTilt = fireAlpha * self.shotTiltScale
-    local fireMotion = CFrame.new(0, 0, fireAlpha * feel.back * backScale)
+    local shotBack = WeaponFeel.shotBack(self.currentWeaponId, self.shotTiltScale < 1)
+    local knifeDrop = self.currentWeaponId == "Knife"
+        and WeaponFeel.knifeRecovery(shotAge, self.WeaponConfig.get("Knife").fireCooldown) or 0
+    local fireMotion = CFrame.new(0, -knifeDrop * 0.13, fireAlpha * shotBack * backScale)
         * CFrame.Angles(math.rad(fireTilt * feel.pitch * pitchScale),
             math.rad(fireTilt * feel.yaw * lateralScale),
             math.rad(fireTilt * feel.roll * lateralScale))
@@ -1372,6 +1435,13 @@ function WeaponVisuals:_render(deltaTime)
         if WeaponFxFramePolicy.casingReady(self.currentWeaponId,
             pending.weaponId, pending.at, now) then
             self:_ejectCartridge(pending.plan)
+        end
+    end
+    if self.privatePerfEnabled then
+        if self.currentWeaponId == "Sniper" and self.scoped then
+            ShotResponseMetrics.cancelPose()
+        else
+            ShotResponseMetrics.present(os.clock())
         end
     end
     self:_finishPrivatePerfFrame(privatePerfStart, deltaTime)
@@ -1735,7 +1805,7 @@ end
 
 -- Remote combatants use an oriented, compact muzzle burst. Only desktop
 -- QUALITY enables a short-lived local light: never a networked light source.
-function WeaponVisuals:drawMuzzleFlash(origin, accentColor, shotDirection, localShot, weaponId)
+function WeaponVisuals:drawMuzzleFlash(origin, accentColor, shotDirection, localShot, weaponId, followUp)
     if typeof(origin) ~= "Vector3" then return end
     local camera = workspace.CurrentCamera
     if not camera then return end
@@ -1746,7 +1816,7 @@ function WeaponVisuals:drawMuzzleFlash(origin, accentColor, shotDirection, local
     if not budget then return end
     local direction = typeof(shotDirection) == "Vector3" and shotDirection.Magnitude > 0.01
         and shotDirection.Unit or camera.CFrame.LookVector
-    local signature = CombatVfxProfile.muzzleSignature(weaponId)
+    local signature = CombatVfxProfile.muzzleSignature(weaponId, localShot and followUp)
     if not signature then return end
     local tint = accentColor or colorFromChannels(signature.tint)
 
@@ -1793,7 +1863,7 @@ function WeaponVisuals:drawLocalMuzzleFlash()
             local direction = camera.CFrame.LookVector
             local advance = WeaponPbrFxSockets.muzzleAdvance(self.currentWeaponImported)
             self:drawMuzzleFlash(entry.part.Position + direction * advance,
-                nil, direction, true, self.currentWeaponId)
+                nil, direction, true, self.currentWeaponId, self.shotTiltScale < 1)
             return
         end
     end
@@ -1877,6 +1947,23 @@ function WeaponVisuals:playFireSound(weaponId, origin, localShot, followUp)
         UserInputService.TouchEnabled, distance, ownShot, #self.remoteSoundEmitters, weaponId, followUp)
     if not mix then return end
 
+    if ownShot and config.soundLayers then
+        local index = self.localFireVoiceIndex % LOCAL_FIRE_VOICES + 1
+        self.localFireVoiceIndex = index
+        for layerIndex, sound in ipairs(self.localFireVoices[index]) do
+            sound:Stop()
+            local layer = config.soundLayers[layerIndex]
+            if layer then
+                if sound.SoundId ~= layer.soundId then sound.SoundId = layer.soundId end
+                local pitchVariation = self.random:NextNumber(-0.035, 0.035)
+                sound.PlaybackSpeed = math.clamp((layer.playbackSpeed or 1) + pitchVariation, 0.25, 3)
+                sound.Volume = math.clamp((layer.volume or 0.5) * mix.volume, 0, 2)
+                sound:Play()
+            end
+        end
+        return
+    end
+
     -- One cover ray ONLY for an admitted, distant remote sound. Ignore all
     -- fighters, the native camera and the viewmodel: their bodies do not
     -- acoustically block a shot. Collidable world cover does.
@@ -1927,6 +2014,17 @@ function WeaponVisuals:playFireSound(weaponId, origin, localShot, followUp)
         table.insert(self.remoteSoundEmitters, emitter)
     end
     Debris:AddItem(emitter, mix.lifetime)
+end
+
+function WeaponVisuals:playReadySound(weaponId)
+    local layer = WeaponAudio.readyLayer(weaponId)
+    if not layer then return end
+    local sound = self.readySound
+    sound:Stop()
+    if sound.SoundId ~= layer.soundId then sound.SoundId = layer.soundId end
+    sound.Volume = layer.volume
+    sound.PlaybackSpeed = layer.playbackSpeed
+    sound:Play()
 end
 
 return WeaponVisuals

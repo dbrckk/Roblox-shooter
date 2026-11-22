@@ -6,7 +6,7 @@ local function checkNativeJump(w, h, preset)
     local jump = { x = w - (size * 1.5 - 10), y = h - (small and size + 20 or size * 1.75),
         w = size, h = size }
     local controls = Layout.compute(w, h, preset, jump)
-    local ok, reason = Layout.check(w, h, controls)
+    local ok, reason = Layout.check(w, h, controls, jump)
     assert(ok, string.format("%dx%d %s with native jump: %s", w, h, preset, tostring(reason)))
     for _, name in ipairs(Layout.NAMES) do
         local rect = controls[name]
@@ -63,6 +63,20 @@ assert(not Layout.check(320, 280, blocked),
     "Settings access must never overlap the mobile weapon strip")
 blocked.Knife = Layout.MENU_BUTTONS.Duel
 assert(not Layout.check(320, 280, blocked), "Duel button must stay clear of weapon selection")
+local raisedJump = {x = 165, y = 110, w = 70, h = 70}
+assert(not Layout.check(260, 210, Layout.compute(260, 210), raisedJump),
+    "A layout validator must report an overlap with the native control")
+for _, preset in ipairs(Layout.PRESETS) do
+    local compact = Layout.compute(260, 210, preset, raisedJump)
+    local valid, reason = Layout.check(260, 210, compact, raisedJump)
+    assert(valid, reason)
+    for _, name in ipairs(Layout.NAMES) do
+        local rect = compact[name]
+        assert(rect.x + rect.w <= raisedJump.x or raisedJump.x + raisedJump.w <= rect.x
+            or rect.y + rect.h <= raisedJump.y or raisedJump.y + raisedJump.h <= rect.y,
+            "Raised native jump must never conceal a combat control")
+    end
+end
 for w = Layout.MIN_WIDTH, 1200, 13 do
     for h = Layout.MIN_HEIGHT, 700, 11 do
         for _, preset in ipairs(Layout.PRESETS) do

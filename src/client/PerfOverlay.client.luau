@@ -16,6 +16,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PrecisionNet = require(Shared:WaitForChild("PrecisionNet"))
 local FrameWindow = require(Shared:WaitForChild("ClientFrameWindow"))
 local WeaponSwapMetrics = require(Shared:WaitForChild("WeaponSwapMetrics"))
+local ShotResponseMetrics = require(Shared:WaitForChild("ShotResponseMetrics"))
+local WeaponConfig = require(Shared:WaitForChild("WeaponConfig"))
+local DuelSpawnPlan = require(Shared:WaitForChild("DuelSpawnPlan"))
 local WorldPbrPolicy = require(Shared:WaitForChild("WorldPbrPolicy"))
 local VanguardMeshPolicy = require(Shared:WaitForChild("VanguardMeshPolicy"))
 local remote = PrecisionNet.getRemotes(false).PerformanceDiagnostics
@@ -293,6 +296,44 @@ local function captureSummary()
     return table.concat(lines, "\n") .. "\n\n"
 end
 
+local function shotResponseSummary()
+    local results = ShotResponseMetrics.snapshot()
+    if not results then return "" end
+    local lines = { "\n--- RÉPONSE DU TIR ---", "P50 / P95 en ms (échantillons)" }
+    local function formatSeries(series)
+        if not series then return "—" end
+        return string.format("%.1f / %.1f (%d)", series.p50, series.p95, series.count)
+    end
+    for _, id in ipairs(WeaponConfig.Order) do
+        local weapon = results[id]
+        if weapon then
+            table.insert(lines, WeaponConfig.get(id).displayName)
+            table.insert(lines, "Pose locale  " .. formatSeries(weapon.pose))
+            table.insert(lines, "Touche serveur  " .. formatSeries(weapon.hit))
+        end
+    end
+    if #lines == 2 then table.insert(lines, "En attente de tirs") end
+    return table.concat(lines, "\n")
+end
+
+local function duelSummary(bouts)
+    if type(bouts) ~= "table" then return "" end
+    local lines = { "\n--- TEMPS DES DUELS ---" }
+    if #bouts == 0 then table.insert(lines, "En attente d’une manche complète") end
+    for index = #bouts, 1, -1 do
+        local bout = bouts[index]
+        local firstHit = bout.firstHitSeconds
+            and string.format("%.1fs", bout.firstHitSeconds) or "—"
+        local departure = #bout.winnerPads > 0 and table.concat(bout.winnerPads, ",") or "—"
+        local weapon = bout.weapon and WeaponConfig.get(bout.weapon)
+        table.insert(lines, string.format("Série %d · Manche %d · %dv%d\n%s · %.1fs · 1re touche %s\n%s %s | Départ %s%s",
+            bout.series, bout.bout, bout.size / 2, bout.size / 2,
+            DuelSpawnPlan.arenaLabel(bout.arena), bout.seconds, firstHit,
+            bout.winner, bout.reason, departure, weapon and ("\nArme décisive " .. weapon.displayName) or ""))
+    end
+    return table.concat(lines, "\n")
+end
+
 local function updateLabel()
     -- Hide the panel and avoid its scans, text layout and sorting while
     -- recording the route. Keep the same single render signal for sampling.
@@ -311,7 +352,7 @@ local function updateLabel()
             captures, frames and frames.fps or 0,
             frames and frames.p95Ms or 0,
             frames and frames.p99Ms or 0,
-            weaponMetrics()) .. pbrSnapshot() .. localSwapSummary()
+            weaponMetrics()) .. shotResponseSummary() .. pbrSnapshot() .. localSwapSummary()
         return
     end
     local r, t = p.rates, p.timings
@@ -354,7 +395,7 @@ local function updateLabel()
         think.mean or 0, think.peak or 0,
         pose.mean or 0, pose.peak or 0,
         r.pose or 0, r.botShot or 0,
-        weaponMetrics()) .. pbrSnapshot() .. localSwapSummary()
+        weaponMetrics()) .. shotResponseSummary() .. duelSummary(p.duelBouts) .. pbrSnapshot() .. localSwapSummary()
 end
 
 local function beginCapture(fromPreset)
@@ -362,6 +403,7 @@ local function beginCapture(fromPreset)
     capture = { preset = currentPreset, fromPreset = fromPreset }
     captureNotice = nil
     clearFrameReadings()
+    ShotResponseMetrics.clear()
     panel.Visible = false
     toggle.Text = "STOP"
 end
@@ -409,6 +451,7 @@ remote.OnClientEvent:Connect(function(packet)
     if not active or typeof(packet) ~= "table" then return end
     if packet.status == "OFF" then
         WeaponSwapMetrics.enable(false)
+        ShotResponseMetrics.enable(false)
         active = false
         capture = nil
         panel.Visible = false
@@ -429,6 +472,7 @@ toggle.Activated:Connect(function()
     end
     active = not active
     WeaponSwapMetrics.enable(active)
+    ShotResponseMetrics.enable(active)
     panel.Visible = active
     toggle.Text = active and "CLOSE" or "PERF"
     player:SetAttribute("IronYardPrivatePerfActive", active)
@@ -452,6 +496,7 @@ RunService.RenderStepped:Connect(function(dt)
         latestFrameStats = nil
         lastPacket = nil
         clearClientWeaponReadings()
+        ShotResponseMetrics.clear()
         if capture then endCapture(nil, "Mesure interrompue")
         else updateLabel() end
     end

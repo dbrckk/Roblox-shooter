@@ -8,6 +8,8 @@ Agis comme responsable produit et développeur Roblox d’IRON YARD. Continue le
 2. Prends la version publique 126 comme base. Les essais sur le smartphone du joueur reprendront à sa demande. Poursuis les améliorations avec les vérifications automatisées disponibles. La vérification du retour groupé avec quatre clients Roblox reste ouverte. Les objectifs FFA et Shift Lead sont enregistrés à part des XP. La simulation a vérifié un aller-retour par la version 107. Le test de reconnexion de la progression FFA avec le DataStore Roblox reste à faire. [Publication de la version 126](https://github.com/dbrckk/Roblox-shooter/actions/runs/44741072980)
 3. Exécute un lot cohérent par intervention. Corrige d’abord tout blocage constaté dans le parcours normal. Favorise ensuite fiabilité, équité, maintenabilité, performances et finition. [Ordre des prochains lots](#prochain-cycle-de-progression)
 
+Avant une mise à jour publique, utilise la matrice d’acceptation pour identifier le SHA, réunir les preuves sur Roblox et suivre les 48 premières heures. [Recette de publication](PROFESSIONAL_RELEASE_QA.md)
+
 ## Prochain cycle de progression
 
 **Collection publiée en version 104.** Les simulations couvrent le choix d’une finition débloquée, le refus d’une finition verrouillée et la récupération après reconnexion. L’utilisation du DataStore en partie reste à vérifier sur un serveur de la version 104. [Fonctionnement et stockage](PROGRESSION_PERSISTENCE.md#collection-des-finitions)
@@ -49,6 +51,10 @@ Depuis la version 125, le HUD affiche pendant le compte à rebours le record du 
 Depuis la version 126, le bouton sous **DRILL / RETRY** dans le stand indique le mode et permet de passer au suivant. Raccourcis de sélection **B** au clavier et **LT + R3** à la manette. Le lancement attend la confirmation du serveur et le mode reste verrouillé pendant le compte à rebours et l’exercice.
 
 ### Vérifier le tir sur Android à la demande du joueur
+
+Le [protocole de comparaison en duel](DUEL_COMBAT_QA.md) reprend la v126 pour
+comparer le départ du tir, la confirmation, la lisibilité et le rythme sur
+Sorting Bay avant la validation sur Freight Yard et en 2v2.
 
 Depuis la version 114, le B‑8 affiche une seule confirmation par cartouche, avec le total des dégâts retirés et le nombre de plombs validés sur huit. Le son des impacts du B‑8 sur le décor est ramené à 45 % de son niveau précédent. Comparer un tir sur le butoir seul et un tir qui touche à la fois une cible et le butoir.
 

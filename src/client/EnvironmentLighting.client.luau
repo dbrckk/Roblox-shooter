@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local Profile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EnvironmentProfile"))
+local SortingBay = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DuelSpawnPlan")).SortingBay
 local touch = UserInputService.TouchEnabled
 
 local function getOrCreate(name, className)
@@ -77,6 +78,10 @@ end
 local function refreshDecor()
     local arena = Workspace:FindFirstChild("NeonStrikeArena")
     local current = arena and arena:FindFirstChild("NeonStrikeDecor")
+    local camera = Workspace.CurrentCamera
+    if camera and math.abs(camera.CFrame.Position.X - SortingBay.originX) <= SortingBay.halfWidth + 24 then
+        current = Workspace:FindFirstChild(SortingBay.modelName)
+    end
     if current == decor then return end
 
     if decorAddedConnection then

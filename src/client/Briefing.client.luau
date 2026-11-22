@@ -78,8 +78,8 @@ local function inputDevice()
 end
 
 local token = 0
-local guideDeadline
-local guideEnded = false
+local guideSeconds = 60
+local guideStartedAt
 local activeCard
 local observedPhase, observedMode
 local activeFades = {}
@@ -133,6 +133,7 @@ local function display(card, a, b, timeout)
             for _, tween in ipairs(activeFades) do tween:Play() end
             fade.Completed:Wait()
             if token == current then
+                shown[card] = true
                 table.clear(activeFades)
                 clearCard()
                 updateGuide()
@@ -143,7 +144,10 @@ end
 
 updateGuide = function()
     local phase = Workspace:GetAttribute("NeonMatchPhase")
-    if menuOpen() or matchMode() ~= "FFA" then
+    local available = not menuOpen() and matchMode() == "FFA"
+    local now = os.clock()
+    guideSeconds, guideStartedAt = Guide.clock(guideSeconds, guideStartedAt, available and phase == "LIVE", now)
+    if not available then
         if activeCard then clearCard() end
         return
     end
@@ -153,22 +157,20 @@ updateGuide = function()
         end
         return
     end
-    if phase ~= "LIVE" or guideEnded or not guideDeadline then return end
-    local remaining = guideDeadline - os.clock()
+    if phase ~= "LIVE" then return end
+    local remaining = guideSeconds - (now - guideStartedAt)
     if remaining <= 0 then return end
-    if not shown.OBJECTIVE then
-        shown.OBJECTIVE = true
-        display("OBJECTIVE", "MISSION   /   FREE FOR ALL",
-            Guide.objective(Workspace:GetAttribute("NeonMatchScoreLimit")), math.min(5, remaining))
-        return
-    end
     completed.FIRE = (playerGui:GetAttribute("IronYardFirstShots") or 0) > 0
     completed.RELOAD = playerGui:GetAttribute("IronYardFirstReload") == true
     if activeCard and not completed[activeCard] then return end
     if activeCard then clearCard() end
+    if not shown.OBJECTIVE then
+        display("OBJECTIVE", "MISSION   /   FREE FOR ALL",
+            Guide.objective(Workspace:GetAttribute("NeonMatchScoreLimit")), math.min(5, remaining))
+        return
+    end
     local action = Guide.nextAction(completed, shown)
     if action then
-        shown[action] = true
         local heading, control = Guide.prompt(action, inputDevice())
         display(action, heading, control, math.min(5, remaining))
     end
@@ -178,10 +180,8 @@ local function onPhaseChanged()
     local phase = Workspace:GetAttribute("NeonMatchPhase")
     local mode = matchMode()
     if phase == observedPhase and mode == observedMode then return end
-    if observedPhase == "LIVE" and observedMode == "FFA" and phase ~= "LIVE" then guideEnded = true end
     observedPhase, observedMode = phase, mode
     clearCard()
-    if not guideDeadline and phase == "LIVE" and mode == "FFA" then guideDeadline = os.clock() + 60 end
     updateGuide()
 end
 

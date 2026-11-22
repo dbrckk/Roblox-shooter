@@ -19,10 +19,16 @@ function Guide.objective(limit)
 end
 
 function Guide.nextAction(completed, shown)
-    if not completed.FIRE then return not shown.FIRE and "FIRE" or nil end
+    if not completed.FIRE and not shown.FIRE then return "FIRE" end
     if not completed.RELOAD and not shown.RELOAD then return "RELOAD" end
     if not completed.DUEL and not shown.DUEL then return "DUEL" end
     return nil
+end
+
+function Guide.clock(remaining, startedAt, running, now)
+    if running then return remaining, startedAt or now end
+    if startedAt then remaining = math.max(0, remaining - (now - startedAt)) end
+    return remaining, nil
 end
 
 function Guide.prompt(action, device)

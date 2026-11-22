@@ -63,8 +63,27 @@ local playerGui = {
     FindFirstChild = function() return nil end,
 }
 local phase = "LIVE"
-local player = {GetAttribute = function() return nil end}
-local workspace = {GetAttribute = function() return phase end}
+local fireEpoch = 1
+local rangeSession = 0
+local player = {UserId = 1, GetAttribute = function(_, name)
+    if name == "IronYardRangeSession" then return rangeSession end
+end}
+local workspace = {GetAttribute = function(_, name)
+    return name == "IronYardFireEpoch" and fireEpoch or phase
+end}
+local aimUpdates = 0
+local remotes = {
+    WeaponFx = {OnClientEvent = signal()},
+    WeaponFeedback = {OnClientEvent = signal()},
+    SetAiming = {FireServer = function() aimUpdates += 1 end},
+    SetSprinting = {FireServer = function() end},
+}
+local feedbackEpoch = 1
+local latestAmmoEpoch = 1
+local nativeTypeof = typeof
+local function typeof(value)
+    return type(value) == "table" and value.isVector and "Vector3" or nativeTypeof(value)
+end
 local nativeGui = {Name = "TouchGui", Parent = playerGui, Enabled = true,
     IsA = function(_, class) return class == "ScreenGui" end}
 local nativeFrame = {Name = "TouchControlFrame", Parent = nativeGui, Visible = true,
@@ -79,12 +98,32 @@ local hud = {
     open = false,
     updateCrosshair = function() end,
     updateReloadProgress = function() end,
+    resetCombatFeedback = function() end,
+    setScoped = function() end,
+    setAmmo = function() end,
 }
 function hud:isSettingsOpen() return self.open end
 function hud:toggleSettings() self.open = not self.open end
 
 local currentWeaponId = "AssaultRifle"
-local weapon = {}
+local lastLocalFire = {}
+local pendingReadyAt
+local quickThrowReturn, resumeHeldAutomaticFire
+local nextLocalGlobalFireAt = 0
+local function restoreQuickThrow() end
+local ShotResponseMetrics = {cancelPose = function() end, clearPending = function() end}
+local ammoByWeapon = {}
+local readyCues = 0
+local combatFx = {}
+local visuals = {
+    playReadySound = function() readyCues += 1 end,
+    playFireSound = function(_, weaponId) table.insert(combatFx, weaponId) end,
+    resetCombatFx = function() table.insert(combatFx, "reset") end,
+    setScoped = function() end,
+    setSprinting = function() end,
+    setReloading = function() end,
+}
+local weapon = {aimFov = 58}
 local WeaponConfig = {get = function() return weapon end}
 local AutomaticFireCadence = {waitSeconds = function() return 0.1 end, isAutomatic = function() return true end}
 local queued = {}
@@ -101,20 +140,22 @@ end
 
 local shots, jumps, refreshes = 0, 0, 0
 local scoped, sprinting, boosting = false, false, false
+local localSlidingUntil = -math.huge
+local cancelAimForMobility, updateTouchActions
 local fireWeapon = function() shots += 1 end
-local setScoped = function(value) scoped = value end
-local setSprinting = function(value) sprinting = value end
 local stopBoosting = function() boosting = false end
 local startBoosting = function() boosting = true end
 local requestJumpMovement = function() jumps += 1 end
 local clearHeldCombatInput, releaseTouchFire
 local updateTouchVisibility = function() refreshes += 1 end
 local function noop() end
+local applyCameraFov, applyLocalMoveSpeed = noop, noop
 local applyMenuMouseState, showLocalBody, tryStartWallRun, updateLocalWallRun = noop, noop, noop, noop
 local applyBoostThrust, applyAirControl, applyFallGravity, updateCameraFeel = noop, noop, noop, noop
 local humanoid = {Health = 100, MoveDirection = {Magnitude = 0}}
+local rootPart = {Anchored = false}
 local grounded = false
-local function getCharacterParts() return nil, humanoid end
+local function getCharacterParts() return nil, humanoid, rootPart end
 local function isGrounded() return grounded end
 local MovementConfig = {boostFuelMax = 100, boostFuelRegenPerSecond = 76}
 local localBoostFuel = 100
@@ -263,7 +304,135 @@ holdJump(replacement)
 nativeGui.Enabled = false
 render(0.016)
 assert(not boosting, "Hiding the native touch GUI releases boost")
-print("IRON YARD input lifecycle: keyboard, controller, tap, held jump, cancellation and native button replacement passed")
+currentWeaponId = "Shotgun"
+ammoByWeapon.Shotgun = { loaded = 1 }
+pendingReadyAt = now + 0.08
+render(0.016)
+assert(readyCues == 0, "No cue while the B-8 is still cycling")
+now += 0.08
+render(0.016)
+render(0.016)
+assert(readyCues == 1, "An armed B-8 plays exactly one ready cue")
+pendingReadyAt = now + 0.08
+openMenu()
+closeMenu()
+now += 0.08
+render(0.016)
+assert(readyCues == 1, "Closing the menu must not replay a pending cue")
+pendingReadyAt = now + 0.08
+phase = "DUEL_BREAK"
+now += 0.08
+render(0.016)
+phase = "LIVE"
+render(0.016)
+assert(readyCues == 1, "Cues due during the duel break must not carry into the next round")
+
+local function incomingEffect(kind, epoch)
+    local vector = {isVector = true, Magnitude = 1}
+    remotes.WeaponFx.OnClientEvent:fire({
+        kind = kind, epoch = epoch, shooterUserId = 2, weaponId = "Pistol",
+        origin = vector, direction = vector, length = 10,
+    })
+end
+phase = "DUEL_BREAK"
+incomingEffect("PlayerTracer", 1)
+incomingEffect("BotTracer", 1)
+incomingEffect("FireSound", 1)
+assert(#combatFx == 0, "Late world effects from the closing round must stay silent")
+phase = "LIVE"
+incomingEffect("PlayerTracer", 2)
+assert(#combatFx == 2 and combatFx[1] == "reset" and combatFx[2] == "Pistol",
+    "A new-epoch packet must reset the old effects before playing, even if replication lags")
+fireEpoch = 2
+incomingEffect("BotTracer", 1)
+incomingEffect("FireSound", 1)
+incomingEffect("PlayerTracer", 1)
+assert(#combatFx == 2, "Effects from an old generation must not play in the new round")
+
+clearHeldCombatInput()
+local function release(key, device)
+    UserInputService.InputEnded:fire({KeyCode = Enum.KeyCode[key], UserInputType = Enum.UserInputType[device]})
+end
+press("Unknown", "MouseButton2")
+assert(scoped)
+press("LeftShift", "Keyboard")
+assert(not scoped)
+localSlidingUntil = now + 0.3
+release("LeftShift", "Keyboard")
+render(0.016)
+assert(not scoped, "Releasing sprint during a slide must wait for the slide to finish")
+now += 0.31
+render(0.016)
+assert(scoped, "A continuously held mouse aim should resume after sprint/slide")
+local updates = aimUpdates
+render(0.016)
+assert(aimUpdates == updates, "Holding aim after recovery sends no redundant server commands")
+
+press("ButtonL2", "Gamepad1")
+release("Unknown", "MouseButton2")
+assert(scoped, "Releasing the mouse must preserve a still-held controller aim")
+ammoByWeapon[currentWeaponId] = {reloading = true}
+setScoped(false) -- The production Ammo handler releases ADS on confirmed reload.
+render(0.016)
+assert(not scoped)
+ammoByWeapon[currentWeaponId].reloading = false
+render(0.016)
+assert(scoped, "A continuously held controller aim should resume after reload")
+openMenu()
+closeMenu()
+render(0.016)
+assert(not scoped, "Closing a menu cannot resume an old held aim")
+phase = "DUEL_PREP"
+press("Unknown", "MouseButton2")
+phase = "LIVE"
+render(0.016)
+assert(not scoped, "An aim input from duel preparation must not carry into LIVE")
+press("Unknown", "MouseButton2")
+press("ButtonL2", "Gamepad1")
+UserInputService.GamepadDisconnected:fire()
+assert(scoped, "Disconnecting the controller must preserve active mouse aim")
+release("Unknown", "MouseButton2")
+assert(not scoped)
+setScoped(true) -- Touch uses an explicit toggle, not a physical hold.
+press("LeftShift", "Keyboard")
+release("LeftShift", "Keyboard")
+render(0.016)
+assert(not scoped, "A touch toggle cancelled by sprint must stay off")
+currentWeaponId = "AssaultRifle"
+ammoByWeapon.AssaultRifle = {loaded = 0, reloading = true}
+latestAmmoEpoch = 2
+press("Unknown", "MouseButton1")
+local beforeRefill = shots
+local refill = {kind = "Ammo", weaponId = "AssaultRifle", loaded = 30, capacity = 30, reloading = false, epoch = 2}
+remotes.WeaponFeedback.OnClientEvent:fire(refill)
+assert(shots == beforeRefill + 1, "A server-confirmed refill immediately resumes held automatic fire")
+remotes.WeaponFeedback.OnClientEvent:fire(refill)
+assert(shots == beforeRefill + 1, "A duplicate refill may not restart held fire")
+release("Unknown", "MouseButton1")
+ammoByWeapon.Shotgun = {loaded = 0, reloading = false}
+remotes.WeaponFeedback.OnClientEvent:fire({
+    kind = "Ammo", weaponId = "AssaultRifle", loaded = 30, capacity = 30,
+    reloading = false, epoch = 3,
+})
+assert(ammoByWeapon.AssaultRifle.loaded == 30 and ammoByWeapon.Shotgun == nil,
+    "A newer epoch's first magazine must invalidate every previous-epoch weapon slot")
+fireEpoch = 3
+remotes.WeaponFeedback.OnClientEvent:fire({
+    kind = "Ammo", weaponId = "Shotgun", loaded = 0, capacity = 6,
+    reloading = false, epoch = 2,
+})
+assert(ammoByWeapon.Shotgun == nil, "A late magazine must not repopulate the old slot")
+rangeSession = 1
+ammoByWeapon.Shotgun = {loaded = 4, reloading = false}
+pendingReadyAt = now + 0.4
+local beforePracticeEpoch = #combatFx
+remotes.WeaponFeedback.OnClientEvent:fire({
+    kind = "Ammo", weaponId = "AssaultRifle", loaded = 21, capacity = 30,
+    reloading = false, epoch = 4, rangeSession = 1,
+})
+assert(ammoByWeapon.Shotgun.loaded == 4 and pendingReadyAt == now + 0.4 and #combatFx == beforePracticeEpoch,
+    "An unrelated FFA round must preserve practice magazines and effects")
+print("IRON YARD input lifecycle: held aim recovery, device and menu resets, native jump and boost passed")
 """
 
 guard = ""
@@ -278,7 +447,19 @@ weapons = (root / "src/shared/WeaponConfig.luau").read_text(encoding="utf-8")
 chunks = [
     fixture, "local DrillWeapons = (function()\n" + weapons + "\nend)()\n",
     "local PracticeMode = (function()\n" + practice + "\nend)()\n", "local GamepadCombatPolicy = (function()\n" + gamepad + "\nend)()\n", guard,
+    "local WeaponAudioPolicy = (function()\n"
+    + (root / "src/shared/WeaponAudioPolicy.luau").read_text(encoding="utf-8") + "\nend)()\n",
+    "local FireEpochPolicy = (function()\n"
+    + (root / "src/shared/FireEpochPolicy.luau").read_text(encoding="utf-8") + "\nend)()\n",
+    "local WeaponAimReloadPolicy = (function()\n"
+    + (root / "src/shared/WeaponAimReloadPolicy.luau").read_text(encoding="utf-8") + "\nend)()\n",
+    "local WeaponReloadFinishPolicy = (function()\n"
+    + (root / "src/shared/WeaponReloadFinishPolicy.luau").read_text(encoding="utf-8") + "\nend)()\n",
+    section("local function setSprinting(", "local function requestSlide("),
+    section("local function aimPhaseOpen(", "local function refreshTouchSelection("),
     section("local mouseFireHeld = false", "local function advanceFeedbackEpoch("),
+    section("local function advanceFeedbackEpoch(", "remotes.WeaponFx.OnClientEvent:Connect"),
+    section("remotes.WeaponFx.OnClientEvent:Connect", "remotes.MovementState.OnClientEvent:Connect"),
     section('RunService:BindToRenderStep("IronYardClientCameraFeel"', "\nenforceFirstPerson()"),
     section("-- Observe the native jump button", "-- IRON YARD / SAFE AREA"),
     checks,

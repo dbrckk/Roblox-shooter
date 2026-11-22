@@ -23,6 +23,25 @@ local REACH = {
     Knife = 0.38,
 }
 
+local READY_LAYERS = {
+    AssaultRifle = { soundId = "rbxasset://sounds/snap.wav", volume = 0.13, playbackSpeed = 1.65 },
+    Pistol = { soundId = "rbxasset://sounds/snap.wav", volume = 0.09, playbackSpeed = 2.35 },
+    Shotgun = { soundId = "rbxasset://sounds/snap.wav", volume = 0.18, playbackSpeed = 0.88 },
+    Sniper = { soundId = "rbxasset://sounds/snap.wav", volume = 0.14, playbackSpeed = 1.24 },
+    Knife = { soundId = "rbxasset://sounds/snap.wav", volume = 0.09, playbackSpeed = 1.88 },
+}
+
+function Audio.readyLayer(weaponId)
+    return READY_LAYERS[weaponId]
+end
+
+function Audio.readyDue(weaponId, dueAt, now, loaded, reloading)
+    return READY_LAYERS[weaponId] ~= nil and weaponId ~= "AssaultRifle"
+        and not reloading and (weaponId == "Knife" or finite(loaded) and loaded > 0)
+        and finite(dueAt) and dueAt >= 0 and finite(now)
+        and now >= dueAt and now - dueAt <= 0.15
+end
+
 function Audio.select(preset, mobile, distance, localShot, activeVoices, weaponId, followUp)
     if localShot then
         -- Your weapon sound must never be gated by other players' audio.

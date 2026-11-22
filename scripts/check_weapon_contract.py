@@ -79,14 +79,15 @@ def main():
 
     for token in (
         "function Policy.isAutomatic(weapon)",
-        "function Policy.waitSeconds(weapon)",
+        "function Policy.waitSeconds(weapon, now, lastShotAt, globalReadyAt)",
         "Policy.COOLDOWN_MARGIN = 1.035",
         "Policy.IDLE_POLL_SECONDS = 0.10",
     ):
         has(auto_policy, token, "Held AR polling must follow real weapon cadence")
     for token in (
         'WaitForChild("AutomaticFireCadence")',
-        "task.wait(AutomaticFireCadence.waitSeconds(weapon))",
+        "task.wait(AutomaticFireCadence.waitSeconds(weapon, os.clock(),",
+        "lastLocalFire[currentWeaponId], nextLocalGlobalFireAt))",
         "AutomaticFireCadence.isAutomatic(WeaponConfig.get(currentWeaponId))",
     ):
         has(client, token, "Shared automatic-fire pacing for mouse, controller and touch")
@@ -388,7 +389,7 @@ def main():
             "Bot audio must remain independent of the cosmetic tracer budget")
     has(client, "local ownShot = message.shooterUserId == player.UserId",
         "Only remote players receive a second shot sound")
-    fire_prediction = client.split("local function fireWeapon(weaponId)", 1)[1].split(
+    fire_prediction = client.split("local function fireWeapon(weaponId, quickThrow)", 1)[1].split(
         "local function quickThrowKnife()", 1)[0]
     require("visuals:drawImpact(" not in fire_prediction and "visuals:drawTracer(" in fire_prediction,
             "Immediate tracers must not create speculative impact marks")
@@ -435,10 +436,10 @@ def main():
         "WeaponSpreadPolicy.next(weaponId,",
         "state.lastSpreadAt[weaponId] = now",
         "state.spreadCount[weaponId] = count",
-        "local function fireRaycastWeapon(player, weaponId, config, direction, coneDegrees)",
+        "local function fireRaycastWeapon(player, weaponId, config, direction, coneDegrees, diagnosticShotId)",
         "randomSpread(direction, coneDegrees)",
         "local coneDegrees = acceptedRaycastSpread(player, weaponId, config)",
-        "fireRaycastWeapon(player, weaponId, config, direction, coneDegrees)",
+        "fireRaycastWeapon(player, weaponId, config, direction, adjusted or coneDegrees, diagnosticShotId)",
         "state.lastSpreadAt = {}",
         "state.spreadCount = {}",
     ):
@@ -528,7 +529,7 @@ def main():
         'local function startDuelBout()',
         'if DuelRoom.isLocal and not duel and mode == "FFA" then',
         'local candidates = readyPlayers()',
-        'local function finishDuelBout(result)',
+        'local function finishDuelBout(result, boutReason)',
         'local a,b,n,complete,winner,finishReason=DuelRules.advance(',
         'endDuel(finishReason, winner)',
         'local function endDuel(reason, winningSide)',
@@ -717,7 +718,7 @@ def main():
     has(network, 'ReloadWeapon = "RemoteEvent"', "Network ammo remote")
     for needle in (
         "local function randomSpread(direction, spreadDegrees)",
-        "local function firePelletWeapon(player, weaponId, config, direction, coneDegrees)",
+        "local function firePelletWeapon(player, weaponId, config, direction, coneDegrees, diagnosticShotId)",
         "for pelletIndex = 1, config.pellets do",
         "state.magazines[weaponId] = loaded - 1",
         "state.reloadUntil[weaponId] = os.clock() + config.reloadSeconds",
@@ -742,7 +743,7 @@ def main():
         has(server, token, "Server-only inter-weapon firing gate")
     for token in ('nextLocalGlobalFireAt = 0', 'or now < nextLocalGlobalFireAt',
                   'nextLocalGlobalFireAt = WeaponConfig.nextGlobalFireAt(weaponId, now)',
-                  'now - (lastLocalFire.Knife or -math.huge)'):
+                  'if not fireWeapon("Knife", true) or previousWeaponId == "Knife" then return end'):
         has(client, token, "Predicted cadence and quick-knife feedback")
     has(config, "function WeaponConfig.nextGlobalFireAt(weaponId, firedAt)",
         "One cadence model for all five weapons")
@@ -967,8 +968,8 @@ def main():
         "Muzzle source must select its appropriate physical flash offset")
     has(viewmodel, "self:drawMuzzleFlash(entry.part.Position + direction * advance,",
         "Own muzzle flash must preserve current-frame PBR socket")
-    has(viewmodel, "nil, direction, true, self.currentWeaponId)",
-        "Own muzzle flash must select its actual original weapon signature")
+    has(viewmodel, "nil, direction, true, self.currentWeaponId, self.shotTiltScale < 1)",
+        "Own muzzle flash must select its actual weapon and burst signature")
     for key in ("CombatVfxProfile.hitPriority(headshot == true, killed == true)",
                 "CombatVfxProfile.shouldDisplayHit(now,"):
         has(viewmodel, key, "Fatal confirmation overrides ordinary hit VFX cooldown")
@@ -1178,7 +1179,8 @@ def main():
     killFeed = source("src/client/KillFeed.client.luau")
     tacticalHud = source("src/client/TacticalHud.client.luau")
     progressionHud = source("src/client/ProgressionHud.client.luau")
-    for needle in ("function Layout.compute(width, height, preset, nativeJump)", "function Layout.check(width, height, buttons)",
+    for needle in ("function Layout.compute(width, height, preset, nativeJump)",
+                   "function Layout.check(width, height, buttons, nativeJump)",
                    "Overlapping touch buttons", "Invalid/hidden touch button"):
         has(touchLayout, needle, "Android layout geometry and guards")
     for needle in ('touchGui.IgnoreGuiInset = false', "TouchLayout.compute(viewport.X, viewport.Y, preset, jumpBounds)",

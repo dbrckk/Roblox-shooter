@@ -40,6 +40,11 @@ assert(malformedVents[4] and not malformedVents[1]
     "Nonfinite and negative vent distances are rejected")
 local warehouse = P.fixtureStyle("WAREHOUSE", "QUALITY", false)
 local catwalk = P.fixtureStyle("CATWALK", "QUALITY", false)
+local sorting = P.fixtureStyle("SORTING_BAY", "BALANCED", true)
+assert(sorting and sorting.brightness <= catwalk.brightness
+    and math.abs(sorting.red - sorting.blue) <= 12,
+    "Sorting Bay uses neutral, restrained task lighting")
+assert(P.fixtureStyle("SORTING_BAY", "ECO", true) == nil)
 assert(warehouse.red > warehouse.blue and catwalk.blue > catwalk.red,
     "Warm warehouse lights differ from cool catwalk fixtures")
 assert(warehouse.brightness <= 0.85 and catwalk.brightness <= 0.85,

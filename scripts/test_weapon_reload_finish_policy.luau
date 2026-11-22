@@ -1,5 +1,9 @@
 -- A client-only slide/handle rack is allowed only after real server refill.
 local R = require("../src/shared/WeaponReloadFinishPolicy")
+assert(R.refilled(true, false, 2, 6, 6), "A confirmed full refill enables the ready cue")
+assert(not R.refilled(true, false, 2, 2, 6), "Cancelled reloads stay quiet")
+assert(not R.refilled(false, false, 2, 6, 6), "Unprompted refills stay quiet")
+assert(not R.refilled(true, false, 2, 3, 6), "Partial ammo corrections stay quiet")
 assert(R.confirmed("Pistol", true, false, 0, 15, 15))
 assert(R.confirmed("AssaultRifle", true, false, 7, 30, 30))
 assert(not R.confirmed("Shotgun", true, false, 0, 8, 8))

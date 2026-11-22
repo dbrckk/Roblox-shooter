@@ -10,6 +10,9 @@ local shared = ReplicatedStorage:WaitForChild("Shared")
 local MovementConfig = require(shared:WaitForChild("MovementConfig"))
 local WeaponConfig = require(shared:WaitForChild("WeaponConfig"))
 local WeaponAimReloadPolicy = require(shared:WaitForChild("WeaponAimReloadPolicy"))
+local WeaponReloadFinishPolicy = require(shared:WaitForChild("WeaponReloadFinishPolicy"))
+local WeaponAudioPolicy = require(shared:WaitForChild("WeaponAudioPolicy"))
+local ShotResponseMetrics = require(shared:WaitForChild("ShotResponseMetrics"))
 local WeaponSpreadPolicy = require(shared:WaitForChild("WeaponSpreadPolicy"))
 local ScopeFovPolicy = require(shared:WaitForChild("ScopeFovPolicy"))
 local CombatVfxProfile = require(shared:WaitForChild("CombatVfxProfile"))
@@ -35,6 +38,9 @@ local baseFieldOfView = 70
 local mouseSensitivity = 1
 local lastLocalFire = {}
 local nextLocalGlobalFireAt = 0
+local pendingReadyAt = nil
+local quickThrowReturn = nil
+local resumeHeldAutomaticFire = nil
 local ammoByWeapon = {}
 local latestAmmoEpoch = 0
 local observedFireEpoch = 0
@@ -403,7 +409,8 @@ end
 local function requestSlide()
 	local _, humanoid, root = getCharacterParts()
 	local now = os.clock()
-	if not sprinting or not humanoid or not root or not isGrounded(humanoid) or now - lastLocalSlideAt < MovementConfig.slideCooldown then
+	if not sprinting or not humanoid or humanoid.Health <= 0 or not root or root.Anchored
+        or not isGrounded(humanoid) or now - lastLocalSlideAt < MovementConfig.slideCooldown then
 		return
 	end
 
@@ -430,8 +437,9 @@ end
 local function requestSlideJump()
 	local _, humanoid, root = getCharacterParts()
 	local now = os.clock()
-	local canSlideJump = now <= localSlidingUntil + MovementConfig.slideJumpWindow
-	if not humanoid or not root or not canSlideJump or now - lastLocalSlideJumpAt < MovementConfig.slideJumpCooldown then
+	local canSlideJump = now <= localSlidingUntil
+	if not humanoid or humanoid.Health <= 0 or not root or root.Anchored
+        or not canSlideJump or now - lastLocalSlideJumpAt < MovementConfig.slideJumpCooldown then
 		return false
 	end
 
@@ -740,9 +748,12 @@ local function requestWallJump()
 end
 
 local function requestMantle()
+    local epoch = workspace:GetAttribute("IronYardFireEpoch")
+    if workspace:GetAttribute("NeonMatchPhase") ~= "LIVE" or type(epoch) ~= "number" then return false end
 	local character, humanoid, root = getCharacterParts()
 	local now = os.clock()
-	if not character or not humanoid or not root or now - lastLocalMantleAt < MovementConfig.mantleCooldown then
+	if not character or not humanoid or humanoid.Health <= 0 or not root or root.Anchored
+        or now - lastLocalMantleAt < MovementConfig.mantleCooldown then
 		return false
 	end
 
@@ -762,13 +773,19 @@ local function requestMantle()
 	end
 
 	lastLocalMantleAt = now
-	stopLocalWallRun(false)
+    local session = PracticeMode.session(player)
 	localSlidingUntil = -math.huge
+	stopLocalWallRun(false)
+    applyLocalMoveSpeed()
 	root.AssemblyLinearVelocity = direction * MovementConfig.mantleForwardSpeed + UP * MovementConfig.mantleUpSpeed
 
 	task.delay(0.14, function()
-		local _, currentHumanoid, currentRoot = getCharacterParts()
-		if not currentHumanoid or not currentRoot then
+		local currentCharacter, currentHumanoid, currentRoot = getCharacterParts()
+		if currentCharacter ~= character or currentHumanoid ~= humanoid or currentRoot ~= root
+            or humanoid.Health <= 0 or root.Anchored
+            or workspace:GetAttribute("NeonMatchPhase") ~= "LIVE"
+            or workspace:GetAttribute("IronYardFireEpoch") ~= epoch
+            or not PracticeMode.matches(player, session) then
 			return
 		end
 
@@ -804,13 +821,24 @@ local function requestJumpMovement()
 	end
 end
 
-local function setScoped(enabled)
+local function aimPhaseOpen()
+    local phase = workspace:GetAttribute("NeonMatchPhase")
+    return phase == "LIVE" or phase == "COUNTDOWN" or PracticeMode.active(player)
+end
+
+local function canEnterScoped()
+    if sprinting or os.clock() < localSlidingUntil or not aimPhaseOpen() then return false end
     local config = WeaponConfig.get(currentWeaponId)
-    if enabled and (sprinting or not config
-        or (not config.aimFov and not config.zoomFieldOfView)
-        or not WeaponAimReloadPolicy.canEnterAim(ammoByWeapon[currentWeaponId])) then
-        enabled = false
+    if not config or (not config.aimFov and not config.zoomFieldOfView)
+        or not WeaponAimReloadPolicy.canEnterAim(ammoByWeapon[currentWeaponId]) then
+        return false
     end
+    local _, humanoid, root = getCharacterParts()
+    return humanoid ~= nil and humanoid.Health > 0 and root ~= nil and not root.Anchored
+end
+
+local function setScoped(enabled)
+    enabled = enabled == true and canEnterScoped()
     -- Scope state is independent of camera lifetime; a missing camera may
     -- not leave the HUD or viewmodel in a stale aim state.
     if enabled == scoped then
@@ -851,10 +879,15 @@ local function equipWeapon(weaponId, fromServer)
     local lockedWeapon = PracticeMode.lockedDrillWeapon(player)
     if lockedWeapon and lockedWeapon ~= weaponId then return end
 
+    -- An explicit selection of the temporary knife cancels the return too.
+    quickThrowReturn = nil
+    local changingWeapon = currentWeaponId ~= weaponId
     -- Release old FOV and scope HUD BEFORE changing the selected weapon.
     -- Pistol ADS -> sniper previously inherited the old gun's magnification.
-    if currentWeaponId ~= weaponId and scoped then
-        setScoped(false)
+    if changingWeapon then
+        pendingReadyAt = nil
+        ShotResponseMetrics.cancelPose()
+        if scoped then setScoped(false) end
     end
 	currentWeaponId = weaponId
     refreshTouchSelection()
@@ -871,6 +904,7 @@ local function equipWeapon(weaponId, fromServer)
             ammunition.loaded, ammunition.capacity)
     end
     if not fromServer then remotes.EquipWeapon:FireServer(weaponId, PracticeMode.session(player)) end
+    if changingWeapon and resumeHeldAutomaticFire then resumeHeldAutomaticFire() end
 end
 
 local function syncDrillWeapon()
@@ -900,7 +934,7 @@ local function requestReload()
     remotes.ReloadWeapon:FireServer(currentWeaponId, PracticeMode.session(player))
 end
 
-local function fireWeapon(weaponId)
+local function fireWeapon(weaponId, quickThrow)
     if combatInputBlocked() then return end
     local practice = PracticeMode.active(player)
     local drill = practice and PracticeMode.drill(player)
@@ -938,7 +972,8 @@ local function fireWeapon(weaponId)
 
 	local now = os.clock()
 	local lastShot = lastLocalFire[weaponId] or -math.huge
-	if now - lastShot < config.fireCooldown * 1.015
+    local localCooldown = config.fireCooldown * 1.015
+	if now - lastShot < localCooldown
         or now < nextLocalGlobalFireAt then
 		return
 	end
@@ -950,12 +985,14 @@ local function fireWeapon(weaponId)
 	if not ray then
 		return
 	end
+    if quickThrow and currentWeaponId ~= weaponId then equipWeapon(weaponId) end
 
     -- Presentation uses the same pause window as the server burst policy.
     -- The server still classifies its own admitted shots independently.
     local followUp = weaponId == "AssaultRifle" and now - lastShot < WeaponSpreadPolicy.RESET_SECONDS
 	lastLocalFire[weaponId] = now
     nextLocalGlobalFireAt = WeaponConfig.nextGlobalFireAt(weaponId, now)
+    pendingReadyAt = not config.automatic and now + localCooldown or nil
     if ammo and ammo.capacity > 0 then
         ammo.loaded = math.max(0, ammo.loaded - 1)
         hud:setAmmo(weaponId, ammo.loaded, ammo.capacity, false)
@@ -982,8 +1019,10 @@ local function fireWeapon(weaponId)
         -- server spread and camera convergence can pick a different surface.
     end
 
+    local diagnosticShotId = ShotResponseMetrics.start(weaponId, now)
 	remotes.FireWeapon:FireServer({
 		weaponId = weaponId,
+        diagnosticShotId = diagnosticShotId,
         epoch = fireEpoch,
         rangeSession = PracticeMode.session(player),
         rangeDrill = drill and drill.id or nil,
@@ -994,31 +1033,21 @@ local function fireWeapon(weaponId)
     if not practice and not playerGui:GetAttribute("IronYardFirstShots") then
         playerGui:SetAttribute("IronYardFirstShots", 1)
     end
+    return true
+end
+
+local function restoreQuickThrow(ticket)
+    if not ticket or quickThrowReturn ~= ticket then return end
+    quickThrowReturn = nil
+    if currentWeaponId == "Knife" then equipWeapon(ticket.weaponId) end
 end
 
 local function quickThrowKnife()
-    local drill = PracticeMode.drill(player)
-    if drill and (workspace:GetServerTimeNow() < drill.startsAt
-        or not PracticeMode.permitsWeapon(drill, "Knife")) then return end
-    local now = os.clock()
-    local knife = WeaponConfig.get("Knife")
-    -- A blocked quick-throw must not visually equip and immediately unequip
-    -- a knife or play a hit effect for a shot that the server will reject.
-    if now < nextLocalGlobalFireAt
-        or now - (lastLocalFire.Knife or -math.huge) < knife.fireCooldown * 1.015 then
-        return
-    end
-	local previousWeaponId = currentWeaponId
-	equipWeapon("Knife")
-	fireWeapon("Knife")
-
-	if previousWeaponId ~= "Knife" then
-		task.delay(0.18, function()
-            if currentWeaponId == "Knife" then
-                equipWeapon(previousWeaponId)
-            end
-		end)
-	end
+    local previousWeaponId = currentWeaponId
+    if not fireWeapon("Knife", true) or previousWeaponId == "Knife" then return end
+    local ticket = { weaponId = previousWeaponId }
+    quickThrowReturn = ticket
+    task.delay(0.18, function() restoreQuickThrow(ticket) end)
 end
 
 local function applyAirControl(deltaTime)
@@ -1203,6 +1232,7 @@ end
 -- Semi-auto weapons still require a fresh button press. Server cadence and
 -- authoritative ammo remain the final decision for every request.
 local mouseFireHeld = false
+local mouseAimHeld = false
 local gamepadFireHeld = false
 local touchFireHeld = false
 local gamepadAimHeld = false
@@ -1213,6 +1243,14 @@ local touchJumpHeld = false
 local updateTouchJump, releaseTouchJump
 local nativeJumpButton, updateTouchLayout
 local primaryFireTaskActive = false
+
+resumeHeldAutomaticFire = function()
+    if (mouseFireHeld or gamepadFireHeld or touchFireHeld)
+        and not combatInputBlocked()
+        and AutomaticFireCadence.isAutomatic(WeaponConfig.get(currentWeaponId)) then
+        fireWeapon(currentWeaponId)
+    end
+end
 
 local function beginHeldFire(gamepad, touch)
     if combatInputBlocked() then return end
@@ -1236,12 +1274,9 @@ local function beginHeldFire(gamepad, touch)
             -- Poll once per real automatic cooldown instead of 2.5 times
             -- per cooldown. Keep the single task alive during a semi-auto
             -- weapon swap, so re-equipping the AR resumes held fire.
-            task.wait(AutomaticFireCadence.waitSeconds(weapon))
-            if (mouseFireHeld or gamepadFireHeld or touchFireHeld)
-                and not combatInputBlocked()
-                and AutomaticFireCadence.isAutomatic(WeaponConfig.get(currentWeaponId)) then
-                fireWeapon(currentWeaponId)
-            end
+            task.wait(AutomaticFireCadence.waitSeconds(weapon, os.clock(),
+                lastLocalFire[currentWeaponId], nextLocalGlobalFireAt))
+            resumeHeldAutomaticFire()
         end
         primaryFireTaskActive = false
     end)
@@ -1252,7 +1287,7 @@ local function releaseControllerInputs()
     gamepadJumpHeld = false
     if gamepadAimHeld then
         gamepadAimHeld = false
-        setScoped(false)
+        if not mouseAimHeld then setScoped(false) end
     end
     if gamepadSprintHeld then
         gamepadSprintHeld = false
@@ -1262,13 +1297,17 @@ local function releaseControllerInputs()
 end
 
 clearHeldCombatInput = function()
+    pendingReadyAt = nil
+    ShotResponseMetrics.cancelPose()
     if releaseTouchFire then releaseTouchFire() end
     if releaseTouchJump then releaseTouchJump() end
     mouseFireHeld = false
+    mouseAimHeld = false
     keyboardJumpHeld = false
     releaseControllerInputs()
     setScoped(false)
     setSprinting(false)
+    restoreQuickThrow(quickThrowReturn)
 end
 
 UserInputService.WindowFocusReleased:Connect(clearHeldCombatInput)
@@ -1301,8 +1340,10 @@ local function onGamepadPressed(input, gameProcessed)
     if action == "FIRE" then
         beginHeldFire(true)
     elseif action == "AIM" then
-        gamepadAimHeld = true
-        setScoped(true)
+        if aimPhaseOpen() then
+            gamepadAimHeld = true
+            setScoped(true)
+        end
     elseif action == "RELOAD" then
         requestReload()
     elseif action == "NEXT_WEAPON" or action == "PREVIOUS_WEAPON" then
@@ -1344,7 +1385,10 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
         beginHeldFire(false)
 	elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
-		setScoped(true)
+        if aimPhaseOpen() then
+            mouseAimHeld = true
+            setScoped(true)
+        end
 	elseif input.KeyCode == Enum.KeyCode.Space then
 		requestJumpMovement()
 	elseif input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
@@ -1373,9 +1417,9 @@ UserInputService.InputEnded:Connect(function(input)
         local action = GamepadCombatPolicy.action(input.KeyCode.Name)
         if action == "FIRE" then
             gamepadFireHeld = false
-        elseif action == "AIM" then
+        elseif action == "AIM" and gamepadAimHeld then
             gamepadAimHeld = false
-            setScoped(false)
+            if not mouseAimHeld then setScoped(false) end
         elseif action == "SPRINT" then
             gamepadSprintHeld = false
             setSprinting(false)
@@ -1387,8 +1431,9 @@ UserInputService.InputEnded:Connect(function(input)
     end
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
         mouseFireHeld = false
-    elseif input.UserInputType == Enum.UserInputType.MouseButton2 then
-		setScoped(false)
+    elseif input.UserInputType == Enum.UserInputType.MouseButton2 and mouseAimHeld then
+        mouseAimHeld = false
+        if not gamepadAimHeld then setScoped(false) end
 	elseif input.KeyCode == Enum.KeyCode.Space then
         keyboardJumpHeld = false
 		if not touchJumpHeld then stopBoosting() end
@@ -1404,7 +1449,19 @@ end)
 local function advanceFeedbackEpoch(epoch)
     if epoch <= feedbackEpoch then return end
     feedbackEpoch = epoch
+    if PracticeMode.active(player) then return end
+    pendingReadyAt = nil
+    ShotResponseMetrics.clearPending()
     hud:resetCombatFeedback()
+    visuals:resetCombatFx(true)
+end
+
+local function acceptWorldCombatFx(epoch)
+    if workspace:GetAttribute("NeonMatchPhase") ~= "LIVE"
+        or not FireEpochPolicy.acceptFeedback(epoch,
+            workspace:GetAttribute("IronYardFireEpoch"), feedbackEpoch) then return false end
+    advanceFeedbackEpoch(epoch)
+    return true
 end
 
 remotes.WeaponFeedback.OnClientEvent:Connect(function(message)
@@ -1415,6 +1472,9 @@ remotes.WeaponFeedback.OnClientEvent:Connect(function(message)
             workspace:GetAttribute("IronYardFireEpoch"), feedbackEpoch) then return end
         advanceFeedbackEpoch(message.epoch)
         if message.kind == "Hit" then
+            if message.diagnosticShotId ~= nil then
+                ShotResponseMetrics.hit(message.diagnosticShotId, message.weaponId, os.clock())
+            end
             hud:showHitFeedback(message)
             if typeof(message.hitPosition) == "Vector3" then
                 visuals:drawConfirmedHit(message.hitPosition, message.headshot, message.killed)
@@ -1429,6 +1489,10 @@ remotes.WeaponFeedback.OnClientEvent:Connect(function(message)
         -- server's fresh-magazine response or the newer round attribute.
         if not FireEpochPolicy.acceptAmmo(message.epoch,
             workspace:GetAttribute("IronYardFireEpoch"), latestAmmoEpoch) then return end
+        if latestAmmoEpoch < message.epoch and not PracticeMode.active(player) then
+            table.clear(ammoByWeapon)
+        end
+        local previous = ammoByWeapon[message.weaponId]
         latestAmmoEpoch = message.epoch
         advanceFeedbackEpoch(message.epoch)
         ammoByWeapon[message.weaponId] = {
@@ -1453,6 +1517,17 @@ remotes.WeaponFeedback.OnClientEvent:Connect(function(message)
         end
         visuals:setReloading(message.weaponId, message.reloading == true,
             message.loaded, message.capacity)
+        if message.weaponId == currentWeaponId and previous and not combatInputBlocked()
+            and (PracticeMode.active(player) or workspace:GetAttribute("NeonMatchPhase") == "LIVE")
+            and WeaponReloadFinishPolicy.refilled(previous.reloading, message.reloading == true,
+                previous.loaded, message.loaded, message.capacity) then
+            pendingReadyAt = nil
+            local _, humanoid = getCharacterParts()
+            if humanoid and humanoid.Health > 0 then
+                visuals:playReadySound(message.weaponId)
+                resumeHeldAutomaticFire()
+            end
+        end
     elseif message.kind == "OutOfAmmo" and message.weaponId == currentWeaponId then
         requestReload()
 	end
@@ -1464,6 +1539,9 @@ remotes.WeaponFx.OnClientEvent:Connect(function(message)
 	end
 
     if PracticeMode.active(player) and message.kind ~= "PlayerTracer" then return end
+
+    if (message.kind == "FireSound" or message.kind == "BotTracer")
+        and not acceptWorldCombatFx(message.epoch) then return end
 
 	if message.kind == "FireSound" and message.shooterUserId ~= player.UserId and typeof(message.origin) == "Vector3" then
 		visuals:playFireSound(message.weaponId, message.origin)
@@ -1479,8 +1557,7 @@ remotes.WeaponFx.OnClientEvent:Connect(function(message)
                     workspace:GetAttribute("IronYardFireEpoch"), feedbackEpoch)
                 or (not practice and workspace:GetAttribute("NeonMatchPhase") ~= "LIVE") then return end
             advanceFeedbackEpoch(message.epoch)
-        elseif practice or not FireEpochPolicy.acceptFeedback(message.epoch,
-            workspace:GetAttribute("IronYardFireEpoch"), feedbackEpoch) then
+        elseif practice or not acceptWorldCombatFx(message.epoch) then
             return
         else
             visuals:playFireSound(message.weaponId, message.origin)
@@ -1615,12 +1692,19 @@ end)
 -- already-current snapshot. Otherwise discard stale magazines and display
 -- the server's known full-magazine reset until the next Ammo event arrives.
 observedFireEpoch = workspace:GetAttribute("IronYardFireEpoch") or 0
+if FireEpochPolicy.valid(observedFireEpoch) then
+    feedbackEpoch = math.max(feedbackEpoch, observedFireEpoch)
+end
 workspace:GetAttributeChangedSignal("IronYardFireEpoch"):Connect(function()
     local epoch = workspace:GetAttribute("IronYardFireEpoch")
     if not FireEpochPolicy.valid(epoch) or epoch <= observedFireEpoch then return end
     observedFireEpoch = epoch
     advanceFeedbackEpoch(epoch)
     if PracticeMode.active(player) then return end
+    if localSlidingUntil ~= -math.huge then
+        localSlidingUntil = -math.huge
+        applyLocalMoveSpeed()
+    end
     if releaseTouchFire then releaseTouchFire() end
     lastLocalFire = {}
     nextLocalGlobalFireAt = 0
@@ -1652,6 +1736,8 @@ player:GetAttributeChangedSignal(PracticeMode.ATTRIBUTE):Connect(function()
     clearHeldCombatInput()
     setScoped(false)
     hud:resetCombatFeedback()
+    ShotResponseMetrics.clearPending()
+    visuals:resetCombatFx(true)
     lastLocalFire = {}
     ammoByWeapon = {}
     lastReloadRequestAt = -math.huge
@@ -1689,15 +1775,33 @@ RunService:BindToRenderStep("IronYardClientCameraFeel",
 	applyBoostThrust(deltaTime)
     if not blocked then applyAirControl(deltaTime) end
 	applyFallGravity(deltaTime)
+    -- Keep physical aim intent across temporary interruptions. Touch aim is
+    -- a toggle and menu/focus/life resets explicitly clear held input.
+    if not scoped and not blocked and (mouseAimHeld or gamepadAimHeld) and canEnterScoped() then
+        setScoped(true)
+    end
     if applyTouchDrag then applyTouchDrag() end
 	updateCameraFeel(deltaTime)
 
     -- Local-only reticle feedback. The scope/ADS dot hides hip-fire bars
     -- independently; authoritative spread/hits are still server-owned.
     local _, movementHumanoid = getCharacterParts()
+    if pendingReadyAt then
+        local now = os.clock()
+        if now >= pendingReadyAt then
+            local ammo = ammoByWeapon[currentWeaponId]
+            if not blocked and movementHumanoid and movementHumanoid.Health > 0
+                and (PracticeMode.active(player) or workspace:GetAttribute("NeonMatchPhase") == "LIVE")
+                and WeaponAudioPolicy.readyDue(currentWeaponId, pendingReadyAt, now,
+                    ammo and ammo.loaded, ammo and ammo.reloading) then
+                visuals:playReadySound(currentWeaponId)
+            end
+            pendingReadyAt = nil
+        end
+    end
     local moveAmount = movementHumanoid and movementHumanoid.Health > 0
         and movementHumanoid.MoveDirection.Magnitude or 0
-    hud:updateCrosshair(moveAmount, sprinting)
+    hud:updateCrosshair(moveAmount, sprinting, lastLocalFire[currentWeaponId])
     hud:updateReloadProgress()
 
 	local _, humanoid = getCharacterParts()
@@ -1939,7 +2043,7 @@ if UserInputService.TouchEnabled then
             jumpBounds = { x = offset.X, y = offset.Y, w = size.X, h = size.Y }
         end
         local positions = TouchLayout.compute(viewport.X, viewport.Y, preset, jumpBounds)
-        local valid, reason = TouchLayout.check(viewport.X, viewport.Y, positions)
+        local valid, reason = TouchLayout.check(viewport.X, viewport.Y, positions, jumpBounds)
         layoutReady = valid
         if not valid then
             warn("[IRON YARD] Touch controls are out of safe bounds: " .. tostring(reason))

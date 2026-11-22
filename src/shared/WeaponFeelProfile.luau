@@ -5,7 +5,7 @@ local Feel = {}
 local PROFILES = {
     AssaultRifle = {
         kickCap = 0.16, recovery = 14.5, shotSeconds = 0.13, shotDecay = 2.85,
-        back = 0.055, pitch = 5.5, yaw = -1.2, roll = 0.7,
+        back = 0.071, followUpBack = 0.76, pitch = 5.5, yaw = -1.2, roll = 0.7,
         followUpTilt = 0.76,
         adsBack = 0.74, adsPitch = 0.42, adsLateral = 0.20,
         equipSeconds = 0.20, equipDrop = 0.32, equipBack = 0.27,
@@ -35,7 +35,7 @@ local PROFILES = {
         reloadX = 0.09, reloadY = -0.24, reloadZ = 0.21,
         reloadPitch = 27, reloadYaw = 17, reloadRoll = 12,
         handTravel = 1.3, magazineTravel = 0,
-        actionDelay = 0.39, actionWindow = 0.25, actionTravel = 0.32,
+        actionDelay = 0.39, actionWindow = 0.25, actionReturnWindow = 0.45, actionTravel = 0.32,
     },
     Sniper = {
         kickCap = 0.29, recovery = 5.3, shotSeconds = 0.29,
@@ -96,6 +96,19 @@ function Feel.shotTiltScale(id, followUp)
     return followUp == true and profile and profile.followUpTilt or 1
 end
 
+function Feel.shotBack(id, followUp)
+    local profile = PROFILES[id]
+    if not profile then return 0 end
+    return profile.back * (followUp and profile.followUpBack or 1)
+end
+
+function Feel.knifeRecovery(age, cooldown)
+    if not finite(age) or age <= 0 or age >= cooldown then return 0 end
+    local drop = math.clamp(age / 0.14, 0, 1)
+    local raised = math.clamp((age - cooldown + 0.24) / 0.24, 0, 1)
+    return drop * (1 - raised * raised * (3 - 2 * raised))
+end
+
 -- Retain more rearward travel than tilt as the gun enters the sight line.
 function Feel.aimRecoilScale(profile, aimBlend, touchShot, reducedMotion)
     local blend = math.clamp(aimBlend, 0, 1)
@@ -116,7 +129,9 @@ function Feel.mechanism(id, age)
     local profile = PROFILES[id]
     if not profile or not finite(age) or age < 0 then return 0 end
     if profile.actionDelay then
-        return math.max(0, 1 - math.abs(age - profile.actionDelay) / profile.actionWindow)
+        local offset = age - profile.actionDelay
+        local window = offset > 0 and profile.actionReturnWindow or profile.actionWindow
+        return math.max(0, 1 - math.abs(offset) / window)
     end
     if profile.actionSeconds then
         return math.clamp(1 - age / profile.actionSeconds, 0, 1)

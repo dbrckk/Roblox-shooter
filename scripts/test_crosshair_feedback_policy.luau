@@ -22,6 +22,15 @@ for _, id in ipairs(ids) do
     end
 end
 local rifleStart = P.kick("AssaultRifle", 12, false)
+assert(P.rifleSettling("AssaultRifle", 0, 0))
+assert(P.rifleSettling("AssaultRifle", 0, 0.379))
+assert(not P.rifleSettling("AssaultRifle", 0, 0.38))
+assert(not P.rifleSettling("AssaultRifle", nil, 0.01))
+assert(not P.rifleSettling("AssaultRifle", 5, 4.99))
+assert(not P.rifleSettling("Shotgun", 0, 0.1))
+assert(P.radius("AssaultRifle", 0, false, 0, true) == 17,
+    "The AR indicator must stay visibly open until first-shot recovery")
+assert(P.radius("AssaultRifle", 0, false, 0, false) == 15)
 assert(rifleStart == P.kick("AssaultRifle", 0, false))
 assert(rifleStart < P.kick("AssaultRifle", rifleStart, true))
 assert(P.kick("AssaultRifle", 12, true) == 12)

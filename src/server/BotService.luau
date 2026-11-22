@@ -661,6 +661,7 @@ local function shoot(bot, target, aimPoint, dt)
     -- Visual-only effects; never trusted for hit registration.
     CombatFxRelay.send(remotes.WeaponFx, {
         kind = "BotTracer",
+        epoch = Workspace:GetAttribute("IronYardFireEpoch"),
         weaponId = "AssaultRifle",
         origin = origin,
         direction = rayDirection,

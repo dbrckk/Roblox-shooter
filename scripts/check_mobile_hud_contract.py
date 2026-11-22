@@ -58,7 +58,7 @@ for needle in (
     "TouchLayout.compute(viewport.X, viewport.Y, preset, jumpBounds)",
     "nativeJumpButton.AbsolutePosition - touchRoot.AbsolutePosition",
     'player:GetAttributeChangedSignal("IronYardTouchSizePreset"):Connect(layoutControls)',
-    "TouchLayout.check(viewport.X, viewport.Y, positions)",
+    "TouchLayout.check(viewport.X, viewport.Y, positions, jumpBounds)",
     'if not valid then',
     'touchGui.Enabled = enabled',
     'touchGui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets',

@@ -1,5 +1,31 @@
 -- Distance, overlap and local-shooter priority are pure and deterministic.
 local Audio = require("../src/shared/WeaponAudioPolicy")
+local WeaponConfig = require("../src/shared/WeaponConfig")
+
+for _, weaponId in ipairs(WeaponConfig.Order) do
+    local config = WeaponConfig.get(weaponId)
+    local layer = Audio.readyLayer(weaponId)
+    assert(layer and layer.volume < config.soundLayers[1].volume / 2,
+        "Mechanical cue stays under the weapon report")
+    local dueAt = 10 + config.fireCooldown * 1.015
+    if config.automatic then
+        assert(not Audio.readyDue(weaponId, dueAt, dueAt, 12, false),
+            "Automatic volleys do not produce a ready cue per bullet")
+    else
+        local loaded = config.magazineSize and 1 or nil
+        assert(not Audio.readyDue(weaponId, dueAt, dueAt - 0.001, loaded, false))
+        assert(Audio.readyDue(weaponId, dueAt, dueAt, loaded, false))
+        assert(not Audio.readyDue(weaponId, dueAt, dueAt + 0.25, loaded, false),
+            "A stalled or resumed client must drop late cues")
+        assert(not Audio.readyDue(weaponId, dueAt, dueAt, loaded, true))
+        if config.magazineSize then
+            assert(not Audio.readyDue(weaponId, dueAt, dueAt, 0, false))
+            assert(not Audio.readyDue(weaponId, dueAt, dueAt, nil, false))
+        end
+    end
+end
+assert(Audio.readyLayer("Shotgun").playbackSpeed ~= Audio.readyLayer("Sniper").playbackSpeed)
+assert(not Audio.readyDue("Unknown", 10, 10, 1, false))
 local function allowed(preset, mobile, distance, count)
     return Audio.select(preset, mobile, distance, false, count)
 end

@@ -69,6 +69,12 @@ guard = combat.index("FireEpochPolicy.acceptFeedback(message.epoch,")
 for effect in ("hud:showHitFeedback", "visuals:drawConfirmedHit", "hud:showProtectedFeedback"):
     assert guard < combat.index(effect), "Old combat packets must be rejected before any cue"
 assert feedback_handler.count("advanceFeedbackEpoch(message.epoch)") == 2
+assert combat.index("ShotResponseMetrics.hit(message.diagnosticShotId") > guard
+assert 'diagnosticShotId' not in server.split("local function broadcastTrace(", 1)[1].split(
+    "\nlocal function ", 1)[0], "Only the shooter receives the diagnostic sequence"
+fire_handler = server.split("local function onFireWeapon(", 1)[1]
+assert fire_handler.index("if not canFire(player, weaponId, config) then") < fire_handler.index(
+    "local diagnosticShotId = payload.diagnosticShotId")
 assert "advanceFeedbackEpoch(epoch)" in client.split(
     'workspace:GetAttributeChangedSignal("IronYardFireEpoch"):Connect(function()', 1
 )[1].split("end)", 1)[0]

@@ -502,7 +502,8 @@ local preparedArenas = {}
 local modules = {
     DuelSpawnPlan = DuelSpawnPlan,
     MapService = {prepareDuelArena = function(arena) table.insert(preparedArenas, arena) end},
-    DuelRoom = Room, DuelRules = DuelRules, MatchLobbyPolicy = MatchLobbyPolicy, RoundStandings = RoundStandings,
+    DuelRoom = Room, DuelRules = DuelRules, DuelDiagnostics = DuelDiagnostics,
+    MatchLobbyPolicy = MatchLobbyPolicy, RoundStandings = RoundStandings,
     BotService = {reconcileNow = noop, resetRound = noop, getScores = function() return {} end},
     SpawnService = {}, WeaponService = {}, MovementService = {},
     PracticeMode = PracticeMode, PracticeRange = {},
@@ -738,6 +739,7 @@ local function spawnCharacter(player)
     function character:FindFirstChildOfClass() return humanoid end
     function character:FindFirstChild() return root end
     function character:SetAttribute(name, value) self.attributes[name] = value end
+    function character:GetAttribute(name) return self.attributes[name] end
     function root:IsDescendantOf(parent) return parent == character end
     player.Character = character
     return humanoid, root
@@ -751,6 +753,9 @@ modules.SpawnService.placeDuelTeams = function(roster, bout, arena)
     assert(roster[1] == a and roster[2] == b and roster[3] == c and roster[4].UserId == 4)
     assert(bout >= 1 and arena)
     placements += 1
+    for index, operator in ipairs(roster) do
+        operator.Character:SetAttribute("IronYardDuelPad", index)
+    end
     return true
 end
 modules.SpawnService.clearProtection = noop
@@ -759,6 +764,7 @@ modules.WeaponService.resetRound = function()
     Workspace:SetAttribute("IronYardFireEpoch", (Workspace:GetAttribute("IronYardFireEpoch") or 0) + 1)
 end
 modules.CombatAwards.recordVictory = function(player) table.insert(victories, player) end
+DuelDiagnostics.enable(true)
 MatchService.start()
 advance(7)
 assert(Workspace:GetAttribute("NeonMatchPhase") == "WAITING" and placements == 0)
@@ -786,6 +792,9 @@ assert(Workspace:GetAttribute("IronYardDuelPlayerB2") == d.UserId)
 assert(DuelCombatState.canDamage(c, d, d.Character, "LIVE", "DUEL", 4))
 assert(not DuelCombatState.canDamage(c, a, a.Character, "LIVE", "DUEL", 4))
 assert(not DuelCombatState.canFire(intruder, "LIVE", "DUEL", 4))
+assert(DuelCombatState.sideOf(c) == "A" and DuelCombatState.sideOf(d) == "B")
+assert(DuelCombatState.sideOf(intruder) == nil and #DuelDiagnostics.snapshot() == 0)
+assert(DuelDiagnostics.hit(DuelCombatState.sideOf(c), "AssaultRifle", true, os.clock()))
 local originalD = d.Character
 spawnCharacter(d)
 assert(d.Character ~= originalD and not DuelCombatState.canFire(d, "LIVE", "DUEL", 4))
@@ -794,12 +803,28 @@ assert(Workspace:GetAttribute("NeonMatchPhase") == "LIVE", "A single teammate de
 b.Character:FindFirstChildOfClass().Health = 0
 reachPhase("DUEL_BREAK")
 assert(Workspace:GetAttribute("IronYardDuelScoreA") == 1)
+assert(hud.matchDetail():find("ELIMINATION", 1, true), "The real HUD must display the server's elimination verdict")
+local timing = DuelDiagnostics.snapshot()[1]
+assert(timing.bout == 1 and timing.arena and timing.firstHitSeconds >= 0
+    and table.concat(timing.winnerPads, ",") == "1,3" and timing.weapon == "AssaultRifle")
 spawnCharacter(b)
 for bout = 2, 5 do
     reachPhase("LIVE")
     assert(Workspace:GetAttribute("IronYardDuelBout") == bout)
-    b.Character:FindFirstChildOfClass().Health = 0
+    assert(Workspace:GetAttribute("IronYardDuelLastReason") == "", "A new bout must clear the previous verdict")
     d.Character:FindFirstChildOfClass().Health = 0
+    if bout == 2 then
+        a.Character:FindFirstChildOfClass().Health = 10
+        c.Character:FindFirstChildOfClass().Health = 10
+        advance(80.2)
+        assert(Workspace:GetAttribute("NeonMatchPhase") == "DUEL_BREAK")
+        assert(hud.matchDetail():find("TIME · SURVIVORS", 1, true),
+            "At timeout the team with more survivors must win even with less combined health")
+        local timeout = DuelDiagnostics.snapshot()[2]
+        assert(timeout.reason == "SURVIVORS" and timeout.weapon == nil and timeout.seconds >= 80)
+    else
+        b.Character:FindFirstChildOfClass().Health = 0
+    end
     reachPhase(bout < 5 and "DUEL_BREAK" or "RESULTS")
     spawnCharacter(b)
     spawnCharacter(d)
@@ -897,6 +922,7 @@ def run(luau):
         + '\ngame.PrivateServerId = "reserved"\nrosters.reserved = {1, 2}\n' + room
         + module("DuelRules", "src/shared/DuelRules.luau")
         + module("DuelCombatState", "src/server/DuelCombatState.luau")
+        + module("DuelDiagnostics", "src/server/DuelDiagnostics.luau")
         + readouts
         + module("MatchLobbyPolicy", "src/shared/MatchLobbyPolicy.luau")
         + module("RoundStandings", "src/server/RoundStandings.luau")

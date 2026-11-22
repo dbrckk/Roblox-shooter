@@ -49,6 +49,14 @@ end
 function EnvironmentProfile.fixtureStyle(role, preset, isTouch)
     local settings = EnvironmentProfile.get(preset, isTouch)
     if settings.lamps == 0 then return nil end
+    if role == "SORTING_BAY" then
+        return {
+            brightness = isTouch and 0.44 or 0.58,
+            range = isTouch and 33 or 36,
+            angle = 110,
+            red = 237, green = 241, blue = 244,
+        }
+    end
     if role == "CATWALK" then
         return {
             brightness = isTouch and 0.55 or 0.68,

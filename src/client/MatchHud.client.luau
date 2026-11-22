@@ -966,7 +966,11 @@ local function update()
         elseif phase == "DUEL_BREAK" then
             headerText = string.format("%s  |  NEXT IN %ds",
                 boutLabel or "DUEL", seconds)
-            detailText = score
+            local reason = boutLabel and DuelReadout.reasonLabel(
+                Workspace:GetAttribute("IronYardDuelLastReason"), lastDuelResult,
+                Workspace:GetAttribute("IronYardFireEpoch"))
+            detailText = reason and myWins ~= nil
+                and string.format("%d : %d  /  %s", myWins, rivalWins, reason) or score
         else
             headerText = "DUEL FINISHED"
             detailText = (Workspace:GetAttribute("NeonMatchWinner") or "DRAW")
@@ -1054,6 +1058,7 @@ for _, name in ipairs({
     "IronYardMatchMode", "IronYardDuelReadyCount", "IronYardDedicatedDuel", "IronYardDuelLocal",
     "IronYardDuelBout", "IronYardDuelScoreA", "IronYardDuelScoreB",
     "IronYardDuelPlayerA", "IronYardDuelPlayerB", "IronYardDuelLastResult", "IronYardDuelArena",
+    "IronYardDuelLastReason", "IronYardFireEpoch",
     "IronYardDuelPlayerA2", "IronYardDuelPlayerB2", "IronYardDuelSize", "IronYardDuelArrivedCount",
 }) do
     Workspace:GetAttributeChangedSignal(name):Connect(function()

@@ -13,8 +13,10 @@ function Aim.rotation(dx, dy, shortSide, preset, opticalFov, baseFov)
         return 0, 0
     end
     local fovScale = 1
-    if finite(opticalFov) and finite(baseFov) and baseFov > 0 then
-        fovScale = math.clamp(opticalFov / baseFov, 0.25, 1)
+    if finite(opticalFov) and finite(baseFov) and opticalFov > 0 and baseFov > 0 and baseFov < 180 then
+        -- Perspective scales screen motion by tan(FOV / 2), especially in a narrow scope.
+        fovScale = math.tan(math.rad(math.min(opticalFov, baseFov)) / 2)
+            / math.tan(math.rad(baseFov) / 2)
     end
     local scale = 2.4 * (Aim.PRESETS[preset] or Aim.PRESETS[2]) * fovScale / shortSide
     local limit = shortSide * 0.35

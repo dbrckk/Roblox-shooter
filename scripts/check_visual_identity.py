@@ -53,6 +53,14 @@ def main():
     art = source("src/server/ArenaArt.luau")
     clientLighting = source("src/client/EnvironmentLighting.client.luau")
     profile = source("src/shared/EnvironmentProfile.luau")
+    sorting_bay = source("src/server/SortingBay.luau")
+    check("block.CanCollide = not decoration" in sorting_bay
+          and "block.CanQuery = not decoration" in sorting_bay,
+          "Sorting Bay wayfinding must leave cover and shot queries alone")
+    check('fixture:SetAttribute("IronYardLightRole", "SORTING_BAY")' in sorting_bay
+          and 'Instance.new("SurfaceLight")' not in sorting_bay
+          and "Workspace:FindFirstChild(SortingBay.modelName)" in clientLighting,
+          "Sorting Bay fixtures must use the existing client lighting budget")
     for part in ("side flute", "locking rod", "door seam", "FreightSerial"):
         check(part in art, "Container modeling missing: " + part)
     check('Enum.Material.Neon' not in art, "Container art must remain industrial daylight")

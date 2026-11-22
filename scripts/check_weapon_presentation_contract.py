@@ -752,9 +752,9 @@ for needle in (
 ):
     assert needle in visuals, f"Sight geometry or pose missing: {needle}"
 assert "local aimOffset = CFrame.new(-0.40, 0.13, -0.14)" not in visuals
-assert "if currentWeaponId ~= weaponId and scoped then" in client
-assert client.index("if currentWeaponId ~= weaponId and scoped then") < client.index(
-    "currentWeaponId = weaponId", client.index("local function equipWeapon("))
+equip = client.split("local function equipWeapon(", 1)[1].split("local function syncDrillWeapon", 1)[0]
+assert equip.index("if changingWeapon then") < equip.index(
+    "if scoped then setScoped(false) end") < equip.index("currentWeaponId = weaponId")
 assert "function Scope.fieldOfView(baseFov, scoped, config)" in scope_fov
 for needle in (
     'WaitForChild("ScopeFovPolicy")',
@@ -802,14 +802,14 @@ assert 'RenderStepped:Connect' not in hud, "Sniper UI must not add a frame loop"
 for needle in (
     "function Policy.kick(weaponId, previous, followUp)",
     "function Policy.recover(previous, dt)",
-    "function Policy.radius(weaponId, moveAmount, sprinting, kick)",
+    "function Policy.radius(weaponId, moveAmount, sprinting, kick, rifleSettling)",
     "function Policy.shouldDraw(now, previousAt, previousRadius, radius, freshShot)",
 ):
     assert needle in crosshair, f"Cosmetic crosshair policy missing: {needle}"
 for needle in (
     'WaitForChild("CrosshairFeedbackPolicy")',
     'function HudController:registerPredictedShot(weaponId, followUp)',
-    'function HudController:updateCrosshair(moving, running)',
+    'function HudController:updateCrosshair(moving, running, lastShotAt)',
     'CrosshairFeedback.shouldDraw(now,',
     'self.reticleShotPending = true',
     'now - (self.reticleKickAt or now)',
@@ -820,7 +820,7 @@ for needle in (
 ):
     assert needle in hud, f"Adaptive hip-fire / ADS UI missing: {needle}"
 assert 'hud:registerPredictedShot(weaponId, followUp)' in client
-assert 'hud:updateCrosshair(moveAmount, sprinting)' in client
+assert 'hud:updateCrosshair(moveAmount, sprinting, lastLocalFire[currentWeaponId])' in client
 assert client.index('hud:registerPredictedShot(weaponId, followUp)') < (
     client.index('remotes.FireWeapon:FireServer({', client.index('local function fireWeapon(')))
 assert client.count('RunService:BindToRenderStep("IronYardClientCameraFeel",') == 1, (
@@ -858,7 +858,7 @@ assert visuals.count('RunService:BindToRenderStep("IronYardWeaponViewmodel",') =
 vfx_profile = get("src/shared/CombatVfxProfile.luau")
 for needle in (
     "function Profile.markStyle(materialName)",
-    "function Profile.muzzleSignature(weaponId)",
+    "function Profile.muzzleSignature(weaponId, localFollowUp)",
     "AssaultRifle = {tint", "Pistol = {tint",
     "Shotgun = {tint", "Sniper = {tint",
 ):
@@ -867,12 +867,12 @@ for needle in (
     "local markStyle = CombatVfxProfile.markStyle(materialName)",
     "mark.Material = markStyle.metallic and MATERIAL_METAL or MATERIAL_SMOOTH",
     "markStyle.surfaceOffset",
-    "local signature = CombatVfxProfile.muzzleSignature(weaponId)",
+    "local signature = CombatVfxProfile.muzzleSignature(weaponId, localShot and followUp)",
     "signature.coreRadius", "signature.finLength",
     "signature.duration",
 ):
     assert needle in visuals, f"Weapon/surface render integration missing: {needle}"
-assert "nil, direction, true, self.currentWeaponId)" in visuals
+assert "nil, direction, true, self.currentWeaponId, self.shotTiltScale < 1)" in visuals
 assert client.count("nil, message.weaponId)") >= 2
 assert visuals.count('RunService:BindToRenderStep("IronYardWeaponViewmodel",') == 1
 

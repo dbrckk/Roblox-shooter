@@ -6,16 +6,23 @@ local function finite(n)
     return type(n) == "number" and n == n
         and n > -math.huge and n < math.huge
 end
-function P.confirmed(weaponId, wasReloading, nowReloading, previousLoaded, loaded, capacity)
-    -- Sniper uses the same authoritative refill gate, but its bolt and
-    -- right-hand motion are sampled separately by SniperBoltCycle.
-    return (weaponId == "Pistol" or weaponId == "AssaultRifle"
-        or weaponId == "Sniper")
-        and wasReloading == true and nowReloading == false
+local function ammoIncreased(wasReloading, nowReloading, previousLoaded, loaded, capacity)
+    return wasReloading == true and nowReloading == false
         and finite(previousLoaded) and finite(loaded) and finite(capacity)
         and capacity > 0 and capacity % 1 == 0
         and previousLoaded >= 0 and previousLoaded % 1 == 0
         and loaded > previousLoaded and loaded <= capacity and loaded % 1 == 0
+end
+
+function P.refilled(wasReloading, nowReloading, previousLoaded, loaded, capacity)
+    return loaded == capacity
+        and ammoIncreased(wasReloading, nowReloading, previousLoaded, loaded, capacity)
+end
+
+function P.confirmed(weaponId, wasReloading, nowReloading, previousLoaded, loaded, capacity)
+    -- Sniper's bolt and hand motion are sampled separately by SniperBoltCycle.
+    return (weaponId == "Pistol" or weaponId == "AssaultRifle" or weaponId == "Sniper")
+        and ammoIncreased(wasReloading, nowReloading, previousLoaded, loaded, capacity)
 end
 local function smooth(t)
     t = math.clamp(t, 0, 1)

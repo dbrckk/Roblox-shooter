@@ -100,6 +100,7 @@ local function buildRoom(slot)
     targets.Name = "Targets"
     targets.Parent = room
     DummyService.populate(targets, center)
+    DummyService.addTrackingTarget(targets, center)
     -- Stream this room as a unit when the owner reaches it.
     room.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
     room.Parent = Workspace
@@ -185,6 +186,7 @@ function PracticeRange.startDrill(player, session, previousId, mode)
             return
         end
         finalizeDrill(player, drill)
+        DummyService.addTrackingTarget(room.targets, room.origin)
         publishDrill(player, room)
     end
     finish()
