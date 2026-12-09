@@ -789,3 +789,32 @@ Roblox et **n'est pas vérifié en moteur** : le rendu réel du panneau, la
 lisibilité du réticule sur Android, le cadrage du fil, la vitesse perçue de
 l'inspection et le FPS restent à observer en Studio et sur l'appareil du
 joueur.
+
+## Build interne v132 — podium de fin de manche et premier sang (9 décembre 2026)
+
+Deux lots de mise en scène, sans modification des scores, dégâts, cadences,
+collisions ou autorité serveur.
+
+- **Podium FFA de fin de match.** Après une manche FFA terminée, un podium
+  plein écran présente le top trois depuis le snapshot serveur figé
+  `IronYardFinalStandings` : vainqueur au centre, deuxième et troisième sur
+  les côtés, hauteurs et couleurs distinctes, nom, éliminations, badge **YOU**
+  et mise en avant du joueur local ; le 2v2 conserve sa carte de duel dédiée.
+  Les égalités de rang partagent la même
+  hauteur, les bots restent grisés et la carte de résultats attend la fin du
+  podium avant de s'afficher. Durée 3,4 s, respect de la réduction des
+  animations, aucune écriture de score ni remote. `PodiumPolicy` est pure et
+  bornée.
+- **Premier sang.** La première élimination d'une manche affiche
+  **FIRST BLOOD** dans la médaille de combat, avant les libellés de série.
+  `CombatMedalPolicy` centralise désormais les paliers (élimination, headshot,
+  DOUBLE / TRIPLE / MULTI-KILL, ON A ROLL, RAMPAGE, DOMINATING, UNSTOPPABLE) ;
+  les paliers de série restent actifs au-delà du seuil au lieu de retomber sur
+  le libellé générique. Aucun XP, dégât ou score supplémentaire n'est accordé :
+  le premier sang est purement présentationnel et se réinitialise à chaque
+  manche.
+
+**État honnête :** compilation Luau, suites exécutables, contrats statiques et
+build Rojo verts. Le lot n'est **pas publié** et **n'est pas vérifié en
+moteur** : cadrage du podium sur Android, lisibilité des noms, chevauchement
+avec les résultats et FPS restent à observer dans Studio et sur l'appareil.
