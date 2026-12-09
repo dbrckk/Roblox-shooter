@@ -149,6 +149,7 @@ jobs:
           ./luau scripts/test_shotgun_reload_visual.luau
           ./luau scripts/test_defeat_presentation.luau
           ./luau scripts/test_podium_policy.luau
+          ./luau scripts/test_killcam_policy.luau
           ./luau scripts/test_viewmodel_render_policy.luau
           ./luau scripts/test_weapon_audio_policy.luau
           ./luau scripts/test_arsenal_baseline.luau
