@@ -838,3 +838,25 @@ avec les résultats et FPS restent à observer dans Studio et sur l'appareil.
 verts. Le lot n'est **pas publié** et **n'est pas vérifié en moteur** : cadrage
 perçu, transitions de caméra, spectateur 2v2 et FPS restent à observer en
 Studio et sur Android.
+
+## Build interne v134 — introduction versus des duels (9 décembre 2026)
+
+- **Carte versus pendant DUEL_PREP.** Pendant la préparation d'un duel, une
+  carte plein écran introduit les deux camps : noms réels (ou libellés TEAM A /
+  TEAM B en 2v2), format 1v1/2v2, numéro de manche, arène, score courant et
+  badge **MATCH POINT** lorsqu'un camp est à une manche du seuil.
+- **Aucune donnée inventée.** Les identifiants, scores, manche et arène
+  proviennent des attributs serveur déjà répliqués. Les noms introuvables
+  retombent sur un libellé stable ; la politique pure `DuelIntroPolicy` borne
+  les identifiants, les noms, les scores et le seuil.
+- **Sortie propre.** La carte ne vit que pendant DUEL_PREP, dure au plus
+  1,8 s (bornée par le temps restant), s'efface en LIVE, à l'ouverture d'un
+  menu ou des réglages, et se nettoie à la destruction. Aucun remote, aucune
+  écriture de score, aucun render step. Respect de la réduction des animations.
+- **Empilement maîtrisé.** `DisplayOrder = 29`, sous la carte de résultats (30)
+  et au-dessus du HUD de match, pour ne jamais masquer les résultats.
+
+**État honnête :** compilation, suite Luau, contrat statique et build Rojo
+verts. Le lot n'est **pas publié** et **n'est pas vérifié en moteur** :
+lisibilité des noms sur Android, chevauchement avec la préparation, cadence
+des transitions et FPS restent à observer en Studio et sur l'appareil.
