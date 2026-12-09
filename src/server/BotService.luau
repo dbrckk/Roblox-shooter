@@ -689,7 +689,8 @@ local function shoot(bot, target, aimPoint, dt)
         hitModel:SetAttribute("IronYardLastHitTime", Workspace:GetServerTimeNow())
     end
     if before > 0 and humanoid.Health <= 0 then
-        DeathNotice.record(hitModel, "[BOT] " .. bot.name, "VX", ray.Instance.Name == "Head")
+        DeathNotice.record(hitModel, "[BOT] " .. bot.name, "VX", ray.Instance.Name == "Head",
+            bot.root and bot.root.Position or nil)
         bot.kills += 1
         roundKills[bot.slot] = bot.kills
         remotes.KillFeed:FireAllClients({
