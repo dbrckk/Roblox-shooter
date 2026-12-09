@@ -33,6 +33,7 @@ local WeaponReloadHandPlan = require(ReplicatedStorage:WaitForChild("Shared"):Wa
 local WeaponMagazinePose = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponMagazinePose"))
 local WeaponReloadFinishPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponReloadFinishPolicy"))
 local SniperBoltCycle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SniperBoltCycle"))
+local WeaponInspectPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponInspectPolicy"))
 
 local WeaponVisuals = {}
 WeaponVisuals.__index = WeaponVisuals
@@ -122,6 +123,8 @@ function WeaponVisuals.new(WeaponConfig)
 	self.sprinting = false
 	self.sprintBlend = 0
 	self.scoped = false
+    self.inspectActive = false
+    self.inspectStartedAt = -math.huge
     self.aimBlend = 0
     self.aimPose = nil
     self.reloadActive = false
@@ -742,6 +745,7 @@ function WeaponVisuals:setWeapon(weaponId)
     self.aimPose = nil
 	self.equipStartedAt = os.clock()
 	self.recoil = 0
+    self.inspectActive = false
     self.fireStartedAt = -math.huge
     self.shotTiltScale = 1
     self.reloadActive = false
@@ -911,6 +915,7 @@ end
 
 function WeaponVisuals:setSprinting(isSprinting)
 	self.sprinting = isSprinting
+    if isSprinting then self.inspectActive = false end
 end
 
 function WeaponVisuals:_syncScopeVisibility()
@@ -938,7 +943,42 @@ end
 
 function WeaponVisuals:setScoped(isScoped)
     self.scoped = isScoped
+    if isScoped then self.inspectActive = false end
     self:_syncScopeVisibility()
+end
+
+-- Cosmetic showcase only: F reproduces an original inspection pose without
+-- touching the server ray, recoil, ammunition or accuracy.
+function WeaponVisuals:inspect()
+    local character = Players.LocalPlayer.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not WeaponInspectPolicy.canStart({
+        weaponId = self.currentWeaponId,
+        reloading = self.reloadActive,
+        scoped = self.scoped,
+        sprinting = self.sprinting,
+        alive = humanoid ~= nil and humanoid.Health > 0,
+    }) then
+        return false
+    end
+    self.inspectStartedAt = os.clock()
+    self.inspectActive = true
+    return true
+end
+
+function WeaponVisuals:cancelInspect()
+    self.inspectActive = false
+end
+
+function WeaponVisuals:_inspectMotion(now)
+    if not self.inspectActive then return CFrame.new() end
+    local pose = WeaponInspectPolicy.sample(now - self.inspectStartedAt)
+    if not pose then
+        self.inspectActive = false
+        return CFrame.new()
+    end
+    return CFrame.new(pose.x, pose.y, pose.z)
+        * CFrame.Angles(math.rad(pose.pitch), math.rad(pose.yaw), math.rad(pose.roll))
 end
 
 -- Reload state comes only from server Ammo messages. Repeated snapshots
@@ -947,6 +987,7 @@ function WeaponVisuals:setReloading(weaponId, active, loaded, capacity)
     if weaponId ~= self.currentWeaponId then return end
     local nowReloading = active == true
     local wasReloading = self.reloadActive
+    if nowReloading then self.inspectActive = false end
     if nowReloading and not wasReloading then
         self.reloadStartedAt = os.clock()
         -- Take the deficit from the server's first confirmed reload state.
@@ -1013,6 +1054,7 @@ end
 function WeaponVisuals:kick(weaponId, followUp)
     local config = self.WeaponConfig.get(weaponId)
     if not config or weaponId ~= self.currentWeaponId then return end
+    self.inspectActive = false
     self.recoil = WeaponFeel.kick(weaponId, self.recoil, config.recoilKick or 0.08)
     self.fireStartedAt = os.clock()
     self.touchShot = UserInputService:GetLastInputType() == Enum.UserInputType.Touch
@@ -1086,6 +1128,7 @@ function WeaponVisuals:_getAnimationCFrame(deltaTime, camera, motion, reloadingP
         self.sway.X * swayFactor, self.sway.X * 0.45 * swayFactor)
 	local sprintOffset = SPRINT_OFFSETS[self.currentWeaponId] or CFrame.new()
 	local sprintMotion = CFrame.new():Lerp(sprintOffset, sprintBlend)
+	local inspectMotion = self:_inspectMotion(timeNow)
 
     -- Common server-timed reload progression, visibly different mechanical
     -- grip and roll per original weapon. Never changes the server reload.
@@ -1094,7 +1137,7 @@ function WeaponVisuals:_getAnimationCFrame(deltaTime, camera, motion, reloadingP
         * CFrame.Angles(math.rad(feel.reloadPitch * reloadingPose),
             math.rad(feel.reloadYaw * reloadingPose),
             math.rad(feel.reloadRoll * reloadingPose))
-	return sprintMotion * bob * swayMotion * fireMotion * reloadMotion * equipMotion
+	return sprintMotion * bob * swayMotion * fireMotion * reloadMotion * equipMotion * inspectMotion
 end
 -- Samples are captured only for the owner/Studio PERF panel. Publish
 -- diagnostics via client-owned local Player attributes once per second:
