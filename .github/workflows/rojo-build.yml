@@ -82,6 +82,7 @@ jobs:
           ./luau scripts/test_remote_combat_fx_budget.luau
           ./luau scripts/test_combat_fx_audience.luau
           ./luau scripts/test_combat_feedback_policy.luau
+          ./luau scripts/test_combat_medal_policy.luau
           ./luau scripts/test_kill_feed_policy.luau
           ./luau scripts/test_scoreboard_policy.luau
           ./luau scripts/test_environment_profile.luau
@@ -147,6 +148,7 @@ jobs:
           ./luau scripts/test_weapon_pbr_fx_sockets.luau
           ./luau scripts/test_shotgun_reload_visual.luau
           ./luau scripts/test_defeat_presentation.luau
+          ./luau scripts/test_podium_policy.luau
           ./luau scripts/test_viewmodel_render_policy.luau
           ./luau scripts/test_weapon_audio_policy.luau
           ./luau scripts/test_arsenal_baseline.luau

@@ -9,9 +9,11 @@ local PrecisionNet = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChi
 local ProgressionService = require(script.Parent:WaitForChild("ProgressionService"))
 local CombatAwards = {}
 local VictoryAwardPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("VictoryAwardPolicy"))
+local CombatMedalPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatMedalPolicy"))
 local states = {}
 local started = false
 local remotes
+local firstBloodAwarded = false
 
 local CHAIN_WINDOW_SECONDS = 7.0
 
@@ -34,22 +36,12 @@ local function stateFor(player)
     return state
 end
 
-local function medalFor(chain, streak, headshot)
-    if chain >= 4 then return "MULTI-KILL" end
-    if chain == 3 then return "TRIPLE KILL" end
-    if chain == 2 then return "DOUBLE KILL" end
-    if streak == 10 then return "UNSTOPPABLE" end
-    if streak == 7 then return "DOMINATING" end
-    if streak == 5 then return "RAMPAGE" end
-    if streak == 3 then return "ON A ROLL" end
-    if headshot then return "HEADSHOT" end
-    return "ELIMINATION"
-end
-
 function CombatAwards.recordElimination(player, headshot, weaponId)
     if not player or not player:IsA("Player") or not player.Parent then return end
     if Workspace:GetAttribute("NeonMatchPhase") ~= "LIVE" then return end
     local state = stateFor(player)
+    local firstBlood = not firstBloodAwarded
+    if firstBlood then firstBloodAwarded = true end
     local now = os.clock()
     if now - state.lastEliminationAt <= CHAIN_WINDOW_SECONDS then
         state.chain += 1
@@ -75,7 +67,8 @@ function CombatAwards.recordElimination(player, headshot, weaponId)
     if remotes then
         remotes.WeaponFeedback:FireClient(player, {
             kind = "CombatAward",
-            medal = medalFor(state.chain, state.streak, headshot == true),
+            medal = CombatMedalPolicy.medal(state.chain, state.streak,
+                headshot == true, firstBlood),
             points = points,
             roundXP = state.roundXP,
             sessionXP = state.sessionXP,
@@ -126,6 +119,7 @@ function CombatAwards.recordDeath(player)
 end
 
 function CombatAwards.resetRound()
+    firstBloodAwarded = false
     for player, state in pairs(states) do
         state.roundXP = 0
         VictoryAwardPolicy.reset(state)
