@@ -55,6 +55,7 @@ local function scoreFor(player)
 end
 
 local lastStandingsPayload = nil
+local lastRosterPayload = nil
 
 local function readyPlayers()
     local players = DuelRoom.players()
@@ -94,11 +95,15 @@ end
 
 local function duelRows()
     if not duel then return {} end
+    local aMembers = { duel.aId }
+    local bMembers = { duel.bId }
+    if duel.players[3] then table.insert(aMembers, duel.players[3].UserId) end
+    if duel.players[4] then table.insert(bMembers, duel.players[4].UserId) end
     return {
         {name=duel.aName, eliminations=duel.aWins, deaths=0,
-            userId=duel.aId, bot=false, sortKey=duel.aId},
+            userId=duel.aId, bot=false, sortKey=duel.aId, members=aMembers},
         {name=duel.bName, eliminations=duel.bWins, deaths=0,
-            userId=duel.bId, bot=false, sortKey=duel.bId},
+            userId=duel.bId, bot=false, sortKey=duel.bId, members=bMembers},
     }
 end
 
@@ -156,6 +161,100 @@ local function publishStandings()
     end
 end
 
+-- The full scoreboard roster is a separate, read-only publication. The
+-- podium attribute above remains byte-for-byte the same for TacticalHud.
+local MAX_ROSTER_ROWS = 20
+local MAX_ROSTER_NAME = 22
+local MAX_ROSTER_STAT = 999999
+
+local function rosterName(value)
+    local name = type(value) == "string" and value or "OPERATOR"
+    name = name:gsub("%s+", " ")
+    name = name:match("^%s*(.-)%s*$") or ""
+    if name == "" then name = "OPERATOR" end
+    local length = utf8.len(name)
+    if length and length > MAX_ROSTER_NAME then
+        local boundary = utf8.offset(name, MAX_ROSTER_NAME + 1)
+        name = boundary and name:sub(1, boundary - 1) or name:sub(1, MAX_ROSTER_NAME)
+    elseif not length then
+        name = name:sub(1, MAX_ROSTER_NAME)
+    end
+    return name
+end
+
+local function rosterCount(value)
+    local amount = tonumber(value)
+    if type(amount) ~= "number" or amount ~= amount or amount < 0
+        or amount == math.huge then
+        return 0
+    end
+    return math.min(math.floor(amount), MAX_ROSTER_STAT)
+end
+
+local function rosterRank(value, fallback)
+    local rank = tonumber(value)
+    if type(rank) ~= "number" or rank ~= rank or rank < 1
+        or rank == math.huge then
+        return fallback
+    end
+    return math.clamp(math.floor(rank), 1, MAX_ROSTER_ROWS)
+end
+
+local function rosterUserId(value, isBot)
+    if isBot then return 0 end
+    local userId = tonumber(value)
+    if type(userId) ~= "number" or userId ~= userId or userId == 0
+        or math.abs(userId) == math.huge or userId % 1 ~= 0 then
+        return 0
+    end
+    return userId
+end
+
+local function rosterMembers(value, isBot, userId)
+    local members = {}
+    if isBot then return members end
+    if type(value) == "table" then
+        for _, rawId in ipairs(value) do
+            local id = rosterUserId(rawId, false)
+            if id ~= 0 and not table.find(members, id) and #members < 2 then
+                table.insert(members, id)
+            end
+        end
+    end
+    if #members == 0 and userId ~= 0 then members[1] = userId end
+    return members
+end
+
+local function rankedRoster()
+    -- Same frozen snapshot as the podium during RESULTS. Late joins or
+    -- departures can never rewrite a finished scoreboard.
+    local result = phase == "RESULTS" and finalResult or currentStandings()
+    local rows = {}
+    for index, entry in ipairs(result.standings) do
+        if #rows >= MAX_ROSTER_ROWS then break end
+        local bot = entry.bot == true
+        local userId = rosterUserId(entry.userId, bot)
+        table.insert(rows, {
+            name = rosterName(entry.name),
+            eliminations = rosterCount(entry.eliminations),
+            deaths = rosterCount(entry.deaths),
+            bot = bot,
+            userId = userId,
+            members = rosterMembers(entry.members, bot, userId),
+            rank = rosterRank(entry.rank, index),
+        })
+    end
+    return HttpService:JSONEncode(rows)
+end
+
+local function publishRoster()
+    local payload = rankedRoster()
+    if payload ~= lastRosterPayload then
+        lastRosterPayload = payload
+        Workspace:SetAttribute("IronYardRoster", payload)
+    end
+end
+
 local function publish(remaining)
     Workspace:SetAttribute("NeonMatchPhase", phase)
     Workspace:SetAttribute("NeonMatchRound", round)
@@ -164,6 +263,7 @@ local function publish(remaining)
     Workspace:SetAttribute("NeonMatchTimeLeft", remaining)
     Workspace:SetAttribute("NeonMatchScoreLimit", duel and DuelRules.WIN_LIMIT or ELIMINATIONS_TO_WIN)
     publishStandings()
+    publishRoster()
 end
 
 local function transition(nextPhase, seconds, result, winningUserId)
