@@ -697,6 +697,10 @@ local function shoot(bot, target, aimPoint, dt)
             target = targetPlayer and targetPlayer.DisplayName or hitModel.Name,
             weapon = "VX",
             headshot = ray.Instance.Name == "Head",
+            attackerUserId = 0,
+            targetUserId = targetPlayer and targetPlayer.UserId or 0,
+            attackerIsBot = true,
+            targetIsBot = targetPlayer == nil,
         })
     end
 end
