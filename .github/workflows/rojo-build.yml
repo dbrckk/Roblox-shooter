@@ -82,6 +82,8 @@ jobs:
           ./luau scripts/test_remote_combat_fx_budget.luau
           ./luau scripts/test_combat_fx_audience.luau
           ./luau scripts/test_combat_feedback_policy.luau
+          ./luau scripts/test_kill_feed_policy.luau
+          ./luau scripts/test_scoreboard_policy.luau
           ./luau scripts/test_environment_profile.luau
           ./luau scripts/test_exhaust_wisp_pool.luau
           ./luau scripts/test_art_lod_policy.luau
@@ -125,6 +127,7 @@ jobs:
           ./luau scripts/test_sniper_bolt_cycle.luau
           ./luau scripts/test_weapon_feel_profile.luau
           ./luau scripts/test_weapon_sway_policy.luau
+          ./luau scripts/test_weapon_inspect_policy.luau
           ./luau scripts/test_weapon_detail_plan.luau
           ./luau scripts/test_weapon_part_motion_role.luau
           ./luau scripts/test_weapon_mesh_policy.luau
@@ -138,6 +141,7 @@ jobs:
           ./luau scripts/test_weapon_aim_pose.luau
           ./luau scripts/test_scope_fov_policy.luau
           ./luau scripts/test_crosshair_feedback_policy.luau
+          ./luau scripts/test_crosshair_style_policy.luau
           ./luau scripts/test_cartridge_ejection_policy.luau
           ./luau scripts/test_weapon_fx_frame_policy.luau
           ./luau scripts/test_weapon_pbr_fx_sockets.luau
