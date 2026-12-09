@@ -248,7 +248,8 @@ local function updateLayout()
 end
 
 render = function()
-    if Workspace:GetAttribute("NeonMatchPhase") ~= "RESULTS" or PracticeMode.active(player) then
+    if Workspace:GetAttribute("NeonMatchPhase") ~= "RESULTS" or PracticeMode.active(player)
+        or playerGui:GetAttribute("IronYardPodiumActive") == true then
         displayedResultsRound = nil
         rematchRequest = nil
         back.Visible = false
@@ -423,6 +424,7 @@ reconnectCamera()
 local attributeConnections = {}
 table.insert(attributeConnections, UserInputService.LastInputTypeChanged:Connect(syncResultSelection))
 table.insert(attributeConnections, playerGui:GetAttributeChangedSignal("IronYardSettingsOpen"):Connect(syncResultSelection))
+table.insert(attributeConnections, playerGui:GetAttributeChangedSignal("IronYardPodiumActive"):Connect(render))
 table.insert(attributeConnections, GuiService.MenuOpened:Connect(syncResultSelection))
 table.insert(attributeConnections, GuiService.MenuClosed:Connect(syncResultSelection))
 for _, attr in ipairs({
