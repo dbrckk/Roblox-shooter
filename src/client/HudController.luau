@@ -1601,6 +1601,31 @@ function HudController:showHitFeedback(message)
     local priority = CombatVfxProfile.hitPriority(headshot, killed)
     local previous = FeedbackPolicy.markerStyle(self.lastConfirmedHudHitPriority)
     local now = os.clock()
+    local style = FeedbackPolicy.markerStyle(priority)
+    local color = Color3.fromRGB(table.unpack(style.tint))
+
+    -- Damage text and the kill announcement follow every validated server Hit,
+    -- including body hits during a headshot marker and kills whose marker is
+    -- held back by the priority/cadence gate. Marker, pulse and sound below
+    -- keep their original priority and cadence.
+    showDamageReadout(self, readoutText, color, killed and 0.78 or 0.48)
+    if killed then
+        self.eliminationToken += 1
+        local eliminationToken = self.eliminationToken
+        local confirmation = self.eliminationConfirmation
+        confirmation.Text = PracticeMode.active(self.player) and "TARGET DOWN"
+            or (headshot and "HEADSHOT ELIMINATION" or "ELIMINATED")
+        confirmation.TextColor3 = color
+        confirmation.TextTransparency = 0
+        confirmation.Visible = true
+        task.delay(0.85, function()
+            if self.eliminationToken == eliminationToken then
+                confirmation.Visible = false
+                confirmation.TextTransparency = 1
+            end
+        end)
+    end
+
     if not CombatVfxProfile.shouldDisplayHit(now,
         self.lastConfirmedHudHitAt, self.lastConfirmedHudHitPriority, priority,
         previous and previous.duration) then
@@ -1610,8 +1635,6 @@ function HudController:showHitFeedback(message)
     self.lastConfirmedHudHitPriority = priority
     self.hitToken += 1
     local token = self.hitToken
-    local style = FeedbackPolicy.markerStyle(priority)
-    local color = Color3.fromRGB(table.unpack(style.tint))
     for index, direction in ipairs(MARKER_QUADRANTS) do
         local arm = self.hitArms[index]
         arm.Position = UDim2.new(0.5, direction[1] * style.offset, 0.5, direction[2] * style.offset)
@@ -1639,24 +1662,6 @@ function HudController:showHitFeedback(message)
         sound.PlaybackSpeed = style.pitch
         sound:Stop()
         sound:Play()
-    end
-    showDamageReadout(self, readoutText, color, killed and 0.78 or 0.48)
-
-    if killed then
-        self.eliminationToken += 1
-        local eliminationToken = self.eliminationToken
-        local confirmation = self.eliminationConfirmation
-        confirmation.Text = PracticeMode.active(self.player) and "TARGET DOWN"
-            or (headshot and "HEADSHOT ELIMINATION" or "ELIMINATED")
-        confirmation.TextColor3 = color
-        confirmation.TextTransparency = 0
-        confirmation.Visible = true
-        task.delay(0.85, function()
-            if self.eliminationToken == eliminationToken then
-                confirmation.Visible = false
-                confirmation.TextTransparency = 1
-            end
-        end)
     end
 
     task.delay(style.duration, function()

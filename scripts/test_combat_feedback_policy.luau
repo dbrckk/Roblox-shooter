@@ -22,6 +22,18 @@ eq(Feedback.readout("Miss", 24, true), nil, "No misleading miss readout")
 eq(Feedback.readout("Hit", -3, false), nil, "No negative damage text")
 eq(Feedback.readout("Hit", math.huge, false), nil, "No infinite text")
 eq(Feedback.readout("Hit", 999999, false), "9999 DMG", "Bound UI numbers")
+eq(Feedback.readout("Protected", 80, true, 8, 8), "SPAWN SHIELD",
+    "Shield never leaks damage, headshot or pellet counts")
+eq(Feedback.readout("Hit", 74, false, 8, 8), "74 DMG · 8/8 HITS",
+    "One B-8 shell reports a full pellet pattern")
+eq(Feedback.readout("Hit", 74, false, 5, 8), "74 DMG · 5/8 HITS",
+    "A partial B-8 shell reports the pellets that actually hit")
+eq(Feedback.readout("Hit", 74, false, 0, 8), "74 DMG",
+    "No pellet row without a confirmed pellet")
+eq(Feedback.readout("Hit", 74, false, 9, 8), "74 DMG",
+    "Impossible pellet counts are ignored")
+eq(Feedback.readout("Hit", 74, false, 5.5, 8), "74 DMG",
+    "Fractional pellet counts are ignored")
 
 local body, head, elimination = Feedback.markerStyle(1), Feedback.markerStyle(2), Feedback.markerStyle(3)
 for _, style in ipairs({ body, head, elimination }) do
@@ -34,11 +46,17 @@ for _, style in ipairs({ body, head, elimination }) do
 end
 assert(body.duration < head.duration and head.duration < elimination.duration)
 assert(body.pitch ~= head.pitch and body.pitch ~= elimination.pitch and head.pitch ~= elimination.pitch)
-assert(Vfx.shouldDisplayHit(10.05, 10, 1, 3, body.duration))
-assert(not Vfx.shouldDisplayHit(10.15, 10, 3, 2, elimination.duration))
-assert(Vfx.shouldDisplayHit(10.36, 10, 3, 1, elimination.duration))
-assert(not Vfx.shouldDisplayHit(10.15, 10, 2, 1, head.duration))
-assert(Vfx.shouldDisplayHit(10.15, 10, 2, 2, head.duration))
+-- Marker priority/cadence is unchanged: kill overrides touch, headshot
+-- overrides body, and lower-priority hits wait for the hold window.
+assert(Vfx.shouldDisplayHit(10.05, 10, 1, 3, body.duration), "Kill overrides body hit")
+assert(not Vfx.shouldDisplayHit(10.15, 10, 3, 2, elimination.duration),
+    "Headshot cannot replace a recent elimination marker")
+assert(Vfx.shouldDisplayHit(10.36, 10, 3, 1, elimination.duration),
+    "Body marker resumes after the elimination hold")
+assert(not Vfx.shouldDisplayHit(10.15, 10, 2, 1, head.duration),
+    "Body cannot replace a recent headshot marker")
+assert(Vfx.shouldDisplayHit(10.15, 10, 2, 2, head.duration),
+    "Headshot refreshes its own marker")
 print("IRON YARD real-HP combat feedback, shield recognition and readouts: OK")
 
 local Direction = require("../src/shared/DamageDirectionPolicy")

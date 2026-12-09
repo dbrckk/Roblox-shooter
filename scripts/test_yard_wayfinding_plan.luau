@@ -66,3 +66,76 @@ for i, arrow in ipairs(yardExit.arrows) do
 end
 assert(lastZ > ramp.arrows[#ramp.arrows].z - 0.001, "The return signs lead out into the yard")
 print("IRON YARD underpass exit and clear return lane: OK")
+
+-- Three static panels, bolted to the existing deck. They are read at speed on
+-- the matching approach, stay out of the ramp and passage envelopes, and use
+-- a bounded SurfaceGui draw distance with AlwaysOnTop disabled in the art.
+local signs = Plan.transferSigns()
+local routes = Plan.transferRoutes()
+assert(#signs == 3, "Exactly three transfer-deck wayfinding panels")
+local deckBottom = Deck.top - Deck.height
+local deckSouth = Deck.z + Deck.depth / 2
+local deckNorth = Deck.z - Deck.depth / 2
+local deckWest = Deck.x - Deck.width / 2
+for index, sign in ipairs(signs) do
+    assert(sign.id == routes[index].id and sign.label == routes[index].label,
+        "Each panel names an already painted floor route")
+    assert(sign.maxDistance >= 48 and sign.maxDistance <= 76,
+        "Bounded draw distance, never a map-wide overlay")
+    assert(sign.width >= 2.2 and sign.height >= 0.4 and sign.width / sign.height >= 3,
+        "Wide, low-aspect sign faces stay legible while running")
+    assert(sign.y - sign.height / 2 >= 5.0 and sign.y + sign.height / 2 < Deck.top,
+        "Panels sit above standing eye height and below the deck top")
+    assert(math.abs(sign.x) < 174 and math.abs(sign.z) < 174,
+        "Panels stay inside the playable floor bounds")
+end
+
+local rampSign, underpassSign, exitSign = table.unpack(signs)
+assert(rampSign.yaw == math.pi and underpassSign.yaw == math.pi / 2
+    and exitSign.yaw == math.pi, "South, west and south-facing panels")
+local function frontNormal(yaw)
+    return -math.sin(yaw), -math.cos(yaw)
+end
+local nx, nz = frontNormal(rampSign.yaw)
+assert(math.abs(nx) < 0.001 and math.abs(nz - 1) < 0.001,
+    "Ramp panel faces the uphill approach")
+nx, nz = frontNormal(underpassSign.yaw)
+assert(math.abs(nx + 1) < 0.001 and math.abs(nz) < 0.001,
+    "Underpass panel faces the eastbound turn")
+nx, nz = frontNormal(exitSign.yaw)
+assert(math.abs(nx) < 0.001 and math.abs(nz - 1) < 0.001,
+    "Exit plate faces back into the underpass")
+
+local rampWidthEdge = Deck.ramp().x - Deck.ramp().width / 2
+assert(rampSign.width >= 4 and rampSign.height >= 0.9,
+    "Ramp panel has a full-height reading band above the stencil")
+assert(rampSign.x + rampSign.width / 2 <= rampWidthEdge - 0.04,
+    "Ramp panel stays left of the ramp and outside its visible sweep")
+assert(rampSign.z > deckSouth and rampSign.z - deckSouth < 0.3,
+    "Ramp panel is bolted just proud of the south fascia")
+assert(rampSign.y - rampSign.height / 2 > 7.44,
+    "Ramp panel clears the existing 06 / TRANSFER stencil")
+assert(rampSign.x - rampSign.width / 2 > deckWest
+    and rampSign.x + rampSign.width / 2 < Deck.x + Deck.width / 2,
+    "Ramp panel stays inside the deck silhouette")
+
+assert(underpassSign.x < deckWest and deckWest - underpassSign.x < 0.2,
+    "Underpass panel is flush on the west deck face")
+assert(underpassSign.y - underpassSign.height / 2 > deckBottom,
+    "Underpass panel hangs above the passage headroom")
+assert(underpassSign.z - underpassSign.width / 2 <= underpass.arrows[4].z
+    and underpassSign.z + underpassSign.width / 2 >= underpass.arrows[4].z,
+    "Underpass panel covers the westward approach at the turn")
+assert(underpassSign.z - underpassSign.width / 2 > deckNorth
+    and underpassSign.z + underpassSign.width / 2 < deckSouth - 0.05,
+    "Underpass panel stays on the west face")
+
+assert(math.abs(exitSign.x - yardExit.x) > 1.2,
+    "Exit plate sits beside the x = 9.6 exit line, not across it")
+assert(exitSign.z > deckNorth and exitSign.z < deckNorth + 2,
+    "Exit plate hangs under the north deck edge")
+assert(math.abs(exitSign.y + exitSign.height / 2 - deckBottom) < 0.001,
+    "Exit plate contacts the deck underside")
+assert(exitSign.y - exitSign.height / 2 > 5.0,
+    "Exit plate stays above eye level")
+print("IRON YARD three anchored transfer-deck wayfinding panels: OK")
