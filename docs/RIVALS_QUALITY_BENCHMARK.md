@@ -818,3 +818,23 @@ collisions ou autorité serveur.
 build Rojo verts. Le lot n'est **pas publié** et **n'est pas vérifié en
 moteur** : cadrage du podium sur Android, lisibilité des noms, chevauchement
 avec les résultats et FPS restent à observer dans Studio et sur l'appareil.
+
+## Build interne v133 — caméra d'élimination locale (9 décembre 2026)
+
+- **Killcam court et autoritaire sur la source.** Quand le joueur local meurt,
+  le serveur publie sur son personnage un instantané validé de la position de
+  l'attaquant (`IronYardDefeatPosition`). Le client cadre brièvement l'attaquant
+  depuis l'épaule de la victime, puis rend la main à la caméra Roblox.
+- **Bornes et sorties propres.** Distance 1–300 studs, position finie et
+  magnitude bornée, durée 1,6 s, approche lissée sur le premier tiers, respect
+  de la réduction des animations, aucun démarrage en spectateur ou en practice.
+  Toute réapparition, sortie de phase, entrée en spectateur ou destruction du
+  script débinde le render step et restaure le type de caméra d'origine.
+- **Aucune autorité ajoutée.** Pas de remote, pas d'écriture de score, de
+  dégât, de spawn ou de collision. Le snapshot sert uniquement la présentation
+  locale ; un attaquant éloigné ou corrompu est ignoré.
+
+**État honnête :** compilation, suite Luau, contrat statique et build Rojo
+verts. Le lot n'est **pas publié** et **n'est pas vérifié en moteur** : cadrage
+perçu, transitions de caméra, spectateur 2v2 et FPS restent à observer en
+Studio et sur Android.
