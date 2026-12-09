@@ -52,11 +52,15 @@ end
 
 function KillFeedPolicy.role(info, localUserId)
     if type(info) ~= "table" or not validUserId(localUserId) then return "NEUTRAL" end
-    if info.attackerIsBot == true or info.targetIsBot == true then return "NEUTRAL" end
-    if validUserId(info.attackerUserId) and info.attackerUserId == localUserId then
+    -- Judge each side independently: killing a bot is still a local kill, and
+    -- being killed by a bot is still a local death. A bot side can never
+    -- impersonate the player because its matching id is always 0.
+    local attackerId = validUserId(info.attackerUserId) and info.attackerUserId or nil
+    local targetId = validUserId(info.targetUserId) and info.targetUserId or nil
+    if info.attackerIsBot ~= true and attackerId == localUserId then
         return "KILL"
     end
-    if validUserId(info.targetUserId) and info.targetUserId == localUserId then
+    if info.targetIsBot ~= true and targetId == localUserId then
         return "DEATH"
     end
     return "NEUTRAL"

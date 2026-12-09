@@ -122,8 +122,15 @@ require("table.find(members, ownId)" in policy,
         "Both 2v2 teammates must be recognised as the local row")
 
 # 5. Client UI structure and input contract.
+results = read("src/client/RoundResults.client.luau")
+require("gui.DisplayOrder = 30" in results,
+        "Results card order changed; the scoreboard stacking assumption is stale")
+require("gui.DisplayOrder = 31" in client,
+        "The open scoreboard must stack above the RESULTS card (order 30)")
+require("gui.DisplayOrder = 32" not in client,
+        "The scoreboard must stay below the SETTINGS overlay (order 32)")
 for needle in (
-    "gui.DisplayOrder = 18",
+    "gui.DisplayOrder = 31",
     "gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets",
     'WaitForChild("ScoreboardPolicy")',
     "ScoreboardPolicy.visible(",

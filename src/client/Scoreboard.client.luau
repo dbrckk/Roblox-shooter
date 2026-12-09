@@ -20,7 +20,7 @@ gui.Name = "IronYardScoreboard"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = false
 gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-gui.DisplayOrder = 18
+gui.DisplayOrder = 31
 gui.Parent = playerGui
 
 local COLOR = {

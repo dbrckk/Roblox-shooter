@@ -61,6 +61,11 @@ assert(Policy.role(row({ attackerUserId = 101, attackerIsBot = true }), 101) == 
     "A bot can never own the local kill row")
 assert(Policy.role(row({ targetUserId = 202, targetIsBot = true }), 202) == "NEUTRAL",
     "A bot target can never own the local death row")
+-- The human side keeps its accent even when the other side is a bot.
+assert(Policy.role(row({ attackerUserId = 101, targetIsBot = true, targetUserId = 0 }), 101) == "KILL",
+    "Killing a bot is still a local kill")
+assert(Policy.role(row({ attackerIsBot = true, attackerUserId = 0, targetUserId = 202 }), 202) == "DEATH",
+    "Dying to a bot is still a local death")
 for _, invalidId in ipairs({ 0, 1.5, math.huge, -math.huge, 0 / 0, "101" }) do
     local info = row()
     info.attackerUserId = invalidId
