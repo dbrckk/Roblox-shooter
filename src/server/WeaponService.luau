@@ -300,6 +300,10 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
             target = targetPlayer and targetPlayer.DisplayName or targetCharacter.Name,
             weapon = weaponId,
             headshot = headshot,
+            attackerUserId = attacker.UserId,
+            targetUserId = targetPlayer and targetPlayer.UserId or 0,
+            attackerIsBot = false,
+            targetIsBot = targetPlayer == nil,
         })
     end
     return true, killed
@@ -611,6 +615,10 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
                     attacker = player.DisplayName,
                     target = entry.player and entry.player.DisplayName or entry.model.Name,
                     weapon = weaponId, headshot = entry.headshots > 0,
+                    attackerUserId = player.UserId,
+                    targetUserId = entry.player and entry.player.UserId or 0,
+                    attackerIsBot = false,
+                    targetIsBot = entry.player == nil,
                 })
             end
         end

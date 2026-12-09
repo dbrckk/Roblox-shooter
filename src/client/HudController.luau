@@ -10,6 +10,7 @@ local FeedbackPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForC
 local BoostMeterPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BoostMeterPolicy"))
 local CombatReadoutPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatReadoutPolicy"))
 local CrosshairFeedback = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrosshairFeedbackPolicy"))
+local CrosshairStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrosshairStylePolicy"))
 local PracticeMode = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PracticeMode"))
 local GamepadCombatPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GamepadCombatPolicy"))
 local Objectives = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SessionObjectives"))
@@ -26,6 +27,12 @@ local TOUCH_SIZE_LABELS = { "SMALL", "MED", "LARGE" }
 local HIT_SOUND_LABELS = { "OFF", "LOW", "STD" }
 local FOOTSTEP_VOLUME_ATTRIBUTE = "IronYardOpponentFootstepVolume"
 local FOOTSTEP_VOLUME_STEP = 25
+local CROSSHAIR_COLOR_ATTRIBUTE = "IronYardCrosshairColor"
+local CROSSHAIR_GAP_ATTRIBUTE = "IronYardCrosshairGap"
+local CROSSHAIR_DOT_ATTRIBUTE = "IronYardCrosshairDot"
+local CROSSHAIR_ATTRIBUTES = { CROSSHAIR_COLOR_ATTRIBUTE, CROSSHAIR_GAP_ATTRIBUTE, CROSSHAIR_DOT_ATTRIBUTE }
+local CROSSHAIR_GAP_LABELS = { "TIGHT", "STD", "WIDE" }
+local CROSSHAIR_DOT_LABELS = { "OFF", "ON" }
 local RELOAD_COLOR = Color3.fromRGB(241, 189, 97)
 local RELOAD_BAR_WIDTH = 112
 local MARKER_QUADRANTS = {
@@ -109,6 +116,15 @@ function HudController.new(player, gui, WeaponConfig, options)
         and clampSetting(math.round(storedVolume / FOOTSTEP_VOLUME_STEP) * FOOTSTEP_VOLUME_STEP, 0, 100)
         or 100
     player:SetAttribute(FOOTSTEP_VOLUME_ATTRIBUTE, self.opponentFootstepVolume)
+    -- Crosshair personalization is local-only state. Normalize absent or
+    -- invalid values once so every later signal reads a valid triple.
+    local initialCrosshair = CrosshairStyle.style(
+        player:GetAttribute(CROSSHAIR_COLOR_ATTRIBUTE),
+        player:GetAttribute(CROSSHAIR_GAP_ATTRIBUTE),
+        player:GetAttribute(CROSSHAIR_DOT_ATTRIBUTE))
+    player:SetAttribute(CROSSHAIR_COLOR_ATTRIBUTE, initialCrosshair.colorIndex)
+    player:SetAttribute(CROSSHAIR_GAP_ATTRIBUTE, initialCrosshair.gapIndex)
+    player:SetAttribute(CROSSHAIR_DOT_ATTRIBUTE, initialCrosshair.dotIndex)
 	self.settingsOpen = false
 	self.baseFov = self.options.baseFov or DEFAULT_FOV
 	self.mouseSensitivity = self.options.mouseSensitivity or DEFAULT_SENSITIVITY
@@ -137,6 +153,9 @@ function HudController.new(player, gui, WeaponConfig, options)
 
 	player.CharacterAdded:Connect(function(character)
 		self:_bindHealth(character)
+        -- Player attributes survive respawn; repaint anyway so the chosen
+        -- crosshair is correct even if a future reset clears GUI state.
+        self:_applyCrosshairStyle()
 	end)
 
 	return self
@@ -152,44 +171,61 @@ function HudController:_buildCrosshair()
 	crosshair.Parent = self.gui
 	self.crosshair = crosshair
 
-	local function addLine(name, size, position)
+	local style = CrosshairStyle.style(
+		self.player:GetAttribute(CROSSHAIR_COLOR_ATTRIBUTE),
+		self.player:GetAttribute(CROSSHAIR_GAP_ATTRIBUTE),
+		self.player:GetAttribute(CROSSHAIR_DOT_ATTRIBUTE))
+	self.crosshairStyle = style
+	local outlineColor = Color3.fromRGB(style.outline[1], style.outline[2], style.outline[3])
+
+	local function addLine(spec)
 		local line = Instance.new("Frame")
-		line.Name = name
+		line.Name = spec.name
 		line.AnchorPoint = Vector2.new(0.5, 0.5)
-		line.BackgroundColor3 = Color3.fromRGB(247, 244, 235)
+		line.BackgroundColor3 = Color3.fromRGB(style.color[1], style.color[2], style.color[3])
 		line.BorderSizePixel = 0
-		line.Position = position
-		line.Size = size
+		line.Position = UDim2.new(0.5, spec.x, 0.5, spec.y)
+		line.Size = UDim2.fromOffset(spec.w, spec.h)
 		line.Parent = crosshair
         -- Bright daylight and white sand can wash out plain white crosshairs.
-        local outline = Instance.new("UIStroke")
-        outline.Color = Color3.fromRGB(31, 37, 36)
-        outline.Thickness = 1.2
-        outline.Transparency = 0.15
-        outline.Parent = line
+        makeStroke(line, outlineColor, 0.15, 1.2)
 		return line
 	end
 
-	self.crosshairLines = {
-        addLine("Top", UDim2.fromOffset(2, 12), UDim2.new(0.5, 0, 0.5, -15)),
-        addLine("Bottom", UDim2.fromOffset(2, 12), UDim2.new(0.5, 0, 0.5, 15)),
-        addLine("Left", UDim2.fromOffset(12, 2), UDim2.new(0.5, -15, 0.5, 0)),
-        addLine("Right", UDim2.fromOffset(12, 2), UDim2.new(0.5, 15, 0.5, 0)),
-    }
+	self.crosshairLines = {}
+	for _, spec in ipairs(style.lines) do
+		table.insert(self.crosshairLines, addLine(spec))
+	end
+
+    -- Optional hip-fire center dot; the ADS point keeps its own element.
+    local centerDot = Instance.new("Frame")
+    centerDot.Name = "IronYardCenterDot"
+    centerDot.AnchorPoint = Vector2.new(0.5, 0.5)
+    centerDot.Position = UDim2.fromScale(0.5, 0.5)
+    centerDot.Size = UDim2.fromOffset(style.center.size, style.center.size)
+    centerDot.BackgroundColor3 = Color3.fromRGB(style.color[1], style.color[2], style.color[3])
+    centerDot.BorderSizePixel = 0
+    centerDot.Visible = style.center.visible
+    centerDot.Active = false
+    centerDot.Parent = crosshair
+    makeCorner(centerDot, 999)
+    makeStroke(centerDot, outlineColor, 0.08, 1)
+    self.crosshairDot = centerDot
+
     -- ADS replaces the four hip-fire bars with a small outlined center dot;
     -- sniper ADS uses the independent calibrated-looking optical reticle.
     local adsDot = Instance.new("Frame")
     adsDot.Name = "IronYardAdsDot"
     adsDot.AnchorPoint = Vector2.new(0.5, 0.5)
     adsDot.Position = UDim2.fromScale(0.5, 0.5)
-    adsDot.Size = UDim2.fromOffset(3, 3)
-    adsDot.BackgroundColor3 = Color3.fromRGB(235, 235, 222)
+    adsDot.Size = UDim2.fromOffset(style.adsDot.size, style.adsDot.size)
+    adsDot.BackgroundColor3 = Color3.fromRGB(style.adsDot.color[1], style.adsDot.color[2], style.adsDot.color[3])
     adsDot.BorderSizePixel = 0
     adsDot.Visible = false
     adsDot.Active = false
     adsDot.Parent = self.gui
     makeCorner(adsDot, 999)
-    makeStroke(adsDot, Color3.fromRGB(30, 34, 32), 0.08, 1)
+    makeStroke(adsDot, outlineColor, 0.08, 1)
     self.adsDot = adsDot
 
     local hitMarker = Instance.new("Frame")
@@ -277,6 +313,70 @@ function HudController:_buildCrosshair()
     readout.Visible = false
     readout.Parent = self.gui
     self.damageReadout = readout
+
+    self:_applyCrosshairStyle()
+    for _, attribute in ipairs(CROSSHAIR_ATTRIBUTES) do
+        self.player:GetAttributeChangedSignal(attribute):Connect(function()
+            self:_applyCrosshairStyle()
+        end)
+    end
+end
+
+-- Repaint the four bars, the optional center dot, the ADS point and the
+-- settings preview from the pure policy. Called only on setting changes,
+-- never per frame; the reticle position itself stays in updateCrosshair.
+function HudController:_applyCrosshairStyle()
+    local style = CrosshairStyle.style(
+        self.player:GetAttribute(CROSSHAIR_COLOR_ATTRIBUTE),
+        self.player:GetAttribute(CROSSHAIR_GAP_ATTRIBUTE),
+        self.player:GetAttribute(CROSSHAIR_DOT_ATTRIBUTE))
+    self.crosshairStyle = style
+    self.crosshairColorIndex = style.colorIndex
+    self.crosshairGapIndex = style.gapIndex
+    self.crosshairDotIndex = style.dotIndex
+
+    local color = Color3.fromRGB(style.color[1], style.color[2], style.color[3])
+    local outline = Color3.fromRGB(style.outline[1], style.outline[2], style.outline[3])
+    for index, line in ipairs(self.crosshairLines) do
+        local spec = style.lines[index]
+        line.Size = UDim2.fromOffset(spec.w, spec.h)
+        line.BackgroundColor3 = color
+        local stroke = line:FindFirstChildOfClass("UIStroke")
+        if stroke then stroke.Color = outline end
+    end
+
+    self.crosshairDot.Size = UDim2.fromOffset(style.center.size, style.center.size)
+    self.crosshairDot.BackgroundColor3 = color
+    self.crosshairDot.Visible = style.center.visible
+    local centerStroke = self.crosshairDot:FindFirstChildOfClass("UIStroke")
+    if centerStroke then centerStroke.Color = outline end
+
+    self.adsDot.BackgroundColor3 = color
+    self.adsDot.Size = UDim2.fromOffset(style.adsDot.size, style.adsDot.size)
+    local adsStroke = self.adsDot:FindFirstChildOfClass("UIStroke")
+    if adsStroke then adsStroke.Color = outline end
+
+    if self.crosshairPreviewLines then
+        for index, line in ipairs(self.crosshairPreviewLines) do
+            local spec = style.lines[index]
+            line.Size = UDim2.fromOffset(spec.w, spec.h)
+            line.Position = UDim2.new(0.5, spec.x, 0.5, spec.y)
+            line.BackgroundColor3 = color
+        end
+        self.crosshairPreviewDot.Size = UDim2.fromOffset(style.center.size, style.center.size)
+        self.crosshairPreviewDot.BackgroundColor3 = color
+        self.crosshairPreviewDot.Visible = style.center.visible
+        self.crosshairColorValueLabel.Text = style.colorName
+        self.crosshairGapValueLabel.Text = CROSSHAIR_GAP_LABELS[style.gapIndex]
+        self.crosshairDotValueLabel.Text = CROSSHAIR_DOT_LABELS[style.dotIndex + 1]
+        self.crosshairPreviewState.Text = string.format("%s  ·  %s  ·  DOT %s",
+            style.colorName, style.gapName, CROSSHAIR_DOT_LABELS[style.dotIndex + 1])
+    end
+
+    -- Apply the new baseline immediately, keeping the current motion bloom.
+    self.reticleRadius = nil
+    self.reticleLastAt = -math.huge
+    self:updateCrosshair(self.lastMoveAmount or 0, self.lastRunning == true)
 end
 
 function HudController:_buildHealthBar()
@@ -789,6 +889,13 @@ function HudController:_buildSettingsMenu()
     collectionPage.Visible = false
     collectionPage.ZIndex = 11
     collectionPage.Parent = panel
+    local crosshairPage = Instance.new("Frame")
+    crosshairPage.Name = "CrosshairPage"
+    crosshairPage.Size = UDim2.fromScale(1, 1)
+    crosshairPage.BackgroundTransparency = 1
+    crosshairPage.Visible = false
+    crosshairPage.ZIndex = 11
+    crosshairPage.Parent = panel
 
 	local title = makeText(panel, "Title", "SETTINGS", UDim2.fromOffset(22, 14), UDim2.fromOffset(150, 24), 18)
 	title.Font = Enum.Font.GothamBold
@@ -810,7 +917,7 @@ function HudController:_buildSettingsMenu()
     end)
     self:_buildFinishCollection(collectionPage)
 
-	self.fovValueLabel = self:_makeStepper(settingsPage, "FOV", UDim2.fromOffset(22, touch and 58 or 67), 60, 100, 5, function()
+	self.fovValueLabel = self:_makeStepper(settingsPage, "FOV", UDim2.fromOffset(22, 68), 60, 100, 5, function()
 		return tostring(self.baseFov)
 	end, function(delta)
 		self.baseFov = clampSetting(self.baseFov + delta, 60, 100)
@@ -822,7 +929,7 @@ function HudController:_buildSettingsMenu()
 
     if touch then
         self.touchSizeValueLabel = self:_makeStepper(settingsPage, "BUTTON SIZE",
-            UDim2.fromOffset(22, 102), 1, #TouchLayout.PRESETS, 1, function()
+            UDim2.fromOffset(22, 110), 1, #TouchLayout.PRESETS, 1, function()
                 return TOUCH_SIZE_LABELS[self.touchSizeIndex]
             end, function(delta)
                 self.touchSizeIndex = math.clamp(self.touchSizeIndex + delta,
@@ -833,7 +940,7 @@ function HudController:_buildSettingsMenu()
             end)
         self.fireAimIndex = 2
         self.fireAimValueLabel = self:_makeStepper(settingsPage, "FIRE DRAG",
-            UDim2.fromOffset(22, 146), 1, 3, 1, function()
+            UDim2.fromOffset(22, 152), 1, 3, 1, function()
                 return FIRE_AIM_LABELS[self.fireAimIndex]
             end, function(delta)
                 self.fireAimIndex = math.clamp(self.fireAimIndex + delta, 1, 3)
@@ -853,7 +960,7 @@ function HudController:_buildSettingsMenu()
     end
 
     self.graphicsValueLabel = self:_makeStepper(settingsPage, "GRAPHICS",
-        UDim2.fromOffset(22, touch and 190 or 163), 1, 3, 1, function()
+        UDim2.fromOffset(22, touch and 194 or 163), 1, 3, 1, function()
             return GRAPHICS_LABELS[self.graphicsIndex]
         end, function(delta)
             self.graphicsIndex = math.clamp(self.graphicsIndex + delta, 1, #GRAPHICS_PRESETS)
@@ -862,7 +969,7 @@ function HudController:_buildSettingsMenu()
         end)
 
     self.hitSoundValueLabel = self:_makeStepper(settingsPage, "HIT SOUND",
-        UDim2.fromOffset(22, touch and 234 or 211), 1, #HIT_SOUND_LABELS, 1, function()
+        UDim2.fromOffset(22, touch and 236 or 211), 1, #HIT_SOUND_LABELS, 1, function()
             return HIT_SOUND_LABELS[self.hitSoundLevel]
         end, function(delta)
             self.hitSoundLevel = math.clamp(self.hitSoundLevel + delta, 1, #HIT_SOUND_LABELS)
@@ -879,11 +986,20 @@ function HudController:_buildSettingsMenu()
             self:_refreshSettingsText()
         end)
 
-    local settingsHint = touch and "Drag on FIRE to aim while shooting" or "Press M to close"
-    local hint = makeText(settingsPage, "Hint", settingsHint,
-        UDim2.fromOffset(22, 40), UDim2.fromOffset(252, 16), 12)
-    hint.TextColor3 = Color3.fromRGB(162, 173, 190)
-    hint.ZIndex = 11
+    -- The former passive hint line becomes the entry point for local reticle
+    -- personalization; the sub-page keeps SET's stepper stack untouched.
+    local crosshairButton = makeButton(settingsPage, "CrosshairCustomization", "CROSSHAIR  ›",
+        UDim2.fromOffset(22, 40), UDim2.fromOffset(140, 28))
+    crosshairButton.TextSize = 12
+    crosshairButton.ZIndex = 12
+    -- Keep the device-specific control reminder that previously occupied
+    -- this row, compressed beside the new CROSSHAIR entry.
+    local settingsHint = makeText(settingsPage, "Hint",
+        touch and "Drag on FIRE to aim" or "Press M to close",
+        UDim2.fromOffset(168, 42), UDim2.fromOffset(150, 22), 10)
+    settingsHint.TextXAlignment = Enum.TextXAlignment.Right
+    settingsHint.TextColor3 = Color3.fromRGB(162, 173, 190)
+    settingsHint.ZIndex = 11
 
     local rangeY = panelHeight - 53
     local rangeButton = makeButton(settingsPage, "PracticeRange", "PRACTICE RANGE",
@@ -896,6 +1012,117 @@ function HudController:_buildSettingsMenu()
     local statsButton = makeButton(settingsPage, "PracticeWeaponStats", "RANGE STATS",
         UDim2.fromOffset(122, rangeY), UDim2.fromOffset(96, 42))
     statsButton.ZIndex = 12
+
+    -- CROSSHAIR sub-page: same page model as RANGE STATS, with three
+    -- policy-driven steppers and a live-sized preview above the BACK row.
+    local function fitValue(label)
+        label.TextSize = 12
+        label.TextScaled = true
+        label.TextTruncate = Enum.TextTruncate.AtEnd
+        local limit = Instance.new("UITextSizeConstraint")
+        limit.MinTextSize = 9
+        limit.MaxTextSize = 12
+        limit.Parent = label
+    end
+    self.crosshairColorValueLabel = self:_makeStepper(crosshairPage, "COLOR",
+        UDim2.fromOffset(22, 68), 1, CrosshairStyle.count("COLOR"), 1, function()
+            return self.crosshairStyle and self.crosshairStyle.colorName or "BONE"
+        end, function(delta)
+            self.player:SetAttribute(CROSSHAIR_COLOR_ATTRIBUTE,
+                CrosshairStyle.nextIndex("COLOR", self.crosshairColorIndex, delta))
+        end)
+    self.crosshairGapValueLabel = self:_makeStepper(crosshairPage, "GAP",
+        UDim2.fromOffset(22, 112), 1, CrosshairStyle.count("GAP"), 1, function()
+            return CROSSHAIR_GAP_LABELS[self.crosshairGapIndex]
+        end, function(delta)
+            self.player:SetAttribute(CROSSHAIR_GAP_ATTRIBUTE,
+                CrosshairStyle.nextIndex("GAP", self.crosshairGapIndex, delta))
+        end)
+    self.crosshairDotValueLabel = self:_makeStepper(crosshairPage, "CENTER DOT",
+        UDim2.fromOffset(22, 156), 0, 1, 1, function()
+            return CROSSHAIR_DOT_LABELS[self.crosshairDotIndex + 1]
+        end, function(delta)
+            self.player:SetAttribute(CROSSHAIR_DOT_ATTRIBUTE,
+                CrosshairStyle.nextIndex("DOT", self.crosshairDotIndex, delta))
+        end)
+    fitValue(self.crosshairColorValueLabel)
+    fitValue(self.crosshairGapValueLabel)
+    fitValue(self.crosshairDotValueLabel)
+
+    local preview = Instance.new("Frame")
+    preview.Name = "CrosshairPreview"
+    preview.BackgroundColor3 = Color3.fromRGB(14, 17, 23)
+    preview.BorderSizePixel = 0
+    preview.Position = UDim2.fromOffset(22, 202)
+    preview.Size = UDim2.fromOffset(296, 96)
+    preview.ZIndex = 12
+    preview.Parent = crosshairPage
+    makeCorner(preview, 4)
+    makeStroke(preview, Color3.fromRGB(70, 78, 96), 0.6, 1)
+
+    local previewLabel = makeText(preview, "PreviewLabel", "PREVIEW",
+        UDim2.fromOffset(10, 6), UDim2.fromOffset(80, 12), 10)
+    previewLabel.TextColor3 = Color3.fromRGB(162, 173, 190)
+    previewLabel.ZIndex = 13
+    local previewState = makeText(preview, "PreviewState", "",
+        UDim2.fromOffset(120, 6), UDim2.fromOffset(166, 12), 10)
+    previewState.TextXAlignment = Enum.TextXAlignment.Right
+    previewState.TextColor3 = Color3.fromRGB(233, 203, 145)
+    previewState.ZIndex = 13
+    self.crosshairPreviewState = previewState
+
+    local previewStyle = self.crosshairStyle
+    local previewColor = Color3.fromRGB(previewStyle.color[1], previewStyle.color[2], previewStyle.color[3])
+    local previewOutline = Color3.fromRGB(previewStyle.outline[1],
+        previewStyle.outline[2], previewStyle.outline[3])
+    self.crosshairPreviewLines = {}
+    for _, spec in ipairs(previewStyle.lines) do
+        local line = Instance.new("Frame")
+        line.Name = "Preview" .. spec.name
+        line.AnchorPoint = Vector2.new(0.5, 0.5)
+        line.Position = UDim2.new(0.5, spec.x, 0.5, spec.y)
+        line.Size = UDim2.fromOffset(spec.w, spec.h)
+        line.BackgroundColor3 = previewColor
+        line.BorderSizePixel = 0
+        line.ZIndex = 14
+        line.Parent = preview
+        makeStroke(line, previewOutline, 0.15, 1)
+        table.insert(self.crosshairPreviewLines, line)
+    end
+    local previewDot = Instance.new("Frame")
+    previewDot.Name = "PreviewCenterDot"
+    previewDot.AnchorPoint = Vector2.new(0.5, 0.5)
+    previewDot.Position = UDim2.fromScale(0.5, 0.5)
+    previewDot.Size = UDim2.fromOffset(previewStyle.center.size, previewStyle.center.size)
+    previewDot.BackgroundColor3 = previewColor
+    previewDot.BorderSizePixel = 0
+    previewDot.Visible = previewStyle.center.visible
+    previewDot.ZIndex = 14
+    previewDot.Parent = preview
+    makeCorner(previewDot, 999)
+    makeStroke(previewDot, previewOutline, 0.08, 1)
+    self.crosshairPreviewDot = previewDot
+
+    local crosshairBack = makeButton(crosshairPage, "Back", "BACK TO SETTINGS",
+        UDim2.fromOffset(22, rangeY), UDim2.fromOffset(296, 42))
+    crosshairBack.ZIndex = 12
+    local function setCrosshairOpen(open)
+        local selected = GuiService.SelectedObject
+        local previousPage = open and settingsPage or crosshairPage
+        crosshairPage.Visible = open
+        settingsPage.Visible = not open
+        collectionButton.Visible = not open
+        title.Text = open and "CROSSHAIR" or "SETTINGS"
+        if selected and selected:IsDescendantOf(previousPage) then
+            GuiService.SelectedObject = open and crosshairBack or crosshairButton
+        end
+    end
+    crosshairButton.Activated:Connect(function()
+        if self.settingsOpen and settingsPage.Visible then setCrosshairOpen(true) end
+    end)
+    crosshairBack.Activated:Connect(function()
+        if self.settingsOpen and crosshairPage.Visible then setCrosshairOpen(false) end
+    end)
 
     local statsPage = Instance.new("Frame")
     statsPage.Name = "PracticeWeaponStatsPage"
@@ -1106,8 +1333,7 @@ function HudController:_buildSettingsMenu()
         resetButton.Selectable = resetButton.Visible and revision ~= nil
         rangeButton.Size = UDim2.fromOffset(statsButton.Visible and 96 or 296, 42)
         statsButton.Size = UDim2.fromOffset(resetButton.Visible and 96 or 196, 42)
-        rangeButton.Text = practicing and "BACK TO FFA" or (notice or "PRACTICE RANGE")
-        hint.Text = practicing and notice or settingsHint
+        rangeButton.Text = practicing and (notice or "BACK TO FFA") or (notice or "PRACTICE RANGE")
         if not statsButton.Visible and (statsPage.Visible or recordsPage.Visible) then
             setWeaponStatsOpen(false)
         elseif statsPage.Visible then
@@ -1167,6 +1393,8 @@ function HudController:_buildSettingsMenu()
     GuiService.MenuOpened:Connect(syncSelection)
     GuiService.MenuClosed:Connect(syncSelection)
 	self:_refreshSettingsText()
+    -- Populate the preview/value chips even if no attribute changed yet.
+    self:_applyCrosshairStyle()
 end
 
 function HudController:_buildPracticeWeaponStats(parent)
@@ -1497,21 +1725,9 @@ function HudController:setWeapon(weaponId)
 	self.weaponLabel.Text = config and config.displayName or weaponId
     self:setAmmo(weaponId, nil, config and config.magazineSize, false)
 
-	local color = Color3.fromRGB(247, 244, 235)
-	if weaponId == "AssaultRifle" then
-        color = Color3.fromRGB(218, 231, 205)
-    elseif weaponId == "Shotgun" then
-        color = Color3.fromRGB(232, 197, 132)
-    elseif weaponId == "Sniper" then
-		color = Color3.fromRGB(201, 191, 162)
-	elseif weaponId == "Knife" then
-		color = Color3.fromRGB(255, 226, 153)
-	end
-
-	for _, line in ipairs(self.crosshairLines) do
-        line.BackgroundColor3 = color
-    end
-    self.adsDot.BackgroundColor3 = color
+    -- Crosshair color now belongs to local personalization, not the weapon.
+    -- Only the cosmetic motion baseline remains weapon-specific.
+    self.reticleBaseRadius = CrosshairFeedback.radius(weaponId, 0, false, 0)
 end
 
 -- Predicted shot bloom is cosmetic; only a server "Hit" triggers damage feedback.
@@ -1527,12 +1743,19 @@ end
 -- Wake the existing HUD render callback for the next shot of any weapon.
 -- Recovery uses the shot clock, including after a mobile background pause.
 function HudController:updateCrosshair(moving, running)
+    self.lastMoveAmount = moving
+    self.lastRunning = running == true
     if not self.crosshair.Visible and not self.reticleShotPending then return end
     local freshShot = self.reticleShotPending
     self.reticleShotPending = false
     local now = os.clock()
     local kick = CrosshairFeedback.recover(self.reticleKick, now - (self.reticleKickAt or now))
-    local radius = CrosshairFeedback.radius(self.currentWeaponId, moving, running, kick)
+    local motionRadius = CrosshairFeedback.radius(self.currentWeaponId, moving, running, kick)
+    -- The chosen gap is the baseline; movement, sprint and recoil still add
+    -- their cosmetic bloom on top of it without affecting combat authority.
+    local baseline = self.reticleBaseRadius
+        or CrosshairFeedback.radius(self.currentWeaponId, 0, false, 0)
+    local radius = self.crosshairStyle.gap + motionRadius - baseline
     if not CrosshairFeedback.shouldDraw(now,
         self.reticleLastAt, self.reticleRadius, radius, freshShot) then return end
     self.reticleLastAt = now
@@ -1601,6 +1824,31 @@ function HudController:showHitFeedback(message)
     local priority = CombatVfxProfile.hitPriority(headshot, killed)
     local previous = FeedbackPolicy.markerStyle(self.lastConfirmedHudHitPriority)
     local now = os.clock()
+    local style = FeedbackPolicy.markerStyle(priority)
+    local color = Color3.fromRGB(table.unpack(style.tint))
+
+    -- Damage text and the kill announcement follow every validated server Hit,
+    -- including body hits during a headshot marker and kills whose marker is
+    -- held back by the priority/cadence gate. Marker, pulse and sound below
+    -- keep their original priority and cadence.
+    showDamageReadout(self, readoutText, color, killed and 0.78 or 0.48)
+    if killed then
+        self.eliminationToken += 1
+        local eliminationToken = self.eliminationToken
+        local confirmation = self.eliminationConfirmation
+        confirmation.Text = PracticeMode.active(self.player) and "TARGET DOWN"
+            or (headshot and "HEADSHOT ELIMINATION" or "ELIMINATED")
+        confirmation.TextColor3 = color
+        confirmation.TextTransparency = 0
+        confirmation.Visible = true
+        task.delay(0.85, function()
+            if self.eliminationToken == eliminationToken then
+                confirmation.Visible = false
+                confirmation.TextTransparency = 1
+            end
+        end)
+    end
+
     if not CombatVfxProfile.shouldDisplayHit(now,
         self.lastConfirmedHudHitAt, self.lastConfirmedHudHitPriority, priority,
         previous and previous.duration) then
@@ -1610,8 +1858,6 @@ function HudController:showHitFeedback(message)
     self.lastConfirmedHudHitPriority = priority
     self.hitToken += 1
     local token = self.hitToken
-    local style = FeedbackPolicy.markerStyle(priority)
-    local color = Color3.fromRGB(table.unpack(style.tint))
     for index, direction in ipairs(MARKER_QUADRANTS) do
         local arm = self.hitArms[index]
         arm.Position = UDim2.new(0.5, direction[1] * style.offset, 0.5, direction[2] * style.offset)
@@ -1639,24 +1885,6 @@ function HudController:showHitFeedback(message)
         sound.PlaybackSpeed = style.pitch
         sound:Stop()
         sound:Play()
-    end
-    showDamageReadout(self, readoutText, color, killed and 0.78 or 0.48)
-
-    if killed then
-        self.eliminationToken += 1
-        local eliminationToken = self.eliminationToken
-        local confirmation = self.eliminationConfirmation
-        confirmation.Text = PracticeMode.active(self.player) and "TARGET DOWN"
-            or (headshot and "HEADSHOT ELIMINATION" or "ELIMINATED")
-        confirmation.TextColor3 = color
-        confirmation.TextTransparency = 0
-        confirmation.Visible = true
-        task.delay(0.85, function()
-            if self.eliminationToken == eliminationToken then
-                confirmation.Visible = false
-                confirmation.TextTransparency = 1
-            end
-        end)
     end
 
     task.delay(style.duration, function()

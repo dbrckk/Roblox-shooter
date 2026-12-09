@@ -103,12 +103,65 @@ local function transferRoute(folder, route)
     end
 end
 
+-- One thin, non-physical part plus a SurfaceGui. The panel is bolted flush
+-- to the deck already in the map, so it never enters pathfinding, raycasts,
+-- collision queries, contact events or the shadow pass.
+local function wayfindingPanel(folder, sign)
+    local color = ROUTE_PAINT[sign.id]
+    local board = paint(folder, "TRANSFER / " .. sign.id .. " / wayfinding panel",
+        CFrame.new(sign.x, sign.y, sign.z) * CFrame.Angles(0, sign.yaw, 0),
+        Vector3.new(sign.width, sign.height, 0.1), STEEL)
+
+    local surface = Instance.new("SurfaceGui")
+    surface.Name = "TransferWayfinding"
+    surface.Face = Enum.NormalId.Front
+    surface.CanvasSize = Vector2.new(520, 150)
+    surface.LightInfluence = 0.28
+    surface.MaxDistance = sign.maxDistance
+    surface.AlwaysOnTop = false
+    surface.Parent = board
+
+    local marker = Instance.new("Frame")
+    marker.Name = "RouteColor"
+    marker.BackgroundColor3 = color
+    marker.BorderSizePixel = 0
+    marker.Position = UDim2.fromScale(0.035, 0.14)
+    marker.Size = UDim2.fromScale(0.035, 0.72)
+    marker.Parent = surface
+
+    local rule = Instance.new("Frame")
+    rule.Name = "RouteRule"
+    rule.BackgroundColor3 = color
+    rule.BackgroundTransparency = 0.45
+    rule.BorderSizePixel = 0
+    rule.Position = UDim2.fromScale(0.085, 0.87)
+    rule.Size = UDim2.fromScale(0.86, 0.02)
+    rule.Parent = surface
+
+    local label = Instance.new("TextLabel")
+    label.Name = "RouteName"
+    label.Size = UDim2.fromScale(0.88, 0.8)
+    label.Position = UDim2.fromScale(0.085, 0.08)
+    label.BackgroundTransparency = 1
+    label.Font = Enum.Font.GothamBold
+    label.Text = sign.label
+    label.TextColor3 = color
+    label.TextStrokeColor3 = STEEL
+    label.TextStrokeTransparency = 0.72
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.TextScaled = true
+    label.Parent = surface
+end
+
 function Art.decorate(folder)
     for _, info in ipairs(Plan.zones()) do
         stamp(folder, info)
     end
     for _, route in ipairs(Plan.transferRoutes()) do
         transferRoute(folder, route)
+    end
+    for _, sign in ipairs(Plan.transferSigns()) do
+        wayfindingPanel(folder, sign)
     end
 end
 

@@ -48,6 +48,8 @@ Depuis la version 125, le HUD affiche pendant le compte à rebours le record du 
 
 Depuis la version 126, le bouton sous **DRILL / RETRY** dans le stand indique le mode et permet de passer au suivant. Raccourcis de sélection **B** au clavier et **LT + R3** à la manette. Le lancement attend la confirmation du serveur et le mode reste verrouillé pendant le compte à rebours et l’exercice.
 
+**Build interne suivant (non publié).** Le tableau des scores complet s'ouvre en maintien **TAB** ou **ButtonSelect**, et par un bouton tactile **SCORE**. Le réticule se personnalise dans **SET → CROSSHAIR** (couleur, écart, point central). Le fil d'éliminations affiche l'arme, le badge headshot et la ligne du joueur. **F** inspecte l'arme au repos et s'annule au tir, rechargement, visée, changement d'arme, sprint ou menu. Ces quatre lots sont compilés, testés et construits par Rojo, **pas encore publiés ni vérifiés en moteur**. Vérifier sur PC et Android : lisibilité du panneau, ouverture tactile, rendu du réticule sur sol clair, cadrage du fil, vitesse de l'inspection, absence de chevauchement avec les commandes tactiles, et FPS.
+
 ### Vérifier le tir sur Android à la demande du joueur
 
 Depuis la version 114, le B‑8 affiche une seule confirmation par cartouche, avec le total des dégâts retirés et le nombre de plombs validés sur huit. Le son des impacts du B‑8 sur le décor est ramené à 45 % de son niveau précédent. Comparer un tir sur le butoir seul et un tir qui touche à la fois une cible et le butoir.

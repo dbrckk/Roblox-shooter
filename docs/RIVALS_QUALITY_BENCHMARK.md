@@ -747,3 +747,45 @@ remote, dégâts ou mécanique de recharge n'est ajouté. Un test Luau
 vérifie le début/fin, les limites, l'identité PBR/fallback et le modèle
 hérité ; le contrat Python vérifie le branchement. Les effets visuels
 réels et le FPS restent à mesurer dans Roblox Android/Studio.
+
+## Build interne v131 — lisibilité compétitive et identité de visée (9 décembre 2026)
+
+Quatre lots locaux, sans toucher aux dégâts, à la cadence, aux collisions, aux
+spawns ou à l'autorité serveur. Aucun nouvel asset : uniquement la géométrie
+Roblox native et les attributs déjà répliqués.
+
+- **Tableau des scores complet.** Le serveur publie un roster séparé
+  `IronYardRoster` (jusqu'à 20 lignes, noms UTF-8 bornés, entiers nettoyés,
+  classement figé pendant RESULTS) tout en conservant le top 3 existant de
+  `IronYardStandings`. Le client affiche un panneau centré avec rang,
+  opérateur, éliminations et morts, ligne du joueur surlignée, top 3 accentué
+  et bots grisés. Ouverture en **maintien TAB**, **maintien ButtonSelect** à la
+  manette ou bouton tactile **SCORE** (≥ 480 px de large). Les vingt lignes
+  sont créées une fois puis mutées ; aucun `RenderStepped`, aucun remote.
+  Le 2v2 transmet les identifiants des deux coéquipiers pour que chacun
+  reconnaisse sa ligne.
+- **Réticule personnalisable.** `SET → CROSSHAIR` propose cinq couleurs
+  (BONE, AMBER, MINT, CYAN, CRIMSON), trois écarts (TIGHT, STANDARD, WIDE) et
+  un point central optionnel, avec aperçu et bouton BACK. La géométrie vient
+  de `CrosshairStylePolicy`, pure et bornée ; le point ADS reprend la couleur
+  choisie. Les attributs joueur survivent au respawn ; aucun réglage ne touche
+  la dispersion, les tirs ou le serveur.
+- **Fil d'éliminations enrichi.** `KillFeedPolicy` valide chaque payload,
+  borne les noms, remplace les armes inconnues par `WEAPON` et distingue le
+  kill local (vert), la mort locale (rouge) et le headshot (badge HS ambre).
+  Le serveur ajoute les identifiants attaquant/cible et les drapeaux bot ;
+  un bot ne peut jamais revendiquer un identifiant joueur. Les lignes restent
+  limitées à 2 (mobile) ou 4 (PC) et se contentent de muter les textes.
+- **Inspection d'arme (F).** Une enveloppe de 1,15 s fait pivoter l'arme en
+  première personne sans masquer le réticule. `WeaponInspectPolicy` est pure,
+  démarre uniquement au repos (pas de rechargement, visée, sprint ou menu) et
+  annule immédiatement l'animation au tir, rechargement, visée, changement
+  d'arme, sprint, mort ou fermeture du menu. Aucun recul, dégât ou munition
+  n'est modifié.
+
+**État honnête :** compilation Luau de toute la source, suites exécutables,
+contrats statiques et build Rojo verts. Le lot n'est **pas publié** sur
+Roblox et **n'est pas vérifié en moteur** : le rendu réel du panneau, la
+lisibilité du réticule sur Android, le cadrage du fil, la vitesse perçue de
+l'inspection et le FPS restent à observer en Studio et sur l'appareil du
+joueur.
