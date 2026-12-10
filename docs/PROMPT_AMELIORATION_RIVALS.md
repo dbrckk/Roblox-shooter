@@ -54,7 +54,9 @@ Depuis la version 126, le bouton sous **DRILL / RETRY** dans le stand indique le
 
 **Build interne suivant.** Une caméra d'élimination locale de 1,6 s cadre l'attaquant depuis l'épaule de la victime à partir d'un instantané serveur validé, puis restaure la caméra Roblox. Elle est ignorée en practice, en spectateur et hors LIVE. Compilé, testé et construit par Rojo, **pas encore publié ni vérifié en moteur** : vérifier le cadrage perçu, les transitions, le spectateur 2v2 et le FPS sur Android.
 
-**Build interne suivant.** Une carte versus de 1,8 s introduit les deux camps pendant DUEL_PREP : noms, format, manche, arène, score et badge MATCH POINT, puis s'efface en LIVE ou à l'ouverture d'un menu. Compilé, testé et construit par Rojo, **pas encore publié ni vérifié en moteur** : vérifier la lisibilité des noms, le chevauchement avec la préparation et le FPS sur Android. Vérifier sur PC et Android : lisibilité du panneau, ouverture tactile, rendu du réticule sur sol clair, cadrage du fil, vitesse de l'inspection, absence de chevauchement avec les commandes tactiles, et FPS.
+**Build interne suivant.** Une carte versus de 1,8 s introduit les deux camps pendant DUEL_PREP : noms, format, manche, arène, score et badge MATCH POINT, puis s'efface en LIVE ou à l'ouverture d'un menu. Compilé, testé et construit par Rojo, **pas encore publié ni vérifié en moteur** : vérifier la lisibilité des noms, le chevauchement avec la préparation et le FPS sur Android.
+
+**Build interne suivant.** Le HUD PC gagne un bandeau d'arsenal à cinq cases (touches 1–5, arme active accentuée, masqué en visée) et un badge de série dès trois éliminations consécutives. Aucun remote ni écriture de gameplay. Compilé, testé et construit par Rojo, **pas encore publié ni vérifié en moteur** : vérifier la lisibilité, les chevauchements et le FPS en Studio/Android. Vérifier sur PC et Android : lisibilité du panneau, ouverture tactile, rendu du réticule sur sol clair, cadrage du fil, vitesse de l'inspection, absence de chevauchement avec les commandes tactiles, et FPS.
 
 ### Vérifier le tir sur Android à la demande du joueur
 
