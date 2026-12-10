@@ -860,3 +860,26 @@ Studio et sur Android.
 verts. Le lot n'est **pas publié** et **n'est pas vérifié en moteur** :
 lisibilité des noms sur Android, chevauchement avec la préparation, cadence
 des transitions et FPS restent à observer en Studio et sur l'appareil.
+
+## Build interne v135 — bandeau d'arsenal et série de kills (10 décembre 2026)
+
+- **Bandeau d'arsenal sur PC.** Cinq cases compactes reprennent l'ordre
+  autoritaire de `WeaponConfig.Order` avec la touche réelle (1–5) et un
+  libellé court (AR, PISTOL, B-8, SNIP, KNIFE). L'arme équipée est accentuée
+  en ambre, les autres restent discrètes. Construit une seule fois, mis à jour
+  uniquement lors d'un changement d'arme, masqué en visée et absent sur
+  tactile où la bande d'armes existante reste prioritaire.
+- **Badge de série.** À partir de trois éliminations consécutives, le HUD
+  affiche le palier de série (`ON A ROLL`, `RAMPAGE`, `DOMINATING`,
+  `UNSTOPPABLE`) et le compteur exact, uniquement en LIVE. Il disparaît à la
+  mort puisque le serveur remet la série à zéro. Aucun son, aucun remote,
+  aucune écriture de gameplay.
+- **Politiques pures.** `LoadoutBarPolicy` valide l'ordre, les libellés, les
+  touches et les données hostiles ; `CombatMedalPolicy` fournit déjà les
+  paliers de série. Les deux bandeaux sont construits une fois et ne créent
+  aucun travail par image.
+
+**État honnête :** compilation, suites Luau, contrats statiques et build Rojo
+verts. Le lot n'est **pas publié** et **n'est pas vérifié en moteur** :
+lisibilité du bandeau sur PC, chevauchement avec le nom d'arme et les
+commandes, contraste du badge de série et FPS restent à observer en Studio.

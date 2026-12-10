@@ -113,6 +113,7 @@ jobs:
           ./luau scripts/test_match_lobby_policy.luau
           ./luau scripts/test_duel_readout.luau
           ./luau scripts/test_duel_intro_policy.luau
+          ./luau scripts/test_loadout_bar_policy.luau
           ./luau scripts/test_duel_combat_state.luau
           ./luau scripts/test_duel_spawn_plan.luau
           ./luau scripts/test_weapon_cadence.luau
