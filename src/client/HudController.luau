@@ -11,6 +11,8 @@ local BoostMeterPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitFo
 local CombatReadoutPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatReadoutPolicy"))
 local CrosshairFeedback = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrosshairFeedbackPolicy"))
 local CrosshairStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrosshairStylePolicy"))
+local LoadoutBarPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LoadoutBarPolicy"))
+local CombatMedalPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatMedalPolicy"))
 local PracticeMode = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PracticeMode"))
 local GamepadCombatPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GamepadCombatPolicy"))
 local Objectives = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SessionObjectives"))
@@ -143,6 +145,7 @@ function HudController.new(player, gui, WeaponConfig, options)
 
 	self:_buildCrosshair()
 	self:_buildBoostMeter()
+    self:_buildStreakBadge()
 	self:_buildHealthBar()
     self:_buildDamagePulse()
 	self:_buildWeaponLabel()
@@ -481,6 +484,48 @@ function HudController:_buildBoostMeter()
 	self.boostFill = fill
 end
 
+function HudController:_buildStreakBadge()
+    local label = Instance.new("TextLabel")
+    label.Name = "KillStreak"
+    label.AnchorPoint = Vector2.new(0, 1)
+    label.BackgroundTransparency = 1
+    label.Font = Enum.Font.GothamBold
+    label.Position = UDim2.new(0, 24, 1, -100)
+    label.Size = UDim2.fromOffset(240, 18)
+    label.Text = ""
+    label.TextColor3 = Color3.fromRGB(233, 185, 104)
+    label.TextSize = 12
+    label.TextStrokeColor3 = Color3.fromRGB(27, 32, 31)
+    label.TextStrokeTransparency = 0.35
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Visible = false
+    label.Parent = self.gui
+    self.streakBadge = label
+
+    local function refresh()
+        local streak = tonumber(self.player:GetAttribute("IronYardKillStreak")) or 0
+        streak = math.max(0, math.floor(streak))
+        local live = workspace:GetAttribute("NeonMatchPhase") == "LIVE"
+        local show = live and streak >= 3
+        label.Visible = show
+        if show then
+            label.Text = CombatMedalPolicy.medal(1, streak, false, false)
+                .. "  x" .. tostring(math.min(streak, 999))
+        end
+    end
+
+    local connections = {
+        self.player:GetAttributeChangedSignal("IronYardKillStreak"):Connect(refresh),
+        workspace:GetAttributeChangedSignal("NeonMatchPhase"):Connect(refresh),
+    }
+    self.streakBadgeConnections = connections
+    self.gui.Destroying:Connect(function()
+        for _, connection in ipairs(connections) do connection:Disconnect() end
+        table.clear(connections)
+    end)
+    refresh()
+end
+
 function HudController:_buildWeaponLabel()
 	local weaponLabel = Instance.new("TextLabel")
 	weaponLabel.Name = "WeaponLabel"
@@ -498,6 +543,61 @@ function HudController:_buildWeaponLabel()
 	weaponLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	weaponLabel.Parent = self.gui
 	self.weaponLabel = weaponLabel
+
+    -- Desktop-only arsenal strip. Mobile already owns the touch weapon lane.
+    self.loadoutSlots = {}
+    if UserInputService.TouchEnabled then return end
+    local slots = LoadoutBarPolicy.slots(self.WeaponConfig.Order)
+    if #slots == 0 then return end
+    local bar = Instance.new("Frame")
+    bar.Name = "ArsenalBar"
+    bar.AnchorPoint = Vector2.new(0.5, 1)
+    bar.Position = UDim2.new(0.5, 0, 1, -76)
+    bar.Size = UDim2.fromOffset(#slots * 56 - 4, 22)
+    bar.BackgroundTransparency = 1
+    bar.BorderSizePixel = 0
+    bar.Parent = self.gui
+    self.loadoutBar = bar
+    for index, slot in ipairs(slots) do
+        local cell = Instance.new("Frame")
+        cell.Name = "Slot" .. index
+        cell.Position = UDim2.fromOffset((index - 1) * 56, 0)
+        cell.Size = UDim2.fromOffset(52, 22)
+        cell.BackgroundColor3 = Color3.fromRGB(35, 41, 41)
+        cell.BackgroundTransparency = 0.25
+        cell.BorderSizePixel = 0
+        cell.Parent = bar
+        makeCorner(cell, 3)
+        local stroke = makeStroke(cell, Color3.fromRGB(88, 98, 92), 0.35, 1)
+        local text = Instance.new("TextLabel")
+        text.Name = "Label"
+        text.Size = UDim2.fromScale(1, 1)
+        text.BackgroundTransparency = 1
+        text.Font = Enum.Font.GothamBold
+        text.Text = slot.key .. "  " .. slot.label
+        text.TextSize = 10
+        text.TextColor3 = Color3.fromRGB(185, 190, 183)
+        text.TextTruncate = Enum.TextTruncate.AtEnd
+        text.Parent = cell
+        self.loadoutSlots[slot.weaponId] = {
+            frame = cell, label = text, stroke = stroke,
+        }
+    end
+end
+
+function HudController:_updateLoadoutActive(weaponId)
+    if not self.loadoutBar or not self.loadoutSlots then return end
+    for id, slot in pairs(self.loadoutSlots) do
+        local active = id == weaponId
+        slot.frame.BackgroundColor3 = active
+            and Color3.fromRGB(210, 166, 92) or Color3.fromRGB(35, 41, 41)
+        slot.frame.BackgroundTransparency = active and 0.05 or 0.25
+        slot.label.TextColor3 = active
+            and Color3.fromRGB(37, 43, 43) or Color3.fromRGB(185, 190, 183)
+        slot.stroke.Transparency = active and 0.1 or 0.35
+        slot.stroke.Color = active
+            and Color3.fromRGB(233, 185, 104) or Color3.fromRGB(88, 98, 92)
+    end
 end
 
 function HudController:_buildAmmoLabel()
@@ -1728,6 +1828,7 @@ function HudController:setWeapon(weaponId)
     -- Crosshair color now belongs to local personalization, not the weapon.
     -- Only the cosmetic motion baseline remains weapon-specific.
     self.reticleBaseRadius = CrosshairFeedback.radius(weaponId, 0, false, 0)
+    self:_updateLoadoutActive(weaponId)
 end
 
 -- Predicted shot bloom is cosmetic; only a server "Hit" triggers damage feedback.
@@ -1771,6 +1872,7 @@ function HudController:setScoped(scoped)
     self.scopeOverlay.Visible = scoped and isOptical
     self.scopeRing.Visible = scoped and isOptical
     self.crosshair.Visible = not scoped
+    if self.loadoutBar then self.loadoutBar.Visible = not scoped end
     self.adsDot.Visible = scoped and not isOptical
 end
 
