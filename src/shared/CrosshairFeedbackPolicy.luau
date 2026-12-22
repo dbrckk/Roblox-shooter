@@ -1,8 +1,8 @@
 -- IRON YARD / client-only responsive crosshair feedback. No combat authority.
 -- Radius is intentionally indicative; it never claims to be the server spread.
 local Policy = {}
-local BASE = { AssaultRifle = 15, Pistol = 13, Shotgun = 19, Sniper = 12, Knife = 14 }
-local IMPULSE = { AssaultRifle = 3.8, Pistol = 4.5, Shotgun = 6.0, Sniper = 6.0, Knife = 3.0 }
+local BASE = { AssaultRifle = 15, Pistol = 13, Shotgun = 19, Sniper = 12, VectorSMG = 16, Marksman = 12, Revolver = 13, Knife = 14 }
+local IMPULSE = { AssaultRifle = 3.8, Pistol = 4.5, Shotgun = 6.0, Sniper = 6.0, VectorSMG = 3.2, Marksman = 5, Revolver = 5.5, Knife = 3.0 }
 local function finite(n)
     return type(n) == "number" and n == n
         and math.abs(n) ~= math.huge
@@ -10,6 +10,7 @@ end
 
 function Policy.kick(weaponId, previous, followUp)
     if weaponId == "AssaultRifle" and followUp ~= true then return 2.8 end
+    if weaponId == "VectorSMG" and followUp ~= true then return 2.4 end
     if not finite(previous) then previous = 0 end
     return math.min(12, math.max(0, previous) + (IMPULSE[weaponId] or 0))
 end

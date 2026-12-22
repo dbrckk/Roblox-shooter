@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local shared = ReplicatedStorage:WaitForChild("Shared")
+local Kit = require(shared:WaitForChild("OperatorKit"))
 local MovementConfig = require(shared:WaitForChild("MovementConfig"))
 local WeaponConfig = require(shared:WaitForChild("WeaponConfig"))
 local WeaponAimReloadPolicy = require(shared:WaitForChild("WeaponAimReloadPolicy"))
@@ -98,7 +99,7 @@ end
 
 local function applyMouseSensitivity()
 	pcall(function()
-		UserInputService.MouseDeltaSensitivity = mouseSensitivity
+		UserInputService.MouseDeltaSensitivity = mouseSensitivity * (scoped and Kit.read(player,"ADS") or 1)
 	end)
 end
 
@@ -118,6 +119,7 @@ local function applyMenuMouseState(isOpen)
     if GuiService.MenuIsOpen then return end
     local needsPointer = isOpen
         or playerGui:GetAttribute("IronYardDuelMenuOpen") == true
+        or playerGui:GetAttribute("IronYardHub") == true
         or (workspace:GetAttribute("IronYardDedicatedDuel")
             and workspace:GetAttribute("NeonMatchPhase") ~= "LIVE")
     if playerGui:GetAttribute("IronYardSpectating") then
@@ -191,6 +193,7 @@ end
 local function combatInputBlocked()
     return GuiService.MenuIsOpen or hud:isSettingsOpen()
         or playerGui:GetAttribute("IronYardDuelMenuOpen") == true
+        or playerGui:GetAttribute("IronYardHub") == true
         or playerGui:GetAttribute("IronYardSpectating") == true
 end
 
@@ -403,7 +406,7 @@ end
 local function requestSlide()
 	local _, humanoid, root = getCharacterParts()
 	local now = os.clock()
-	if not sprinting or not humanoid or not root or not isGrounded(humanoid) or now - lastLocalSlideAt < MovementConfig.slideCooldown then
+	if localWallRunning or not sprinting or not humanoid or not root or not isGrounded(humanoid) or now - lastLocalSlideAt < MovementConfig.slideCooldown then
 		return
 	end
 
@@ -430,7 +433,7 @@ end
 local function requestSlideJump()
 	local _, humanoid, root = getCharacterParts()
 	local now = os.clock()
-	local canSlideJump = now <= localSlidingUntil + MovementConfig.slideJumpWindow
+	local canSlideJump = MovementConfig.canSlideJump(now < localSlidingUntil, lastLocalSlideAt, now)
 	if not humanoid or not root or not canSlideJump or now - lastLocalSlideJumpAt < MovementConfig.slideJumpCooldown then
 		return false
 	end
@@ -818,6 +821,7 @@ local function setScoped(enabled)
         return
     end
     scoped = enabled
+    applyMouseSensitivity()
     if updateTouchActions then updateTouchActions() end
     applyCameraFov()
     hud:setScoped(scoped)
@@ -832,7 +836,11 @@ end
 local function refreshTouchSelection()
     for id, button in pairs(touchWeaponButtons) do
         if button.Parent then
-            local selected = id == currentWeaponId
+            local mapped = Kit.slot(player,id)
+            local selected = mapped == currentWeaponId
+            local captions = {AssaultRifle="AR", Pistol="P", Shotgun="SG", Sniper="S", Knife="K",
+                VectorSMG="VX", Revolver="H40", Marksman="DR"}
+            button.Text = captions[mapped]
             button.BackgroundColor3 = selected and Color3.fromRGB(106, 117, 90)
                 or Color3.fromRGB(38, 45, 43)
             local outline = button:FindFirstChildOfClass("UIStroke")
@@ -844,7 +852,10 @@ local function refreshTouchSelection()
     end
 end
 
-local function equipWeapon(weaponId, fromServer)
+local function equipWeapon(weaponId, fromServer, slotInput)
+    if slotInput and not PracticeMode.lockedDrillWeapon(player) then
+        weaponId = Kit.slot(player,weaponId)
+    end
 	if not WeaponConfig.get(weaponId) then
 		return
 	end
@@ -868,7 +879,7 @@ local function equipWeapon(weaponId, fromServer)
 	visuals:setWeapon(weaponId)
     if ammunition then
         visuals:setReloading(weaponId, ammunition.reloading,
-            ammunition.loaded, ammunition.capacity)
+            ammunition.loaded, ammunition.capacity, ammunition.reloadEndsAt)
     end
     if not fromServer then remotes.EquipWeapon:FireServer(weaponId, PracticeMode.session(player)) end
 end
@@ -953,7 +964,7 @@ local function fireWeapon(weaponId)
 
     -- Presentation uses the same pause window as the server burst policy.
     -- The server still classifies its own admitted shots independently.
-    local followUp = weaponId == "AssaultRifle" and now - lastShot < WeaponSpreadPolicy.RESET_SECONDS
+    local followUp = (weaponId == "AssaultRifle" or weaponId == "VectorSMG") and now - lastShot < WeaponSpreadPolicy.RESET_SECONDS
 	lastLocalFire[weaponId] = now
     nextLocalGlobalFireAt = WeaponConfig.nextGlobalFireAt(weaponId, now)
     if ammo and ammo.capacity > 0 then
@@ -1236,7 +1247,8 @@ local function beginHeldFire(gamepad, touch)
             -- Poll once per real automatic cooldown instead of 2.5 times
             -- per cooldown. Keep the single task alive during a semi-auto
             -- weapon swap, so re-equipping the AR resumes held fire.
-            task.wait(AutomaticFireCadence.waitSeconds(weapon))
+            task.wait(AutomaticFireCadence.remaining(weapon, lastLocalFire[currentWeaponId],
+                nextLocalGlobalFireAt, os.clock()))
             if (mouseFireHeld or gamepadFireHeld or touchFireHeld)
                 and not combatInputBlocked()
                 and AutomaticFireCadence.isAutomatic(WeaponConfig.get(currentWeaponId)) then
@@ -1293,6 +1305,7 @@ local function onGamepadPressed(input, gameProcessed)
         gamepadJumpHeld = not combatInputBlocked()
     end
     if gameProcessed or GuiService.MenuIsOpen then return true end
+    if input.KeyCode == Enum.KeyCode.DPadUp and gamepadAimHeld then return true end
     if action == "SETTINGS" then
         hud:toggleSettings()
         return true
@@ -1306,11 +1319,11 @@ local function onGamepadPressed(input, gameProcessed)
     elseif action == "RELOAD" then
         requestReload()
     elseif action == "NEXT_WEAPON" or action == "PREVIOUS_WEAPON" then
-        local nextId = GamepadCombatPolicy.cycle(WeaponConfig.Order,
+        local nextId = GamepadCombatPolicy.cycle(WeaponConfig.All,
             currentWeaponId, action == "NEXT_WEAPON" and 1 or -1)
         if nextId then equipWeapon(nextId) end
     elseif action == "RIFLE" then
-        equipWeapon("AssaultRifle")
+        equipWeapon("AssaultRifle", false, true)
     elseif action == "KNIFE" then
         equipWeapon("Knife")
     elseif action == "THROW_KNIFE" then
@@ -1327,6 +1340,7 @@ local function onGamepadPressed(input, gameProcessed)
 end
 
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if playerGui:GetAttribute("IronYardHub") then return end
     if onGamepadPressed(input, gameProcessed) then return end
     if input.KeyCode == Enum.KeyCode.Space then
         -- Roblox can consume its own jump input before a boost hold begins.
@@ -1340,6 +1354,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	end
 
     if combatInputBlocked() then return end
+    if input.KeyCode == Enum.KeyCode.X then visuals:inspect() return end
 
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
         beginHeldFire(false)
@@ -1352,13 +1367,13 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	elseif input.KeyCode == Enum.KeyCode.C or input.KeyCode == Enum.KeyCode.LeftControl or input.KeyCode == Enum.KeyCode.RightControl then
 		requestSlide()
 	elseif input.KeyCode == Enum.KeyCode.One then
-		equipWeapon("AssaultRifle")
+		equipWeapon("AssaultRifle", false, true)
     elseif input.KeyCode == Enum.KeyCode.Two then
-        equipWeapon("Pistol")
+        equipWeapon("Pistol", false, true)
     elseif input.KeyCode == Enum.KeyCode.Three then
-        equipWeapon("Shotgun")
+        equipWeapon("Shotgun", false, true)
     elseif input.KeyCode == Enum.KeyCode.Four then
-        equipWeapon("Sniper")
+        equipWeapon("Sniper", false, true)
     elseif input.KeyCode == Enum.KeyCode.Five then
         equipWeapon("Knife")
 	elseif input.KeyCode == Enum.KeyCode.R then
@@ -1415,6 +1430,9 @@ remotes.WeaponFeedback.OnClientEvent:Connect(function(message)
             workspace:GetAttribute("IronYardFireEpoch"), feedbackEpoch) then return end
         advanceFeedbackEpoch(message.epoch)
         if message.kind == "Hit" then
+            if message.rangePower then
+                playerGui:SetAttribute(PracticeMode.IMPACT_ATTRIBUTE,PracticeMode.packImpact(message))
+            end
             hud:showHitFeedback(message)
             if typeof(message.hitPosition) == "Vector3" then
                 visuals:drawConfirmedHit(message.hitPosition, message.headshot, message.killed)
@@ -1452,7 +1470,7 @@ remotes.WeaponFeedback.OnClientEvent:Connect(function(message)
             setScoped(false)
         end
         visuals:setReloading(message.weaponId, message.reloading == true,
-            message.loaded, message.capacity)
+            message.loaded, message.capacity, message.reloadEndsAt)
     elseif message.kind == "OutOfAmmo" and message.weaponId == currentWeaponId then
         requestReload()
 	end
@@ -1563,7 +1581,11 @@ remotes.MovementState.OnClientEvent:Connect(function(message)
 		return
 	end
 
-	if typeof(message.boostFuel) == "number" then
+	if message.sliding == true and not playerGui:GetAttribute("IronYardFirstSlide") then
+        playerGui:SetAttribute("IronYardFirstSlide", true)
+    end
+
+    if typeof(message.boostFuel) == "number" then
 		local maxFuel = typeof(message.boostFuelMax) == "number" and message.boostFuelMax or MovementConfig.boostFuelMax
 		localBoostFuel = math.clamp(message.boostFuel, 0, maxFuel)
 		hud:setBoostFuel(localBoostFuel / maxFuel)
@@ -1583,6 +1605,17 @@ remotes.MovementState.OnClientEvent:Connect(function(message)
 end)
 
 player.CharacterRemoving:Connect(clearHeldCombatInput)
+local reloadDeathConnection
+local function bindReloadLife(character)
+    local humanoid = character:WaitForChild("Humanoid", 10)
+    if not humanoid or player.Character ~= character then return end
+    if reloadDeathConnection then reloadDeathConnection:Disconnect() end
+    reloadDeathConnection = humanoid.Died:Connect(function()
+        visuals:setReloading(currentWeaponId, false)
+    end)
+end
+player.CharacterAdded:Connect(bindReloadLife)
+if player.Character then task.spawn(bindReloadLife, player.Character) end
 
 player.CharacterAdded:Connect(function(character)
     task.defer(function()
@@ -1595,6 +1628,8 @@ player.CharacterAdded:Connect(function(character)
 		stopLocalWallRun(false)
 		localBoostFuel = MovementConfig.boostFuelMax
 		localSlidingUntil = -math.huge
+        lastLocalSlideAt = -math.huge
+        lastLocalSlideJumpAt = -math.huge
 		localBoosting = false
 		localBoostStartedAt = -math.huge
 		lastGroundedAt = os.clock()
@@ -1619,6 +1654,9 @@ workspace:GetAttributeChangedSignal("IronYardFireEpoch"):Connect(function()
     local epoch = workspace:GetAttribute("IronYardFireEpoch")
     if not FireEpochPolicy.valid(epoch) or epoch <= observedFireEpoch then return end
     observedFireEpoch = epoch
+    localSlidingUntil = -math.huge
+    lastLocalSlideAt = -math.huge
+    lastLocalSlideJumpAt = -math.huge
     advanceFeedbackEpoch(epoch)
     if PracticeMode.active(player) then return end
     if releaseTouchFire then releaseTouchFire() end
@@ -1638,7 +1676,7 @@ end)
 
 -- A new round resets the authoritative aim timer. Reannounce held aim once.
 local function syncDuelMenuInput()
-    if (playerGui:GetAttribute("IronYardDuelMenuOpen") or playerGui:GetAttribute("IronYardSpectating"))
+    if (playerGui:GetAttribute("IronYardHub") or playerGui:GetAttribute("IronYardDuelMenuOpen") or playerGui:GetAttribute("IronYardSpectating"))
         and clearHeldCombatInput then
         clearHeldCombatInput()
     end
@@ -1646,6 +1684,11 @@ local function syncDuelMenuInput()
     if updateTouchVisibility then updateTouchVisibility() end
 end
 playerGui:GetAttributeChangedSignal("IronYardDuelMenuOpen"):Connect(syncDuelMenuInput)
+playerGui:GetAttributeChangedSignal("IronYardHub"):Connect(syncDuelMenuInput)
+player:GetAttributeChangedSignal("KitADS"):Connect(applyMouseSensitivity)
+for _,key in ipairs({"Slot","Main1","Main2","Main3","Side1","Side2","Side3"}) do
+    player:GetAttributeChangedSignal("Kit"..key):Connect(refreshTouchSelection)
+end
 playerGui:GetAttributeChangedSignal("IronYardSpectating"):Connect(syncDuelMenuInput)
 workspace:GetAttributeChangedSignal("IronYardDedicatedDuel"):Connect(syncDuelMenuInput)
 player:GetAttributeChangedSignal(PracticeMode.ATTRIBUTE):Connect(function()
@@ -1664,6 +1707,7 @@ workspace:GetAttributeChangedSignal("NeonMatchPhase"):Connect(function()
     syncDuelMenuInput()
     if PracticeMode.active(player) then return end
     local newPhase = workspace:GetAttribute("NeonMatchPhase")
+    if newPhase ~= "LIVE" then visuals:setReloading(currentWeaponId, false) end
     if newPhase ~= "LIVE" and newPhase ~= "COUNTDOWN" then
         -- Releasing an old trigger during results or duel breaks must not
         -- silently fire shots as soon as the next match starts.
@@ -1939,6 +1983,8 @@ if UserInputService.TouchEnabled then
             jumpBounds = { x = offset.X, y = offset.Y, w = size.X, h = size.Y }
         end
         local positions = TouchLayout.compute(viewport.X, viewport.Y, preset, jumpBounds)
+        TouchLayout.place(viewport.X,viewport.Y,positions,jumpBounds,Kit.decodePlacement(Kit.read(player,"Placement")))
+        if Kit.read(player,"Hand") == "Left" then TouchLayout.swapAim(positions) end
         local valid, reason = TouchLayout.check(viewport.X, viewport.Y, positions)
         layoutReady = valid
         if not valid then
@@ -1956,6 +2002,8 @@ if UserInputService.TouchEnabled then
     touchRoot:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutControls)
     touchRoot:GetPropertyChangedSignal("AbsolutePosition"):Connect(layoutControls)
     player:GetAttributeChangedSignal("IronYardTouchSizePreset"):Connect(layoutControls)
+    player:GetAttributeChangedSignal("KitHand"):Connect(layoutControls)
+    player:GetAttributeChangedSignal("KitPlacement"):Connect(layoutControls)
     task.defer(layoutControls)
 
     refreshTouchSelection()
@@ -2008,6 +2056,10 @@ if UserInputService.TouchEnabled then
         local size = camera.ViewportSize
         local yaw, pitch = TouchAimPolicy.rotation(delta.X, delta.Y, math.min(size.X, size.Y),
             aimPreset, scoped and camera.FieldOfView or baseFieldOfView, baseFieldOfView)
+        if scoped then
+            local scale = Kit.read(player,"ADS")
+            yaw, pitch = yaw*scale, pitch*scale
+        end
         local look = camera.CFrame.LookVector
         local current = math.asin(math.clamp(look.Y, -1, 1))
         pitch = math.clamp(current + pitch, -TouchAimPolicy.MAX_PITCH, TouchAimPolicy.MAX_PITCH) - current
@@ -2030,18 +2082,23 @@ if UserInputService.TouchEnabled then
         if touchGui.Enabled and not hud:isSettingsOpen() then requestReload() end
     end)
     rifle.Activated:Connect(function()
-        if touchGui.Enabled and not hud:isSettingsOpen() then equipWeapon("AssaultRifle") end
+        if touchGui.Enabled and not hud:isSettingsOpen() then equipWeapon("AssaultRifle", false, true) end
     end)
     shotgun.Activated:Connect(function()
-        if touchGui.Enabled and not hud:isSettingsOpen() then equipWeapon("Shotgun") end
+        if touchGui.Enabled and not hud:isSettingsOpen() then equipWeapon("Shotgun", false, true) end
     end)
     pistol.Activated:Connect(function()
-        if touchGui.Enabled and not hud:isSettingsOpen() then equipWeapon("Pistol") end
+        if touchGui.Enabled and not hud:isSettingsOpen() then equipWeapon("Pistol", false, true) end
     end)
     sniper.Activated:Connect(function()
-        if touchGui.Enabled and not hud:isSettingsOpen() then equipWeapon("Sniper") end
+        if touchGui.Enabled and not hud:isSettingsOpen() then equipWeapon("Sniper", false, true) end
     end)
     knife.Activated:Connect(function()
         if touchGui.Enabled and not hud:isSettingsOpen() then equipWeapon("Knife") end
     end)
 end
+
+
+require(script:WaitForChild("OperationsHub"))(hud,equipWeapon,function()
+    remotes.SetPracticeRange:FireServer(not PracticeMode.active(player),PracticeMode.session(player))
+end,visuals,function() return nativeJumpButton end)

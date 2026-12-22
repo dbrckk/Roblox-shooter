@@ -53,9 +53,9 @@ assert duel.index('applyPlacement(bChar, bRoot, bHumanoid, second, first)') < du
 assert 'bChar:SetAttribute("IronYardDuelPad", secondIndex)' in duel
 hud = (root / "src/client/MatchHud.client.luau").read_text(encoding="utf-8")
 assert 'GetAttributeChangedSignal("IronYardDuelPad"):Connect(update)' in hud
-assert 'DuelSpawnPlan.padLabel(pad, duelArena) or "PREPARE"' in hud
+assert 'DuelSpawnPlan.padLabel(pad, duelArena) or L("PREPARE")' in hud
 assert 'DuelIntro' not in hud, "Keep the center clear during preparation"
 
 assert "ipairs(DuelSpawnPlan.SortingBay.pads)" in spawn
-assert "local pads = arena == DuelSpawnPlan.SORTING and sortingCandidates or candidates" in duel
+assert "local pads = arena == DuelSpawnPlan.SORTING and sortingCandidates or expansionPads[arena] or candidates" in duel
 assert 'Workspace:GetAttribute("IronYardDuelArena")' in hud

@@ -104,6 +104,7 @@ local function update()
         attacker.Text = "DEFEATED BY  " .. name
         local definition = typeof(weaponId) == "string" and WeaponConfig.get(weaponId) or nil
         local weaponName = definition and definition.displayName
+            or (weaponId == "Frag" and "FRAG")
             or (weaponId == "VX" and "OPERATOR RIFLE" or "UNKNOWN WEAPON")
         cause.Text = (headshot and "HEADSHOT  /  " or "WEAPON  /  ") .. weaponName
     else

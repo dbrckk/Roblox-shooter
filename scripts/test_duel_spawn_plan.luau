@@ -193,3 +193,35 @@ for _, arena in ipairs({P.YARD, P.SORTING}) do
     for _, pad in ipairs({1, 2, 3}) do blocked[pad] = true end
     assert(P.selectTeams(blocked, 1, arena) == nil)
 end
+
+-- An opposing pair can be screened while their teammates still have an
+-- unobstructed diagonal. Check every opening angle at standing eye height.
+local function screened(a,b,ax,bx)
+    for _,box in ipairs(bay.covers) do
+        if box.h<6 then continue end
+        for _,sign in ipairs({1,-1}) do
+            local enter,exit=0,1
+            local function clip(origin,delta,center,radius)
+                if delta==0 then return math.abs(origin-center)<radius end
+                local t1=(center-radius-origin)/delta
+                local t2=(center+radius-origin)/delta
+                enter=math.max(enter,math.min(t1,t2))
+                exit=math.min(exit,math.max(t1,t2))
+                return enter<exit
+            end
+            if clip(a.x+ax,b.x+bx-a.x-ax,box.x*sign,box.w/2)
+                and clip(a.z,b.z-a.z,box.z*sign,box.d/2) then return true end
+        end
+    end
+    return false
+end
+for _,a in ipairs(bay.pads) do
+    for _,b in ipairs(bay.pads) do
+        if a.z<0 or b.z>0 then continue end
+        for ax=-2,2 do
+            for bx=-2,2 do
+                assert(screened(a,b,ax,bx),a.label.." to "..b.label.." "..ax.." "..bx)
+            end
+        end
+    end
+end

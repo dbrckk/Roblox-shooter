@@ -92,8 +92,51 @@ WeaponConfig.Definitions = {
 	},
 }
 
+-- The five input slots remain stable. Presets replace slots 1 and 2.
+WeaponConfig.All = table.clone(WeaponConfig.Order)
+local mechanisms = {
+    VectorSMG = {soundId="rbxasset://sounds/metal.mp3",volume=0.11,playbackSpeed=1.84},
+    Marksman = {soundId="rbxasset://sounds/woodmetal.mp3",volume=0.21,playbackSpeed=0.78},
+    Revolver = {soundId="rbxasset://sounds/metal.mp3",volume=0.22,playbackSpeed=0.64},
+}
+local function weapon(id, name, base, size, seconds, interval, body, head, range, cone, fov, speed)
+    local def = table.clone(WeaponConfig.Definitions[base])
+    def.displayName, def.magazineSize, def.reloadSeconds = name, size, seconds
+    def.automatic, def.fireCooldown = id == "VectorSMG", interval
+    def.damage, def.headshotDamage, def.range = body, head, range
+    def.spreadDegrees, def.aimFov = cone, fov
+    def.recoilKick = id == "VectorSMG" and 0.058 or 0.14
+    def.soundLayers = {}
+    for _,layer in ipairs(WeaponConfig.Definitions[base].soundLayers) do
+        local voice = table.clone(layer)
+        voice.playbackSpeed *= speed
+        table.insert(def.soundLayers,voice)
+    end
+    def.soundLayers[2] = mechanisms[id]
+    WeaponConfig.Definitions[id] = def
+    table.insert(WeaponConfig.All,id)
+end
+weapon("VectorSMG","VX-9 | SMG","AssaultRifle",32,1.9,0.082,16,24,185,1.45,62,1.26)
+weapon("Marksman","DR-12 | Marksman","AssaultRifle",12,2.4,0.34,48,82,820,0.08,44,0.78)
+weapon("Revolver","H-40 | Revolver","Pistol",6,2.25,0.49,55,105,465,0.14,53,0.71)
+
 function WeaponConfig.get(weaponId)
 	return WeaponConfig.Definitions[weaponId]
+end
+
+function WeaponConfig.pelletDamage(config,distance,headshot)
+    local scale=math.clamp(1-distance/config.range*0.55,0.45,1)
+    return (headshot and config.headshotDamage or config.damage)*scale
+end
+
+-- Ideal unarmored target. The server sums unrounded pellets per humanoid.
+function WeaponConfig.shotCeiling(config,distance,headshot)
+    if distance>config.range then return 0 end
+    if not config.pellets then return headshot and config.headshotDamage or config.damage end
+    local pellet=WeaponConfig.pelletDamage(config,distance,headshot)
+    local total=0
+    for _=1,config.pellets do total+=pellet end
+    return math.max(1,math.floor(total+0.5))
 end
 
 function WeaponConfig.isValid(weaponId)

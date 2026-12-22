@@ -2,7 +2,7 @@
 local Queue = {}
 
 function Queue.pair(entries, order, available)
-    local firstSearch
+    local firstSearch = {}
     local eligible = {}
     for _, player in ipairs(order) do
         if entries[player] and not entries[player].teamInvite
@@ -13,10 +13,10 @@ function Queue.pair(entries, order, available)
         local target = entries[player].target
         if target then
             if eligible[target] and entries[target].target == player then return player, target end
-        elseif firstSearch then
-            return firstSearch, player
         else
-            firstSearch = player
+            local pool=entries[player].rated and "rated" or "open"
+            if firstSearch[pool] then return firstSearch[pool],player end
+            firstSearch[pool]=player
         end
     end
     return nil

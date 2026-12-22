@@ -4,6 +4,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MatchLanguage = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MatchLanguage"))
 local TouchLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TouchLayout"))
 local CombatVfxProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatVfxProfile"))
 local FeedbackPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatFeedbackPolicy"))
@@ -85,6 +86,14 @@ local function clampSetting(value, minValue, maxValue)
 	return math.clamp(value, minValue, maxValue)
 end
 
+local preferences = {
+    Fov="baseFov", Speed="mouseSensitivity", Size="touchSizeIndex", Drag="fireAimIndex",
+    Graphics="graphicsIndex", Hit="hitSoundLevel", Foot="opponentFootstepVolume",
+}
+local function saveSetting(self,key)
+    local event=ReplicatedStorage:FindFirstChild("IronYardKit")
+    if event then event:FireServer(key,self[preferences[key]]) end
+end
 function HudController.new(player, gui, WeaponConfig, options)
 	local self = setmetatable({}, HudController)
 
@@ -133,6 +142,23 @@ function HudController.new(player, gui, WeaponConfig, options)
     self:_buildAmmoLabel()
 	self:_buildScopeOverlay()
 	self:_buildSettingsMenu()
+    for key,field in pairs(preferences) do
+        local function apply()
+            local value=player:GetAttribute("Kit"..key)
+            if value==nil or self[field]==value then return end
+            self[field]=value
+            if key=="Fov" then self.options.onFovChanged(value)
+            elseif key=="Speed" then self.options.onMouseSensitivityChanged(value)
+            elseif key=="Size" then player:SetAttribute("IronYardTouchSizePreset",TouchLayout.PRESETS[value])
+            elseif key=="Drag" then player:SetAttribute("IronYardFireAimPreset",value)
+            elseif key=="Graphics" then player:SetAttribute("IronYardGraphicsPreset",GRAPHICS_PRESETS[value])
+            elseif key=="Foot" then player:SetAttribute(FOOTSTEP_VOLUME_ATTRIBUTE,value) end
+            self:_refreshSettingsText()
+        end
+        player:GetAttributeChangedSignal("Kit"..key):Connect(apply)
+        task.defer(apply)
+    end
+    player:GetAttributeChangedSignal("KitReticle"):Connect(function() self:_colorReticle(self.currentWeaponId) end)
 	self:_bindHealth(player.Character)
 
 	player.CharacterAdded:Connect(function(character)
@@ -814,6 +840,7 @@ function HudController:_buildSettingsMenu()
 		return tostring(self.baseFov)
 	end, function(delta)
 		self.baseFov = clampSetting(self.baseFov + delta, 60, 100)
+            saveSetting(self,"Fov")
 		self:_refreshSettingsText()
 		if self.options.onFovChanged then
 			self.options.onFovChanged(self.baseFov)
@@ -827,6 +854,7 @@ function HudController:_buildSettingsMenu()
             end, function(delta)
                 self.touchSizeIndex = math.clamp(self.touchSizeIndex + delta,
                     1, #TouchLayout.PRESETS)
+                saveSetting(self,"Size")
                 self.player:SetAttribute("IronYardTouchSizePreset",
                     TouchLayout.PRESETS[self.touchSizeIndex])
                 self:_refreshSettingsText()
@@ -837,6 +865,7 @@ function HudController:_buildSettingsMenu()
                 return FIRE_AIM_LABELS[self.fireAimIndex]
             end, function(delta)
                 self.fireAimIndex = math.clamp(self.fireAimIndex + delta, 1, 3)
+            saveSetting(self,"Drag")
                 self.player:SetAttribute("IronYardFireAimPreset", self.fireAimIndex)
                 self:_refreshSettingsText()
             end)
@@ -845,6 +874,7 @@ function HudController:_buildSettingsMenu()
 		return string.format("%.1f", self.mouseSensitivity)
 	end, function(delta)
 		self.mouseSensitivity = clampSetting(math.floor((self.mouseSensitivity + delta) * 10 + 0.5) / 10, 0.3, 2.5)
+            saveSetting(self,"Speed")
 		self:_refreshSettingsText()
 		if self.options.onMouseSensitivityChanged then
 			self.options.onMouseSensitivityChanged(self.mouseSensitivity)
@@ -857,6 +887,7 @@ function HudController:_buildSettingsMenu()
             return GRAPHICS_LABELS[self.graphicsIndex]
         end, function(delta)
             self.graphicsIndex = math.clamp(self.graphicsIndex + delta, 1, #GRAPHICS_PRESETS)
+            saveSetting(self,"Graphics")
             self.player:SetAttribute("IronYardGraphicsPreset", GRAPHICS_PRESETS[self.graphicsIndex])
             self:_refreshSettingsText()
         end)
@@ -866,6 +897,7 @@ function HudController:_buildSettingsMenu()
             return HIT_SOUND_LABELS[self.hitSoundLevel]
         end, function(delta)
             self.hitSoundLevel = math.clamp(self.hitSoundLevel + delta, 1, #HIT_SOUND_LABELS)
+            saveSetting(self,"Hit")
             if self.hitSoundLevel == 1 then self.hitConfirmSound:Stop() end
             self:_refreshSettingsText()
         end)
@@ -875,6 +907,7 @@ function HudController:_buildSettingsMenu()
             return self.opponentFootstepVolume .. "%"
         end, function(delta, minValue, maxValue)
             self.opponentFootstepVolume = clampSetting(self.opponentFootstepVolume + delta, minValue, maxValue)
+            saveSetting(self,"Foot")
             self.player:SetAttribute(FOOTSTEP_VOLUME_ATTRIBUTE, self.opponentFootstepVolume)
             self:_refreshSettingsText()
         end)
@@ -956,8 +989,12 @@ function HudController:_buildSettingsMenu()
     drillModeButton.ZIndex = 12
     drillModeButton.Visible = self.options.onPracticeDrillSelect ~= nil
 
+    local function L(text) return MatchLanguage.text(self.player,text) end
     local pendingDrill, pendingMode
     local function updateDrillControls()
+        recordsBack.Text=L("BACK TO STATS")
+        recordsRefresh.Text=L("REFRESH")
+        if recordsButton.Visible then statsBack.Text=L("BACK") end
         if not drillButton.Visible then return end
         local session = PracticeMode.session(self.player)
         local mode = PracticeMode.drillMode(self.player)
@@ -966,36 +1003,37 @@ function HudController:_buildSettingsMenu()
             and drill and drill.id == pendingDrill.previousId + 1 and drill.mode == pendingDrill.mode
         if pendingDrill and (acknowledged or session ~= pendingDrill.session) then pendingDrill = nil end
         if pendingMode and (mode == pendingMode.mode or session ~= pendingMode.session) then pendingMode = nil end
-        local active = drill and not drill.finished
+        local spar = self.player:GetAttribute("IronYardSpar") ~= nil
+        local active = spar or (drill and not drill.finished)
         drillModeButton.Interactable = not active and not pendingDrill and not pendingMode
         drillModeButton.Selectable = drillModeButton.Interactable
-        drillModeButton.Text = pendingMode and "SELECTING…" or ("DRILL · " .. PracticeMode.drillLabel(mode) .. " ›")
+        drillModeButton.Text = pendingMode and L("SELECTING…") or (L("DRILL · ") .. L(PracticeMode.drillLabel(mode)) .. " ›")
         drillButton.Interactable = not active and not pendingDrill and not pendingMode
         drillButton.Selectable = drillButton.Interactable
         if pendingDrill then
-            drillButton.Text = "STARTING…"
+            drillButton.Text = L("STARTING…")
         elseif active then
-            drillButton.Text = recordsButton.Visible and "ACTIVE" or "DRILL ACTIVE"
+            drillButton.Text = recordsButton.Visible and L("ACTIVE") or L("DRILL ACTIVE")
         else
             local replay = drill and drill.mode == mode
-            local action = replay and "RETRY" or "START"
-            drillButton.Text = string.format("%s %dS%s", action, drillSeconds, recordsButton.Visible and "" or " DRILL")
+            local action = replay and L("RETRY") or L("START")
+            drillButton.Text = string.format("%s %dS%s", action, drillSeconds, recordsButton.Visible and "" or L(" DRILL"))
         end
-        drillStatus.Text = drill and (drill.finished
-            and ("LAST " .. PracticeMode.drillLabel(drill.mode) .. "  ·  " .. PracticeMode.drillReadout(drill))
-            or "THE TIMER IS SHOWN IN THE RANGE") or "KNOCK DOWN AS MANY TARGETS AS YOU CAN"
+        drillStatus.Text = spar and L("SPARRING ACTIVE") or drill and (drill.finished
+            and (L("LAST ") .. L(PracticeMode.drillLabel(drill.mode)) .. "  ·  " .. PracticeMode.drillReadout(drill,L))
+            or L("THE TIMER IS SHOWN IN THE RANGE")) or L("KNOCK DOWN AS MANY TARGETS AS YOU CAN")
         local best, bestStatus = PracticeMode.drillBest(self.player, mode)
-        local bestLabel = bestStatus == "STUDIO" and "SESSION BEST" or "PERSONAL BEST"
+        local bestLabel = bestStatus == "STUDIO" and L("SESSION BEST") or L("PERSONAL BEST")
         if bestStatus == "SAVING" then
-            bestLabel = "SAVING BEST"
+            bestLabel = L("SAVING BEST")
         elseif bestStatus == "SAVE_RETRY" then
-            bestLabel = "BEST UNSAVED"
+            bestLabel = L("BEST UNSAVED")
         elseif bestStatus == "LOAD_RETRY" and not best then
-            bestLabel = "BEST LOAD RETRY"
+            bestLabel = L("BEST LOAD RETRY")
         elseif bestStatus == "LOADING" then
-            bestLabel = "LOADING BEST"
+            bestLabel = L("LOADING BEST")
         end
-        drillBest.Text = bestLabel .. "  ·  " .. (best and PracticeMode.drillReadout(best) or "—")
+        drillBest.Text = bestLabel .. "  ·  " .. (best and PracticeMode.drillReadout(best,L) or "—")
         if acknowledged and self.settingsOpen and (statsPage.Visible or recordsPage.Visible) then
             self:setSettingsOpen(false)
         end
@@ -1029,12 +1067,14 @@ function HudController:_buildSettingsMenu()
             updateDrillControls()
         end)
     end)
+    self.player:GetAttributeChangedSignal("KitLanguage"):Connect(updateDrillControls)
+    self.player:GetAttributeChangedSignal("IronYardSpar"):Connect(updateDrillControls)
     self.player:GetAttributeChangedSignal(PracticeMode.DRILL_ATTRIBUTE):Connect(updateDrillControls)
     self.player:GetAttributeChangedSignal(PracticeMode.DRILL_BEST_ATTRIBUTE):Connect(updateDrillControls)
     self.player:GetAttributeChangedSignal(PracticeMode.DRILL_BEST_STATUS_ATTRIBUTE):Connect(updateDrillControls)
     self.player:GetAttributeChangedSignal(PracticeMode.DRILL_MODE_ATTRIBUTE):Connect(updateDrillControls)
     self.player:GetAttributeChangedSignal(PracticeMode.ATTRIBUTE):Connect(updateDrillControls)
-    for _, weaponId in ipairs(self.WeaponConfig.Order) do
+    for _, weaponId in ipairs(self.WeaponConfig.All) do
         local bestAttribute, statusAttribute = PracticeMode.drillBestAttributes(weaponId)
         self.player:GetAttributeChangedSignal(bestAttribute):Connect(updateDrillControls)
         self.player:GetAttributeChangedSignal(statusAttribute):Connect(updateDrillControls)
@@ -1169,6 +1209,12 @@ function HudController:_buildSettingsMenu()
 	self:_refreshSettingsText()
 end
 
+local function translatedCell(player,label,english)
+    local function refresh() label.Text=MatchLanguage.text(player,english) end
+    refresh()
+    player:GetAttributeChangedSignal("KitLanguage"):Connect(refresh)
+end
+
 function HudController:_buildPracticeWeaponStats(parent)
     local function cell(name, text, x, y, width, height, fontSize, align)
         local label = makeText(parent, name, text, UDim2.fromOffset(x, y), UDim2.fromOffset(width, height), fontSize)
@@ -1186,19 +1232,20 @@ function HudController:_buildPracticeWeaponStats(parent)
         cell("TargetsHeading", "DOWN", 273, 60, 45, 18, 11, right),
     }
     for _, heading in ipairs(headings) do
+        translatedCell(self.player,heading,heading.Text)
         heading.TextColor3 = Color3.fromRGB(162, 173, 190)
     end
 
     local rows = {}
-    for index, weaponId in ipairs(self.WeaponConfig.Order) do
-        local y = 83 + (index - 1) * 36
+    for index, weaponId in ipairs(self.WeaponConfig.All) do
+        local y = 81 + (index - 1) * 22
         local displayName = self.WeaponConfig.Definitions[weaponId].displayName
         local name = displayName:match("^(.-) | ") or displayName
-        cell(weaponId .. "Name", name, 22, y, 104, 30, 14, left)
+        translatedCell(self.player,cell(weaponId .. "Name", name, 22, y, 104, 21, 12, left),name)
         rows[weaponId] = {
-            accuracy = cell(weaponId .. "Accuracy", "", 129, y, 60, 30, 14, right),
-            hits = cell(weaponId .. "Hits", "", 195, y, 72, 30, 14, right),
-            targets = cell(weaponId .. "Targets", "", 273, y, 45, 30, 14, right),
+            accuracy = cell(weaponId .. "Accuracy", "", 129, y, 60, 21, 12, right),
+            hits = cell(weaponId .. "Hits", "", 195, y, 72, 21, 12, right),
+            targets = cell(weaponId .. "Targets", "", 273, y, 45, 21, 12, right),
         }
     end
 
@@ -1226,7 +1273,7 @@ function HudController:_buildPracticeRecords(parent)
         STUDIO = { "SESSION", muted },
     }
     local function cell(name, value, x, y, width, size, alignment)
-        local label = makeText(parent, name, value, UDim2.fromOffset(x, y), UDim2.fromOffset(width, 30), size)
+        local label = makeText(parent, name, value, UDim2.fromOffset(x, y), UDim2.fromOffset(width, 22), size)
         label.TextXAlignment = alignment
         label.TextTruncate = Enum.TextTruncate.AtEnd
         label.ZIndex = 12
@@ -1241,11 +1288,11 @@ function HudController:_buildPracticeRecords(parent)
         cell("AccuracyHeading", "ACC.", 204, 52, 37, 11, right),
         cell("StatusHeading", "STATUS", 247, 52, 71, 11, right),
     }
-    for _, heading in ipairs(headings) do heading.TextColor3 = muted end
+    for _, heading in ipairs(headings) do translatedCell(self.player,heading,heading.Text) heading.TextColor3 = muted end
 
     for index, mode in ipairs(PracticeMode.DRILL_MODES) do
-        local y = 83 + (index - 1) * 36
-        cell(mode .. "Name", PracticeMode.drillLabel(mode), 22, y, 62, 14, left)
+        local y = 83 + (index - 1) * 23
+        translatedCell(self.player,cell(mode .. "Name", "", 22, y, 62, 14, left),PracticeMode.drillLabel(mode))
         local targets = cell(mode .. "Targets", "—", 86, y, 37, 14, right)
         local hits = cell(mode .. "Hits", "—", 129, y, 69, 14, right)
         local accuracy = cell(mode .. "Accuracy", "—", 204, y, 37, 14, right)
@@ -1257,16 +1304,17 @@ function HudController:_buildPracticeRecords(parent)
             hits.Text = best and string.format("%d/%d", best.hits, best.shots) or "—"
             accuracy.Text = best and string.format("%d%%", PracticeMode.accuracy(best.shots, best.hits)) or "—"
             if status == "READY" then
-                statusLabel.Text = best and "SAVED" or "NO SCORE"
+                statusLabel.Text = MatchLanguage.text(self.player,best and "SAVED" or "NO SCORE")
                 statusLabel.TextColor3 = best and saved or muted
             else
                 local state = states[status] or states.LOADING
-                statusLabel.Text = state[1]
+                statusLabel.Text = MatchLanguage.text(self.player,state[1])
                 statusLabel.TextColor3 = state[2]
             end
         end
 
         local bestAttribute, statusAttribute = PracticeMode.drillBestAttributes(mode)
+        self.player:GetAttributeChangedSignal("KitLanguage"):Connect(refreshRow)
         self.player:GetAttributeChangedSignal(bestAttribute):Connect(refreshRow)
         self.player:GetAttributeChangedSignal(statusAttribute):Connect(refreshRow)
         refreshRow()
@@ -1497,7 +1545,11 @@ function HudController:setWeapon(weaponId)
 	self.weaponLabel.Text = config and config.displayName or weaponId
     self:setAmmo(weaponId, nil, config and config.magazineSize, false)
 
-	local color = Color3.fromRGB(247, 244, 235)
+	self:_colorReticle(weaponId)
+end
+
+function HudController:_colorReticle(weaponId)
+    local color = Color3.fromRGB(247, 244, 235)
 	if weaponId == "AssaultRifle" then
         color = Color3.fromRGB(218, 231, 205)
     elseif weaponId == "Shotgun" then
@@ -1508,7 +1560,10 @@ function HudController:setWeapon(weaponId)
 		color = Color3.fromRGB(255, 226, 153)
 	end
 
-	for _, line in ipairs(self.crosshairLines) do
+	local tones = {Lime=Color3.fromRGB(174,255,86), Cyan=Color3.fromRGB(83,241,255),
+        Rose=Color3.fromRGB(255,108,159), Ivory=Color3.fromRGB(251,241,211)}
+    color = tones[self.player:GetAttribute("KitReticle")] or color
+    for _, line in ipairs(self.crosshairLines) do
         line.BackgroundColor3 = color
     end
     self.adsDot.BackgroundColor3 = color

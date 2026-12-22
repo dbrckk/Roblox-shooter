@@ -1,5 +1,7 @@
 # IRON YARD — Roblox FPS tactique compétitif
 
+[Version locale à tester dans Roblox Studio — nouveautés, commandes et vérifications](docs/EXTENSION.md)
+
 ## Pilotage du projet — feuille de route en vigueur
 
 - **[Prompt d’amélioration — niveau de qualité RIVALS](docs/PROMPT_AMELIORATION_RIVALS.md)** : référence pour choisir et vérifier les prochains lots d’IRON YARD, de la première partie aux modes compétitifs.

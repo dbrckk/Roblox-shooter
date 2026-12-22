@@ -46,11 +46,13 @@ function FrameWindow.snapshot(window)
     if count == 0 then return nil end
     -- Sort only on the once-per-second update, never on RenderStepped.
     local sorted = table.create(count)
-    local slow33, slow50 = 0, 0
+    local slow16, slow33, slow50 = 0, 0, 0
     for i = 1, count do
         local ms = window.values[i]
         sorted[i] = ms
-        if ms > 33.333 then slow33 += 1 end
+        -- One microsecond of tolerance covers float32 frame delta rounding.
+        if ms > 1000/60 + 0.001 then slow16 += 1 end
+        if ms > 1000/30 + 0.001 then slow33 += 1 end
         if ms > 50 then slow50 += 1 end
     end
     table.sort(sorted)
@@ -62,6 +64,7 @@ function FrameWindow.snapshot(window)
         p95Ms = sorted[math.ceil(count * 0.95)],
         p99Ms = sorted[math.ceil(count * 0.99)],
         peakMs = sorted[count],
+        slow16 = slow16,
         slow33 = slow33,
         slow50 = slow50,
     }

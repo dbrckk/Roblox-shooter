@@ -17,6 +17,8 @@ local GamepadCombatPolicy = require(Shared:WaitForChild("GamepadCombatPolicy"))
 local remotes = require(Shared:WaitForChild("PrecisionNet")).getRemotes(false)
 
 local player = Players.LocalPlayer
+local MatchLanguage = require(Shared:WaitForChild("MatchLanguage"))
+local function L(text) return MatchLanguage.text(player,text) end
 local playerGui = player:WaitForChild("PlayerGui")
 local gui = Instance.new("ScreenGui")
 gui.Name = "IronYardRoundResults"
@@ -147,8 +149,8 @@ local function resultAction(name, text, offset)
     return button
 end
 
-local rematch = resultAction("Rematch", "REMATCH", 44)
-local back = resultAction("BackToFFA", "BACK TO FFA", 226)
+local rematch = resultAction("Rematch", L("REMATCH"), 44)
+local back = resultAction("BackToFFA", L("BACK TO FFA"), 226)
 back.Modal = true
 local displayedResultsRound
 local rematchRequest
@@ -162,9 +164,9 @@ local function renderRematch(canVote, closing, hasOpponent, readyCount, required
         rematchRequest = nil
     end
     rematch.Interactable = canVote
-    rematch.Text = closing and "REMATCH CLOSED" or not hasOpponent and (required == 4 and "PLAYER LEFT" or "OPPONENT LEFT")
-        or rematchRequest and (rematchRequest.enabled and "VOTING…" or "CANCELLING…")
-        or string.format(ready and "CANCEL  ·  %d/%d" or "REMATCH  ·  %d/%d", readyCount, required or 2)
+    rematch.Text = closing and L("REMATCH CLOSED") or not hasOpponent and (required == 4 and L("PLAYER LEFT") or L("OPPONENT LEFT"))
+        or rematchRequest and (rematchRequest.enabled and L("VOTING…") or L("CANCELLING…"))
+        or string.format(ready and L("CANCEL  ·  %d/%d") or L("REMATCH  ·  %d/%d"), readyCount, required or 2)
 end
 
 local function syncResultSelection()
@@ -286,18 +288,18 @@ render = function()
     local careerStatus = player:GetAttribute("IronYardProgressStatus")
     local saveInfo = CareerReadout.save(careerStatus, xp, safeCount("IronYardSavedXP"))
 
-    title.Text = isDuel and (isWinner and "DUEL VICTORY" or "DUEL COMPLETE")
-        or (isWinner and "VICTORY" or ("ROUND " .. tostring(round) .. " COMPLETE"))
+    title.Text = isDuel and (isWinner and L("DUEL VICTORY") or L("DUEL COMPLETE"))
+        or (isWinner and L("VICTORY") or (L("ROUND ") .. tostring(round) .. L(" COMPLETE")))
     title.TextColor3 = isWinner and green or amber
     if isDuel and snapshot and snapshot.reason == "SPAWN_TIMEOUT" then
-        winnerLabel.Text = "DUEL CANCELLED / RESPAWN UNAVAILABLE"
+        winnerLabel.Text = L("DUEL CANCELLED / RESPAWN UNAVAILABLE")
     elseif isDuel and snapshot and snapshot.reason == "FORFEIT" then
-        winnerLabel.Text = "FORFEIT  /  " .. string.sub(tostring(winner), 1, 30)
+        winnerLabel.Text = L("FORFEIT  /  ") .. string.sub(tostring(winner), 1, 30)
     elseif isDuel and snapshot and snapshot.reason == "LOBBY_CHANGED" then
-        winnerLabel.Text = "DUEL CANCELLED / LOBBY CHANGED"
+        winnerLabel.Text = L("DUEL CANCELLED / LOBBY CHANGED")
     else
-        winnerLabel.Text = winner == "DRAW" and "MATCH DRAW"
-            or ("WINNER  /  " .. string.sub(tostring(winner), 1, 30))
+        winnerLabel.Text = winner == "DRAW" and L("MATCH DRAW")
+            or (L("WINNER  /  ") .. string.sub(tostring(winner), 1, 30))
     end
     local myStanding = nil
     local participants = snapshot and #snapshot.standings or 0
@@ -309,14 +311,19 @@ render = function()
             end
         end
     end
-    if myStanding then
+    if isDuel and myStanding and participants == 2 then
+        local other = snapshot.standings[1] == myStanding and snapshot.standings[2] or snapshot.standings[1]
+        personalLabel.Text = string.format("%s   %d  :  %d   %s",
+            teamIndex and L("YOUR TEAM") or L("YOU"), myStanding.eliminations or 0,
+            other.eliminations or 0, teamIndex and L("RIVALS") or L("RIVAL"))
+    elseif myStanding then
         personalLabel.Text = teamIndex
-            and string.format("YOUR TEAM  /  %d ROUNDS WON", myStanding.eliminations or 0)
-            or isDuel and string.format("YOU  /  #%d OF %d   ·   %d ROUNDS WON",
+            and string.format(L("YOUR TEAM  /  %d ROUNDS WON"), myStanding.eliminations or 0)
+            or isDuel and string.format(L("YOU  /  #%d OF %d   ·   %d ROUNDS WON"),
                 myStanding.rank or 0, participants,
                 myStanding.eliminations or 0)
             or string.format(
-                "YOU  /  #%d OF %d   ·   %d ELIMS   ·   %d DEATHS",
+                L("YOU  /  #%d OF %d   ·   %d ELIMS   ·   %d DEATHS"),
                 myStanding.rank or 0, participants,
                 myStanding.eliminations or 0, myStanding.deaths or 0)
     elseif snapshot then
@@ -382,22 +389,22 @@ render = function()
     renderRematch(canVote, closing, hasOpponent, readyCount, required)
     back.Visible = dedicated and myStanding ~= nil
     back.Interactable = travel ~= "RETURNING"
-    back.Text = travel == "RETURNING" and "RETURNING…" or "BACK TO FFA"
+    back.Text = travel == "RETURNING" and L("RETURNING…") or L("BACK TO FFA")
 
     local build = typeof(BuildInfo.sourceSha) == "string"
         and #BuildInfo.sourceSha == 40 and BuildInfo.short or nil
-    countdown.Text = string.format(isDuel and "NEXT MATCH IN %ds"
-        or "NEXT ROUND IN %ds", math.max(0, seconds))
+    countdown.Text = string.format(isDuel and L("NEXT MATCH IN %ds")
+        or L("NEXT ROUND IN %ds"), math.max(0, seconds))
         .. (build and ("   /   BUILD " .. build) or "")
     if dedicated then
         if travel == "FAILED" then
-            countdown.Text = "RETURN FAILED  /  TAP BACK TO FFA TO RETRY"
+            countdown.Text = L("RETURN FAILED  /  TAP BACK TO FFA TO RETRY")
         elseif travel == "RETURNING" or seconds <= 0 then
-            countdown.Text = "CONNECTING…"
+            countdown.Text = L("CONNECTING…")
         elseif readyCount == required and not closing then
-            countdown.Text = string.format("REMATCH IN %ds", seconds)
+            countdown.Text = string.format(L("REMATCH IN %ds"), seconds)
         else
-            countdown.Text = string.format("BACK TO FFA IN %ds", seconds)
+            countdown.Text = string.format(L("BACK TO FFA IN %ds"), seconds)
         end
     end
     root.Visible = true
@@ -435,7 +442,7 @@ for _, attr in ipairs({
         Workspace:GetAttributeChangedSignal(attr):Connect(render))
 end
 for _, attr in ipairs({
-    "IronYardLifetimeXP", "IronYardProgressLevel", "IronYardRoundXP", "IronYardRoundFinishUnlocked",
+    "KitLanguage", "IronYardLifetimeXP", "IronYardProgressLevel", "IronYardRoundXP", "IronYardRoundFinishUnlocked",
     "IronYardSavedXP", "IronYardProgressStatus", "IronYardDuelReady", "IronYardDuelTravel", PracticeMode.ATTRIBUTE,
     Objectives.ATTRIBUTE, Objectives.SAVED_ATTRIBUTE,
 }) do

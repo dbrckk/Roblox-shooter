@@ -1,11 +1,24 @@
 local Layout = require("../src/shared/TouchLayout")
 
+local function checkReadouts(w, h, controls)
+    local lane = Layout.readouts(w, h)
+    if not lane.career then return end
+    assert(lane.x > 52 and lane.x + 205 * lane.scale <= w/2 - 25)
+    assert(lane.y + 42 * lane.scale < lane.feedY)
+    for name, button in pairs(controls) do
+        local context = string.format("%dx%d %s at %d,%d", w,h,name,button.x,button.y)
+        assert(lane.x + 205 * lane.scale < button.x or lane.y + 42 * lane.scale < button.y, context)
+        assert(not lane.feed or lane.x + lane.feedWidth < button.x or lane.feedY + 72 < button.y, context)
+    end
+end
+
 local function checkNativeJump(w, h, preset)
     local small = math.min(w, h) <= 500
     local size = small and 70 or 120
     local jump = { x = w - (size * 1.5 - 10), y = h - (small and size + 20 or size * 1.75),
         w = size, h = size }
     local controls = Layout.compute(w, h, preset, jump)
+    checkReadouts(w, h, controls)
     local ok, reason = Layout.check(w, h, controls)
     assert(ok, string.format("%dx%d %s with native jump: %s", w, h, preset, tostring(reason)))
     for _, name in ipairs(Layout.NAMES) do
@@ -66,6 +79,7 @@ assert(not Layout.check(320, 280, blocked), "Duel button must stay clear of weap
 for w = Layout.MIN_WIDTH, 1200, 13 do
     for h = Layout.MIN_HEIGHT, 700, 11 do
         for _, preset in ipairs(Layout.PRESETS) do
+            checkReadouts(w, h, Layout.compute(w, h, preset))
             local valid, reason = Layout.check(w, h, Layout.compute(w, h, preset))
             assert(valid, string.format("%dx%d %s: %s", w, h, preset, tostring(reason)))
             checkNativeJump(w, h, preset)

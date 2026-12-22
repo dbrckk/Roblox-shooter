@@ -86,13 +86,13 @@ def main():
         has(auto_policy, token, "Held AR polling must follow real weapon cadence")
     for token in (
         'WaitForChild("AutomaticFireCadence")',
-        "task.wait(AutomaticFireCadence.waitSeconds(weapon))",
+        "task.wait(AutomaticFireCadence.remaining(weapon, lastLocalFire[currentWeaponId],",
         "AutomaticFireCadence.isAutomatic(WeaponConfig.get(currentWeaponId))",
     ):
         has(client, token, "Shared automatic-fire pacing for mouse, controller and touch")
     require("fireCooldown * 0.40" not in client,
             "Do not poll automatic fire 2.5x the configured weapon cadence")
-    require(client.count("AutomaticFireCadence.waitSeconds(") == 1,
+    require(client.count("AutomaticFireCadence.remaining(") == 1,
             "Touch, mouse and controller must use one cadence loop")
 
     briefing = source("src/client/Briefing.client.luau")
@@ -116,7 +116,7 @@ def main():
         "local function onGamepadPressed(input, gameProcessed)",
         "GamepadCombatPolicy.isGamepad(input.UserInputType.Name)",
         "GamepadCombatPolicy.action(input.KeyCode.Name)",
-        "GamepadCombatPolicy.cycle(WeaponConfig.Order,",
+        "GamepadCombatPolicy.cycle(WeaponConfig.All,",
         "if onGamepadPressed(input, gameProcessed) then return end",
         "local function beginHeldFire(gamepad, touch)",
         "local primaryFireTaskActive = false",
@@ -151,7 +151,7 @@ def main():
         "UserInputService.LastInputTypeChanged:Connect(function()",
     ):
         has(briefing, token, "Player-facing controller onboarding")
-    has(guide, 'gamepad = { FIRE = "PRESS RT TO FIRE", RELOAD = "PRESS X", DUEL = "PRESS R3 FOR DUELS" }',
+    has(guide, 'gamepad = { SLIDE = "HOLD L3 + PRESS B", FIRE = "PRESS RT TO FIRE", RELOAD = "PRESS X", DUEL = "PRESS R3 FOR DUELS" }',
         "Controller-specific first match tips")
     has(client, 'playerGui:SetAttribute("IronYardFirstReload", true)', "Confirmed reload onboarding")
     has(briefing, 'playerGui:GetAttributeChangedSignal("IronYardFirstReload"):Connect(updateGuide)',
@@ -176,7 +176,7 @@ def main():
     blocked_reload = server.split("local function reloadWeapon(player, weaponId, session)", 1)[1]
     blocked_reload = blocked_reload.split("local function rejectFireWithAmmo", 1)[0]
     assert 'RemoteGuard.allow(player, "ReloadWeapon")' in blocked_reload
-    assert 'if loaded >= config.magazineSize or (state.reloadUntil[weaponId] or 0) > os.clock() then' in blocked_reload
+    assert 'if loaded >= config.magazineSize or state.reloadUntil[weaponId] ~= nil then' in blocked_reload
     assert blocked_reload.index('sendAmmo(player, weaponId)\n        return') > (
         blocked_reload.index("if loaded >= config.magazineSize")
     ), "Full / already-active reloads must correct a stale predicted client HUD"
@@ -410,7 +410,7 @@ def main():
     require(names == ["AssaultRifle", "Pistol", "Shotgun", "Sniper", "Knife"],
             f"Five-slot order mismatch: {names}")
     require(config.count("magazineSize =") == 4, "Four firearms need magazine sizes")
-    require(config.count("reloadSeconds =") == 4, "Four firearms need reload times")
+    require(config.count("reloadSeconds =") == 5 and config.count('weapon("') == 3, "All seven firearms need reload times")
     has(config, 'kind = "Pellet"', "Shotgun definition")
     has(config, "pellets = 8", "Shotgun pellet cap")
     has(config, "automatic = true", "Rifle automatic configuration")
@@ -699,7 +699,7 @@ def main():
         'duelToggle.Activated:Connect(toggleDuel)',
         '"IronYardDuelScoreA"', '"IronYardDuelScoreB"',
         '"DUEL_BREAK"', '"IronYardDuelReadyCount"',
-        '"DUEL_PREP"', 'DuelSpawnPlan.padLabel(pad, duelArena) or "PREPARE"',
+        '"DUEL_PREP"', 'DuelSpawnPlan.padLabel(pad, duelArena) or L("PREPARE")',
         'local function updateDuelProgress(mode, phase, myWins, rivalWins)',
         'updateDuelProgress(matchMode, phase, myWins, rivalWins)',
         'duelProgress.Name = "DuelProgress"',
@@ -748,7 +748,7 @@ def main():
         "One cadence model for all five weapons")
 
     for id in names:
-        has(client, f'equipWeapon("{id}")', f"Weapon selector {id}")
+        has(client, f'equipWeapon("{id}")' if id == "Knife" else f'equipWeapon("{id}", false, true)', f"Weapon selector {id}")
         has(viewmodel, id, f"Viewmodel {id}")
     for name in ("_createAssaultRifle", "_createShotgun", "_createPistol", "_createSniper", "_createKnife"):
         has(viewmodel, name, "Original first-person weapon")
@@ -1015,7 +1015,7 @@ def main():
         has(client, needle, "Streamed first-person body cache must release removed Parts")
     # Confirm a reload effect is driven by authoritative server ammo state,
     # and weapon bob uses character ground/velocity rather than a ticking clock.
-    has(viewmodel, "function WeaponVisuals:setReloading(weaponId, active, loaded, capacity)", "Reload animation API")
+    has(viewmodel, "function WeaponVisuals:setReloading(weaponId, active, loaded, capacity, reloadEndsAt)", "Reload animation API")
     has(client, "visuals:setReloading(message.weaponId, message.reloading == true,",
         "Server-confirmed reload animation")
     has(client, "visuals:setReloading(weaponId, ammunition.reloading,",
@@ -1186,7 +1186,7 @@ def main():
                    'updateTouchVisibility = function()', 'touchGui.Enabled = enabled',
                    'if not enabled then releaseTouchFire() end', 'beginHeldFire(false, true)'):
         has(client, needle, "Responsive safe-area touch and results gating")
-    for needle in ('local MAX_ENTRIES = touch and 2 or 4', 'frame.Visible = viewport.X >= 360',
+    for needle in ('local MAX_ENTRIES = touch and 2 or 4', 'frame.Visible = lane.feed', 'TouchLayout.readouts(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)',
                    'IronYardBriefingOpen'):
         has(killFeed, needle, "Mobile kill-feed space management")
     has(tacticalHud, "board.Visible = false", "Hide duplicate top-3 HUD on small touch screens")

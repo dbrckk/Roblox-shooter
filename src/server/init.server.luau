@@ -1,3 +1,4 @@
+require(script:WaitForChild("OperatorProfile")).start()
 -- Initialize DataStore sessions before XP-earning gameplay services.
 local ProgressionService = require(script:WaitForChild("ProgressionService"))
 ProgressionService.start()
@@ -27,3 +28,5 @@ local BotService = require(script:WaitForChild("BotService"))
 if not DuelRoom.isDedicated then BotService.start() end
 local MatchService = require(script:WaitForChild("MatchService"))
 MatchService.start()
+require(script.Ranked).start()
+DuelRoom.startExchange(require(game.ReplicatedStorage.Shared.QueueExchange))

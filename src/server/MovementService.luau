@@ -258,7 +258,7 @@ local function requestSlideJump(player, payload)
 
 	local state = getState(player)
 	local now = os.clock()
-	local canSlideJump = state.sliding or now - state.lastSlideAt <= MovementConfig.slideJumpWindow
+	local canSlideJump = MovementConfig.canSlideJump(state.sliding, state.lastSlideAt, now)
 	if not canSlideJump or now - state.lastSlideJumpAt < MovementConfig.slideJumpCooldown then
 		return
 	end
@@ -587,6 +587,7 @@ local function onCharacterAdded(player, character)
 	state.boostStartedAt = -math.huge
 	state.boostFuel = MovementConfig.boostFuelMax
 	state.lastSlideAt = -math.huge
+	state.lastSlideJumpAt = -math.huge
 	state.lastBoostAt = -math.huge
     state.mantleToken += 1
 	state.slideToken += 1
@@ -635,6 +636,7 @@ function MovementService.resetDuelMovement(player)
     -- Restore the same tactical movement resources for both competitors.
     state.boostFuel = MovementConfig.boostFuelMax
     state.lastSlideAt = -math.huge
+    state.lastSlideJumpAt = -math.huge
     state.lastBoostAt = -math.huge
     state.mantleToken += 1
     local _, _, root = getCharacterParts(player)

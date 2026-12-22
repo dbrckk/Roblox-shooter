@@ -28,6 +28,14 @@ function Readout.scores(userId, aId, bId, aWins, bWins)
     if userId == bId then return b,a end
     return nil
 end
+function Readout.stakes(ours, theirs)
+    if score(ours) and score(theirs) and math.max(ours, theirs) == 4 then
+        if ours == theirs then return "FINAL ROUND" end
+        return ours == 4 and "MATCH POINT" or "MUST WIN"
+    end
+    return "FIRST TO 5"
+end
+
 function Readout.boutLabel(result, userId, aId, bId)
     if not validId(userId) or not validId(aId)
         or not validId(bId) or aId == bId then return nil end

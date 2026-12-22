@@ -1,3 +1,4 @@
+local Profile = require(script.Parent.OperatorProfile)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -164,6 +165,13 @@ local function sendFeedback(player, message)
     if remotes then
         message.epoch = weaponRoundEpoch
         message.rangeSession = PracticeMode.session(player)
+        if message.kind=="Hit" and PracticeMode.active(player) then
+            local room=PracticeRange.room(player)
+            if room then
+                message.rangeRevision = room.statsRevision
+                message.rangeDrill = PracticeRange.drillId(player) or 0
+            end
+        end
         remotes.WeaponFeedback:FireClient(player, message)
     end
 end
@@ -264,7 +272,7 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
         sendProtected(attacker, weaponId)
         return false
     end
-    local headshot = raycastResult.Instance.Name == "Head"
+    local headshot = weaponId ~= "Frag" and raycastResult.Instance.Name == "Head"
     local damage = headshot and config.headshotDamage or config.damage
     local healthBefore = targetHumanoid.Health
     targetHumanoid:TakeDamage(damage)
@@ -278,12 +286,14 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
     if targetHumanoid.Health >= healthBefore then return false end
 
     local killed = targetHumanoid.Health <= 0
+    if weaponId ~= "Frag" and not PracticeMode.active(attacker) then Profile.add(attacker,"Hits") end
     sendFeedback(attacker, {
         kind = "Hit",
         weaponId = weaponId,
         hitPosition = raycastResult.Position,
         targetName = targetPlayer and targetPlayer.DisplayName or targetCharacter.Name,
         damage = FeedbackPolicy.actualDamage(healthBefore, targetHumanoid.Health),
+        rangePower = PracticeMode.active(attacker) and damage or nil,
         headshot = headshot,
         killed = killed,
         distance = origin and (raycastResult.Position - origin).Magnitude or 0,
@@ -296,7 +306,8 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
         if kills then kills.Value += 1 end
         CombatAwards.recordElimination(attacker, headshot, weaponId)
         remotes.KillFeed:FireAllClients({
-            attacker = attacker.DisplayName,
+            attacker = attacker.DisplayName, attackerId = attacker.UserId,
+            targetId = targetPlayer and targetPlayer.UserId,
             target = targetPlayer and targetPlayer.DisplayName or targetCharacter.Name,
             weapon = weaponId,
             headshot = headshot,
@@ -325,9 +336,9 @@ local function sendAmmo(player, weaponId)
         kind = "Ammo", weaponId = weaponId,
         loaded = getLoaded(state, weaponId, config) or -1,
         capacity = config.magazineSize or -1,
-        reloading = reloadRemaining > 0,
+        reloading = state.reloadUntil[weaponId] ~= nil,
         reloadSeconds = config.reloadSeconds or 0,
-        reloadEndsAt = reloadRemaining > 0 and workspace:GetServerTimeNow() + reloadRemaining or nil,
+        reloadEndsAt = state.reloadUntil[weaponId] ~= nil and workspace:GetServerTimeNow() + reloadRemaining or nil,
     })
 end
 
@@ -347,7 +358,7 @@ function WeaponService.refillPracticeMagazines(player, drillMode)
         state.aimCharacter = nil
         state.aimWeaponId = nil
     end
-    for _, id in ipairs(WeaponConfig.Order) do
+    for _, id in ipairs(WeaponConfig.All) do
         if WeaponConfig.get(id).magazineSize then sendAmmo(player, id) end
     end
 end
@@ -388,7 +399,7 @@ local function reloadWeapon(player, weaponId, session)
     local character = getLiveCharacter(player)
     if not character then return end
     local loaded = getLoaded(state, weaponId, config)
-    if loaded >= config.magazineSize or (state.reloadUntil[weaponId] or 0) > os.clock() then
+    if loaded >= config.magazineSize or state.reloadUntil[weaponId] ~= nil then
         -- The client may have spent a locally predicted shot that the server
         -- rejected. Reply with the actual magazine count even when there is
         -- nothing to reload, otherwise its empty HUD can remain stuck.
@@ -439,7 +450,8 @@ local function canFire(player, weaponId, config)
     if now < (state.nextGlobalFireAt or 0) then
         return rejectFireWithAmmo(player, weaponId)
     end
-    if (state.reloadUntil[weaponId] or 0) > now then
+    -- The scheduled refill may run a frame late. Only completion or cancellation clears the token.
+    if state.reloadUntil[weaponId] ~= nil then
         return rejectFireWithAmmo(player, weaponId)
     end
 
@@ -455,6 +467,7 @@ local function canFire(player, weaponId, config)
     end
     state.lastFireAt[weaponId] = now
     state.lastAcceptedShotAt = now
+    if not PracticeMode.active(player) then Profile.add(player,"Shots") end
     state.nextGlobalFireAt = WeaponConfig.nextGlobalFireAt(weaponId, now)
     return true
 end
@@ -558,8 +571,7 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
                     end
                     local headshot = ray.Instance.Name == "Head"
                     local distance = (ray.Position - origin).Magnitude
-                    local falloff = math.clamp(1 - distance / config.range * 0.55, 0.45, 1)
-                    entry.damage += (headshot and config.headshotDamage or config.damage) * falloff
+                    entry.damage += WeaponConfig.pelletDamage(config,distance,headshot)
                     entry.pellets += 1
                     if headshot then entry.headshots += 1 end
                     if not entry.hitPosition or distance < entry.distance then
@@ -590,7 +602,9 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
             if humanoid.Health < oldHealth then
                 entry.model:SetAttribute("IronYardLastHitPosition", origin)
                 entry.model:SetAttribute("IronYardLastHitTime", workspace:GetServerTimeNow())
-                totalDamage += FeedbackPolicy.actualDamage(oldHealth, humanoid.Health)
+                entry.removed=FeedbackPolicy.actualDamage(oldHealth, humanoid.Health)
+                entry.power=damage
+                totalDamage += entry.removed
                 pelletsHit += entry.pellets
                 if killed then targetsDown += 1 end
                 local headshot = entry.headshots > 0
@@ -608,7 +622,8 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
                 if score then score.Value += 1 end
                 CombatAwards.recordElimination(player, entry.headshots > 0, weaponId)
                 remotes.KillFeed:FireAllClients({
-                    attacker = player.DisplayName,
+                    attacker = player.DisplayName, attackerId = player.UserId,
+                    targetId = entry.player and entry.player.UserId,
                     target = entry.player and entry.player.DisplayName or entry.model.Name,
                     weapon = weaponId, headshot = entry.headshots > 0,
                 })
@@ -617,6 +632,7 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
     end
     PracticeRange.record(player, weaponId, 1, confirmedHit and 1 or 0, targetsDown)
     -- One local cue per shell, even when it damages several opponents.
+    if confirmedHit and not PracticeMode.active(player) then Profile.add(player,"Hits") end
     if confirmedHit then
         local entry = confirmedHit
         sendFeedback(player, {
@@ -625,6 +641,9 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
             targetName = entry.player and entry.player.DisplayName or entry.model.Name,
             headshot = entry.headshots > 0, killed = strongestPriority == 3, distance = entry.distance,
             damage = totalDamage, pelletsHit = pelletsHit,
+            -- The range card describes the same target as the marker.
+            rangePower = PracticeMode.active(player) and entry.power or nil,
+            rangeRemoved = PracticeMode.active(player) and entry.removed or nil,
         })
     elseif struckShield then
         sendProtected(player, weaponId)
@@ -887,6 +906,12 @@ function WeaponService.start()
     workspace:SetAttribute("IronYardFireEpoch", weaponRoundEpoch)
     remotes = PrecisionNet.getRemotes(true)
 
+    require(script.Parent.TacticalService).start(function(p)
+        local character,_,_,root = getLiveCharacter(p)
+        return character and root and not root.Anchored and duelCanFire(p)
+    end,function(p,hit,origin,amount)
+        damageHit(p,"Frag",{damage=amount,headshotDamage=amount},hit,origin)
+    end)
     remotes.EquipWeapon.OnServerEvent:Connect(onEquipWeapon)
     remotes.SetAiming.OnServerEvent:Connect(onSetAiming)
     remotes.FireWeapon.OnServerEvent:Connect(onFireWeapon)

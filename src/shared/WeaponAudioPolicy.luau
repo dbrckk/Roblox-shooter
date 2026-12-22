@@ -18,6 +18,7 @@ local LEVELS = {
 local REACH = {
     AssaultRifle = 1.0,
     Pistol = 0.75,
+    VectorSMG = 0.81, Marksman = 1, Revolver = 0.94,
     Shotgun = 0.90,
     Sniper = 1.0,
     Knife = 0.38,
@@ -26,7 +27,7 @@ local REACH = {
 function Audio.select(preset, mobile, distance, localShot, activeVoices, weaponId, followUp)
     if localShot then
         -- Your weapon sound must never be gated by other players' audio.
-        local volume = weaponId == "AssaultRifle" and followUp == true and 0.86 or 1
+        local volume = (weaponId == "AssaultRifle" or weaponId == "VectorSMG") and followUp == true and 0.86 or 1
         return { layers = 2, volume = volume, maxDistance = 160,
             lifetime = 2, maxVoices = math.huge,
             lowGain = 0, midGain = 0, highGain = 0 }

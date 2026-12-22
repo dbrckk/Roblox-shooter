@@ -22,6 +22,12 @@ function Aim.cone(weaponId, baseDegrees, ready)
     if ready ~= true or baseDegrees == 0 then return baseDegrees end
     if weaponId == "AssaultRifle" then
         return baseDegrees * Aim.RIFLE_CONE_FACTOR
+    elseif weaponId == "VectorSMG" then
+        return baseDegrees * 0.82
+    elseif weaponId == "Marksman" then
+        return baseDegrees * 0.50
+    elseif weaponId == "Revolver" then
+        return baseDegrees * 0.75
     elseif weaponId == "Shotgun" then
         return baseDegrees * Aim.SHOTGUN_CONE_FACTOR
     end

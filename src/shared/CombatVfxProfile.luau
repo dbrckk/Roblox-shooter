@@ -86,6 +86,12 @@ end
 -- sets the Part count (0/1/2 fins on ECO/mobile/desktop); no extra assets,
 -- geometry instances, RemoteEvents or allocations on RenderStepped.
 local MUZZLE_SIGNATURES = {
+    VectorSMG = {tint={255,231,173},coreRadius=0.17,finThickness=0.056,finWidth=0.22,
+        finLength=0.39,advance=0.19,finAlpha=0.31,duration=0.052},
+    Marksman = {tint={255,203,127},coreRadius=0.24,finThickness=0.08,finWidth=0.31,
+        finLength=0.72,advance=0.30,finAlpha=0.26,duration=0.081},
+    Revolver = {tint={255,177,91},coreRadius=0.26,finThickness=0.11,finWidth=0.43,
+        finLength=0.46,advance=0.22,finAlpha=0.21,duration=0.077},
     AssaultRifle = {tint = {251, 212, 145}, coreRadius = 0.23,
         finThickness = 0.07, finWidth = 0.30, finLength = 0.55,
         advance = 0.24, finAlpha = 0.24, duration = 0.075},

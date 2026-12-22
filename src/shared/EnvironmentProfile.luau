@@ -10,25 +10,25 @@ local PRESETS = {
         exhausts = 0, exhaustRange = 0, exhaustInterval = 1.6,
     },
     MOBILE = {
-        density = 0.095, haze = 0.36, glare = 0.01,
+        density = 0.095, haze = 0.29, glare = 0.01,
         brightness = 0.015, contrast = 0.055, saturation = -0.02,
         exposure = 0.06, bloom = false, lamps = 2, lampRange = 78,
         exhausts = 1, exhaustRange = 95, exhaustInterval = 1.35,
     },
     MOBILE_QUALITY = {
-        density = 0.115, haze = 0.40, glare = 0.02,
+        density = 0.115, haze = 0.32, glare = 0.02,
         brightness = 0.01, contrast = 0.065, saturation = -0.018,
         exposure = 0.045, bloom = false, lamps = 4, lampRange = 95,
         exhausts = 2, exhaustRange = 128, exhaustInterval = 1.05,
     },
     DESKTOP = {
-        density = 0.11, haze = 0.39, glare = 0.02,
+        density = 0.11, haze = 0.31, glare = 0.02,
         brightness = 0.008, contrast = 0.07, saturation = -0.02,
         exposure = 0.045, bloom = false, lamps = 4, lampRange = 105,
         exhausts = 2, exhaustRange = 147, exhaustInterval = 0.95,
     },
     DESKTOP_QUALITY = {
-        density = 0.13, haze = 0.46, glare = 0.04,
+        density = 0.13, haze = 0.36, glare = 0.025,
         brightness = 0.005, contrast = 0.075, saturation = -0.02,
         exposure = 0.035, bloom = true, lamps = 8, lampRange = 135,
         exhausts = 4, exhaustRange = 180, exhaustInterval = 0.70,
@@ -49,12 +49,17 @@ end
 function EnvironmentProfile.fixtureStyle(role, preset, isTouch)
     local settings = EnvironmentProfile.get(preset, isTouch)
     if settings.lamps == 0 then return nil end
+    if role=="FOUNDRY" or role=="SKY" or role=="DOCK" then
+        return {brightness=isTouch and 0.77 or 0.94, range=44, angle=96,
+            red=role=="FOUNDRY" and 255 or 199, green=role=="FOUNDRY" and 205 or 238,
+            blue=role=="FOUNDRY" and 162 or role=="SKY" and 255 or 226}
+    end
     if role == "CATWALK" then
         return {
             brightness = isTouch and 0.55 or 0.68,
             range = isTouch and 22 or 27,
             angle = 105,
-            red = 222, green = 233, blue = 238,
+            red = 200, green = 231, blue = 248,
         }
     end
     return {

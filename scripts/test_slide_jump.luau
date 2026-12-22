@@ -1,0 +1,8 @@
+local config = require("../src/shared/MovementConfig")
+assert(config.slideDuration == 0.42)
+assert(config.canSlideJump(true, 1, 1))
+assert(config.canSlideJump(true, 1, 1.419))
+assert(not config.canSlideJump(true, 1, 1.42))
+assert(not config.canSlideJump(true, 1, 1.6))
+assert(not config.canSlideJump(false, 1, 1.23))
+assert(not config.canSlideJump(true, 1, 0.9))

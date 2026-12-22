@@ -24,33 +24,37 @@ end
 local grade = getOrCreate("IronYardGrade", "ColorCorrectionEffect")
 local atmosphere = getOrCreate("IronYardAtmosphere", "Atmosphere")
 local bloom = getOrCreate("IronYardSunGlint", "BloomEffect")
-bloom.Intensity = 0.075
+bloom.Intensity = 0.055
 bloom.Size = 16
 bloom.Threshold = 1.65
 bloom.Enabled = false
 
+local Plan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DuelSpawnPlan"))
+local YardStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("YardStyle"))
 local settings = nil
 local function applyGraphics()
     settings = Profile.get(player:GetAttribute("IronYardGraphicsPreset"), touch)
+    local palette = YardStyle.palette(Workspace:GetAttribute("IronYardDuelArena"))
     grade.Enabled = true
     grade.Brightness = settings.brightness
     grade.Contrast = settings.contrast
     grade.Saturation = settings.saturation
-    grade.TintColor = Color3.fromRGB(255, 250, 242)
+    grade.TintColor = Color3.fromRGB(table.unpack(palette.grade))
     atmosphere.Density = settings.density
     atmosphere.Haze = settings.haze
     atmosphere.Glare = settings.glare
-    atmosphere.Color = Color3.fromRGB(218, 224, 217)
+    atmosphere.Color = Color3.fromRGB(table.unpack(palette.sky))
     atmosphere.Decay = Color3.fromRGB(183, 193, 202)
     bloom.Enabled = settings.bloom
     -- Keep long-distance silhouettes clear even on the highest preset.
     Lighting.ExposureCompensation = settings.exposure
     Lighting.ShadowSoftness = 0.33
-    Lighting.EnvironmentDiffuseScale = 0.55
-    Lighting.EnvironmentSpecularScale = 0.38
-    Lighting.ColorShift_Top = Color3.fromRGB(12, 8, 2)
+    Lighting.EnvironmentDiffuseScale = 0.62
+    Lighting.EnvironmentSpecularScale = palette.metal
+    Lighting.ColorShift_Top = Color3.fromRGB(table.unpack(palette.sun))
     Lighting.ColorShift_Bottom = Color3.fromRGB(4, 7, 9)
 end
+local arenaConnection = Workspace:GetAttributeChangedSignal("IronYardDuelArena"):Connect(applyGraphics)
 local graphicsConnection =
     player:GetAttributeChangedSignal("IronYardGraphicsPreset"):Connect(applyGraphics)
 applyGraphics()
@@ -77,6 +81,8 @@ end
 local function refreshDecor()
     local arena = Workspace:FindFirstChild("NeonStrikeArena")
     local current = arena and arena:FindFirstChild("NeonStrikeDecor")
+    local hall=Plan.halls[Workspace:GetAttribute("IronYardDuelArena")]
+    if hall then current=Workspace:FindFirstChild(hall.name) end
     if current == decor then return end
 
     if decorAddedConnection then
@@ -101,6 +107,7 @@ end
 refreshDecor()
 
 script.Destroying:Connect(function()
+    arenaConnection:Disconnect()
     graphicsConnection:Disconnect()
     if decorAddedConnection then decorAddedConnection:Disconnect() end
     for _, entry in ipairs(fixtures) do

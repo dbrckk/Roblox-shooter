@@ -13,6 +13,7 @@ Role.RIFLE_CHARGING_HANDLE = 5
 Role.PISTOL_SLIDE = 6
 Role.SHOTGUN_PUMP = 7
 Role.SNIPER_BOLT = 8
+Role.REVOLVER_DRUM = 9
 
 function Role.classify(weaponId, name)
     if type(name) ~= "string" then return Role.STATIC end
@@ -27,8 +28,14 @@ function Role.classify(weaponId, name)
         and (name == "LoadingShellBody" or name == "LoadingShellBrass") then
         return Role.SHOTGUN_LOADING_SHELL
     end
+    if weaponId == "Revolver" and (name == "Cylinder" or name == "Chamber" or name == "Flute") then
+        return Role.REVOLVER_DRUM
+    end
     if weaponId ~= "Shotgun" and (name == "Magazine" or name == "MagazineBase") then
         return Role.MAGAZINE
+    end
+    if name=="BoltInset" and (weaponId=="AssaultRifle" or weaponId=="VectorSMG" or weaponId=="Marksman") then
+        return Role.RIFLE_CHARGING_HANDLE
     end
     if weaponId == "AssaultRifle" and name == "ChargingHandle" then
         return Role.RIFLE_CHARGING_HANDLE

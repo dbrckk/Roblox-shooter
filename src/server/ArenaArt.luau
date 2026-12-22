@@ -669,6 +669,23 @@ function ArenaArt.build(arena)
             1.25, COLOR.steel, "Core")
     end
 
+    -- Elevated freight shuttle on the north skyline. Outside all playable lanes.
+    prop(decor,"RAIL / viaduct",Vector3.new(218,4,12),CFrame.new(0,29,-201),COLOR.slate,Enum.Material.Concrete,"Core")
+    for x=-96,96,48 do
+        prop(decor,"RAIL / pier",Vector3.new(7,28,8),CFrame.new(x,14,-201),COLOR.wall,Enum.Material.Concrete,"Core")
+    end
+    for i=-2,2 do
+        local x=i*36
+        local cab=i==-2
+        prop(decor,"RAIL / wagon",Vector3.new(34,11,10),CFrame.new(x,37,-201),
+            cab and COLOR.orange or COLOR.steel,Enum.Material.Metal,"Core")
+        prop(decor,"RAIL / livery",Vector3.new(34,1.4,0.2),CFrame.new(x,34,-195.9),
+            cab and COLOR.paper or Color3.fromRGB(54,199,192),Enum.Material.Metal,"Core")
+        for j=-1,1 do
+            prop(decor,"RAIL / glazing",Vector3.new(8,3,0.2),CFrame.new(x+10*j,39,-195.9),
+                COLOR.ink,Enum.Material.Glass,"Detail")
+        end
+    end
     laneMarkings(decor)
     containerDetails(decor)
     cornerCranes(decor)

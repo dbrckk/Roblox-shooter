@@ -26,6 +26,14 @@ for index, pad in ipairs(DuelSpawnPlan.SortingBay.pads) do
     sortingCandidates[index] = Vector3.new(DuelSpawnPlan.SortingBay.originX + pad.x, 3.4, pad.z)
 end
 
+local expansionPads = {}
+for id, hall in pairs(DuelSpawnPlan.halls) do
+    expansionPads[id] = {}
+    for i, pad in ipairs(DuelSpawnPlan.SortingBay.pads) do
+        expansionPads[id][i] = Vector3.new(hall.x + pad.x,3.4,pad.z)
+    end
+end
+
 local function livePositions(excludeCharacter)
     local positions, ignoredCharacters = {}, {}
     if excludeCharacter then table.insert(ignoredCharacters, excludeCharacter) end
@@ -270,7 +278,7 @@ function SpawnService.placeDuelPair(a, b, bout, arena)
     -- Verify BOTH opposite pads and both original living characters before
     -- committing ANY teleport. The general FFA spawn fallback is deliberately
     -- not used here: it can silently break duel fairness on pad rechecks.
-    local pads = arena == DuelSpawnPlan.SORTING and sortingCandidates or candidates
+    local pads = arena == DuelSpawnPlan.SORTING and sortingCandidates or expansionPads[arena] or candidates
     local clear = {}
     for i, position in ipairs(pads) do
         clear[i] = clearAt(position, aChar, bChar)
@@ -313,7 +321,7 @@ function SpawnService.placeDuelTeams(players, bout, arena)
     end
     if #characters ~= 4 then return false end
 
-    local pads = arena == DuelSpawnPlan.SORTING and sortingCandidates or candidates
+    local pads = arena == DuelSpawnPlan.SORTING and sortingCandidates or expansionPads[arena] or candidates
     local clear = {}
     for index, position in ipairs(pads) do clear[index] = emptyPad(position, characters) end
     local layout = DuelSpawnPlan.selectTeams(clear, bout, arena)

@@ -1,9 +1,11 @@
+local CombatMix = require(script.Parent:WaitForChild("CombatMix"))
 local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local YardStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("YardStyle"))
 local Objectives = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SessionObjectives"))
 local OperatorFinishes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OperatorFinishes"))
 local CombatVfxProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatVfxProfile"))
@@ -29,6 +31,8 @@ local WeaponRenderDiagnostics = require(ReplicatedStorage:WaitForChild("Shared")
 local WeaponPartMotionRole = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponPartMotionRole"))
 local WeaponAimPose = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponAimPose"))
 local WeaponFxFramePolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponFxFramePolicy"))
+local ReloadAudio = require(script.Parent:WaitForChild("ReloadAudio"))
+local ReloadTimeline = require(ReplicatedStorage.Shared:WaitForChild("ReloadTimeline"))
 local WeaponReloadHandPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponReloadHandPlan"))
 local WeaponMagazinePose = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponMagazinePose"))
 local WeaponReloadFinishPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponReloadFinishPolicy"))
@@ -91,6 +95,11 @@ local SPRINT_OFFSETS = {
 local MUZZLE_NAMES = { Muzzle = true, MuzzleBrake = true,
     MuzzleRing = true, FlashHider = true }
 
+local chassis = { VectorSMG = "AssaultRifle", Marksman = "AssaultRifle", Revolver = "Pistol" }
+for id, base in pairs(chassis) do
+    HAND_POSES[id], WEAPON_OFFSETS[id], SPRINT_OFFSETS[id] = HAND_POSES[base], WEAPON_OFFSETS[base], SPRINT_OFFSETS[base]
+end
+
 local function configurePart(part)
 	part.Anchored = true
 	part.CanCollide = false
@@ -126,6 +135,7 @@ function WeaponVisuals.new(WeaponConfig)
     self.aimPose = nil
     self.reloadActive = false
     self.reloadStartedAt = 0
+    self.reloadCueProgress = 0
     self.reloadShellCount = 1
     self.reloadBlend = 0
     self.reloadHandX = 0
@@ -189,6 +199,17 @@ function WeaponVisuals.new(WeaponConfig)
         "IronYardProgressLevel"):Connect(function()
             self:_applyCareerFinish()
         end)
+    Players.LocalPlayer:GetAttributeChangedSignal("KitFinish"):Connect(function()
+        self:_applyCareerFinish()
+    end)
+    for _,id in ipairs(WeaponConfig.All) do
+        Players.LocalPlayer:GetAttributeChangedSignal("KitSkin"..id):Connect(function()
+            if self.currentWeaponId == id then self:_applyCareerFinish() end
+        end)
+        Players.LocalPlayer:GetAttributeChangedSignal("RecordMaster"..id):Connect(function()
+            if self.currentWeaponId==id then self:_applyCareerFinish() end
+        end)
+    end
     Players.LocalPlayer:GetAttributeChangedSignal("IronYardFinishPreference"):Connect(function()
         self:_applyCareerFinish()
     end)
@@ -300,6 +321,12 @@ function WeaponVisuals:_applyCareerFinish()
     local finish = OperatorFinishes.equipped(level, player:GetAttribute("IronYardFinishPreference"),
         player:GetAttribute(Objectives.UNLOCKED_ATTRIBUTE))
     local accent, metal = rgb(finish.accent), rgb(finish.metal)
+    local kills = player:GetAttribute("RecordMaster"..self.currentWeaponId) or 0
+    local choice = player:GetAttribute("KitSkin"..self.currentWeaponId) or 0
+    local tier = YardStyle.finish(choice == 0 and kills or math.min(choice, kills))
+    if tier and (choice > 0 or player:GetAttribute("KitFinish") ~= "Standard") then
+        accent = Color3.fromRGB(tier[4],tier[5],tier[6])
+    end
     local fabric, glove = rgb(finish.fabric), rgb(finish.glove)
     local armColors = {
         fabric = fabric,
@@ -513,6 +540,14 @@ function WeaponVisuals:_createAssaultRifle(model)
             Vector3.new(0.29, 0.025, 0.045), steel,
             CFrame.new(0, 0.253, -0.27 - (i - 1) * 0.32), MATERIAL_METAL)
     end
+    self:_addPart(model,"Part","BoltInset",Vector3.new(0.018,0.052,0.19),steel,
+        CFrame.new(0.238,0.09,-0.295),MATERIAL_METAL)
+    for _,side in ipairs({-1,1}) do
+        self:_addPart(model,"Part","ReceiverStripe",Vector3.new(0.012,0.045,0.34),Color3.fromRGB(62,202,192),
+            CFrame.new(side*0.215,-0.06,-0.66),MATERIAL_METAL)
+        self:_addPart(model,"Part","SightWing",Vector3.new(0.038,0.137,0.12),graphite,
+            CFrame.new(side*0.105,0.29,-1.91),MATERIAL_METAL)
+    end
     self:_addDetailGeometry(model, "AssaultRifle")
 end
 
@@ -702,6 +737,118 @@ function WeaponVisuals:_createImportedWeapon(model, weaponId)
     return true
 end
 
+function WeaponVisuals:_buildVariant(model,id)
+    local short = id == "Revolver"
+    local long = id == "Marksman"
+    local reach = short and 1.08 or long and 2.45 or 1.53
+    local dark = Color3.fromRGB(41,49,56)
+    local steel = Color3.fromRGB(109,120,125)
+    local stripe = short and Color3.fromRGB(230,153,75) or long and Color3.fromRGB(149,184,105) or Color3.fromRGB(76,207,204)
+    local function piece(name,x,y,z,w,h,d,color,angle,shape)
+        self:_addPart(model,"Part",name,Vector3.new(w,h,d),color,CFrame.new(x,y,z)
+            * CFrame.Angles(0,angle or 0,0),Enum.Material.Metal,nil,shape)
+    end
+    self:_addArms(model,id)
+    if not short then
+        piece("EjectionPort",0.173,0.055,-0.28,0.018,0.098,0.30,steel)
+        piece("BoltInset",0.184,0.055,-0.28,0.015,0.064,0.23,dark)
+    end
+    if short then
+        piece("Receiver",0,0,0.05,0.28,0.37,0.16,dark)
+        piece("TopStrap",0,0.209,-0.25,0.19,0.052,0.63,dark)
+        piece("Yoke",0,-0.213,-0.25,0.17,0.054,0.59,dark)
+        piece("Hammer",0,0.154,0.159,0.064,0.085,0.1,steel)
+    else
+        piece("Receiver",0,0,-0.23,0.34,0.37,1.15,dark)
+    end
+    piece("TriggerGuard",0,-0.32,-0.13,0.07,0.035,0.23,dark)
+    piece("Trigger",0,-0.234,-0.092,0.043,0.092,0.044,steel)
+    piece("Grip",0,-0.34,0.1,0.23,0.51,0.31,steel)
+    local breech = short and 0.47 or 0
+    piece("Barrel",0,0.065,-(reach+breech)/2,0.17,0.17,reach-breech,steel)
+    piece("Muzzle",0,0.065,-reach,0.23,0.23,0.21,dark)
+    piece("Post",0,0.23,-reach+0.12,0.042,0.14,0.05,stripe)
+    if short then
+        piece("Cylinder",0,0,-0.26,0.41,0.46,0.46,steel,math.pi/2,Enum.PartType.Cylinder)
+        for i=0,5 do
+            local a = i*math.pi/3
+            local x,y = math.cos(a),math.sin(a)
+            piece("Chamber",x*0.15,y*0.15,-0.05,0.024,0.083,0.083,stripe,math.pi/2,Enum.PartType.Cylinder)
+            piece("Flute",x*0.219,y*0.219,-0.29,0.23,0.04,0.04,dark,math.pi/2,Enum.PartType.Cylinder)
+        end
+    else
+        piece("Magazine",0,-0.38,-0.28,0.22,long and 0.35 or 0.59,0.31,steel)
+        piece("MagazineBase",0,long and -0.563 or -0.683,-0.28,0.25,0.046,0.34,dark)
+        if long then
+            piece("CheekRest",0,0.112,0.616,0.27,0.068,0.48,steel)
+            piece("BarrelCollar",0,0.065,-1.73,0.22,0.227,0.227,dark,math.pi/2,Enum.PartType.Cylinder)
+        else
+            piece("ForeGrip",0,-0.24,-1.14,0.18,0.24,0.154,steel)
+        end
+        piece("Stock",0,-0.04,0.55,0.25,0.32,long and 0.71 or 0.43,dark)
+        piece("Handguard",0,0,-1.02,0.31,0.32,long and 1.24 or 0.61,dark)
+        for i=1,long and 8 or 4 do
+            piece("Vent",0,0.01,-0.71-i*0.1,0.325,0.11,0.048,steel)
+        end
+    end
+    for _,side in ipairs({-1,1}) do
+        piece("RearSight",side*0.091,0.235,0.09,0.045,0.14,0.075,steel)
+        piece("Inlay",side*0.173,0.096,-0.12,0.018,0.057,0.33,stripe)
+    end
+end
+
+function WeaponVisuals:_buildGeometry(model, weaponId)
+	if chassis[weaponId] then
+        self:_buildVariant(model,weaponId)
+    elseif weaponId == "AssaultRifle" then
+        if not self:_createImportedWeapon(model, "AssaultRifle") then
+            self:_createAssaultRifle(model)
+        end
+    elseif weaponId == "Shotgun" then
+        if not self:_createImportedWeapon(model, "Shotgun") then
+            self:_createShotgun(model)
+        end
+    elseif weaponId == "Sniper" then
+        if not self:_createImportedWeapon(model, "Sniper") then
+            self:_createSniper(model)
+        end
+	elseif weaponId == "Knife" then
+        if not self:_createImportedWeapon(model, "Knife") then
+            self:_createKnife(model)
+        end
+	else
+        if not self:_createImportedWeapon(model, "Pistol") then
+            self:_createPistol(model)
+        end
+	end
+
+end
+
+-- Construct a display-only rig with no camera binding, arms or live weapon state.
+function WeaponVisuals:previewModel(weaponId)
+    assert(self.WeaponConfig.isValid(weaponId))
+    local model = Instance.new("Model")
+    model.Name = weaponId
+    local display = setmetatable({
+        currentWeaponId = weaponId,
+        WeaponConfig = self.WeaponConfig,
+        model = model,
+        parts = {},
+        _addArms = function() end,
+    }, WeaponVisuals)
+    display:_buildGeometry(model, weaponId)
+    display:_applyCareerFinish()
+    for _, entry in ipairs(display.parts) do
+        if entry.baseTransparency == 1 then
+            entry.part:Destroy()
+        else
+            entry.part.CFrame = entry.offset
+            entry.part.LocalTransparencyModifier = 0
+        end
+    end
+    return model
+end
+
 function WeaponVisuals:setWeapon(weaponId)
     -- No timing overhead unless the owner enables the private PERF panel.
     local startedAt = WeaponSwapMetrics.isEnabled() and os.clock() or nil
@@ -733,6 +880,7 @@ function WeaponVisuals:setWeapon(weaponId)
     local previousPbrMagazine = self.currentWeaponHasPbrMagazine
     -- A late PBR LOD refresh may change which authored magazine exists.
     self.currentWeaponHasPbrMagazine = false
+    if previousWeaponId ~= weaponId then ReloadAudio.stop() end
 	self.currentWeaponId = weaponId
     self.pendingCartridge = nil -- cancel unplayed pump/bolt on weapon swap
     self.pendingLocalFlashAt = nil -- prevent late flash from previous weapon
@@ -806,27 +954,7 @@ function WeaponVisuals:setWeapon(weaponId)
         model.Parent = workspace.CurrentCamera or workspace
         self.model = model
 
-	if weaponId == "AssaultRifle" then
-        if not self:_createImportedWeapon(model, "AssaultRifle") then
-            self:_createAssaultRifle(model)
-        end
-    elseif weaponId == "Shotgun" then
-        if not self:_createImportedWeapon(model, "Shotgun") then
-            self:_createShotgun(model)
-        end
-    elseif weaponId == "Sniper" then
-        if not self:_createImportedWeapon(model, "Sniper") then
-            self:_createSniper(model)
-        end
-	elseif weaponId == "Knife" then
-        if not self:_createImportedWeapon(model, "Knife") then
-            self:_createKnife(model)
-        end
-	else
-        if not self:_createImportedWeapon(model, "Pistol") then
-            self:_createPistol(model)
-        end
-	end
+        self:_buildGeometry(model, weaponId)
     if not self.currentWeaponImported then
         model:SetAttribute("IronYardWeaponSource", "PROCEDURAL_PARTS")
     end
@@ -943,12 +1071,16 @@ end
 
 -- Reload state comes only from server Ammo messages. Repeated snapshots
 -- must not restart the timeline, and canceled reloads fade out smoothly.
-function WeaponVisuals:setReloading(weaponId, active, loaded, capacity)
+function WeaponVisuals:setReloading(weaponId, active, loaded, capacity, reloadEndsAt)
     if weaponId ~= self.currentWeaponId then return end
     local nowReloading = active == true
     local wasReloading = self.reloadActive
     if nowReloading and not wasReloading then
-        self.reloadStartedAt = os.clock()
+        local duration = self.WeaponConfig.get(weaponId).reloadSeconds
+        local elapsed = ReloadTimeline.elapsed(duration, reloadEndsAt, workspace:GetServerTimeNow())
+        self.reloadStartedAt = os.clock() - elapsed
+        self.reloadCueProgress = elapsed / duration
+        ReloadAudio.stop()
         -- Take the deficit from the server's first confirmed reload state.
         -- The server still replenishes the magazine only on completion.
         self.reloadShellCount = 1
@@ -963,6 +1095,10 @@ function WeaponVisuals:setReloading(weaponId, active, loaded, capacity)
     if WeaponReloadFinishPolicy.confirmed(weaponId, wasReloading,
         nowReloading, self.lastAmmoLoaded, loaded, capacity) then
         self.reloadFinishedAt = os.clock()
+        if weaponId == "Sniper" then ReloadAudio.play("Bolt") end
+        if weaponId == "AssaultRifle" then ReloadAudio.play("Lock") end
+    elseif not nowReloading and (wasReloading or loaded == nil) then
+        ReloadAudio.stop()
     end
     self.reloadActive = nowReloading
     if type(loaded) == "number" and loaded == loaded
@@ -1014,6 +1150,7 @@ function WeaponVisuals:kick(weaponId, followUp)
     local config = self.WeaponConfig.get(weaponId)
     if not config or weaponId ~= self.currentWeaponId then return end
     self.recoil = WeaponFeel.kick(weaponId, self.recoil, config.recoilKick or 0.08)
+    self.inspectAt = nil
     self.fireStartedAt = os.clock()
     self.touchShot = UserInputService:GetLastInputType() == Enum.UserInputType.Touch
     self.shotTiltScale = WeaponFeel.shotTiltScale(weaponId, followUp)
@@ -1032,6 +1169,12 @@ function WeaponVisuals:kick(weaponId, followUp)
         at = self.fireStartedAt + plan.delay,
         weaponId = weaponId, plan = plan,
     } or nil
+end
+
+function WeaponVisuals:inspect()
+    if self.scoped or self.reloadActive or self.sprinting or not self.model then return end
+    self.inspectAt=os.clock()
+    self.inspectId=self.currentWeaponId
 end
 
 function WeaponVisuals:_getAnimationCFrame(deltaTime, camera, motion, reloadingPose)
@@ -1062,7 +1205,9 @@ function WeaponVisuals:_getAnimationCFrame(deltaTime, camera, motion, reloadingP
     local feel = WeaponFeel.get(self.currentWeaponId)
     local backScale, pitchScale, lateralScale = WeaponFeel.aimRecoilScale(
         feel, self.aimBlend, self.touchShot, GuiService.ReducedMotionEnabled)
-    bobAmount *= bobFactor
+    local reduced = GuiService.ReducedMotionEnabled
+    bobAmount *= bobFactor * (reduced and 0 or 1 - 0.65 * reloadingPose)
+    if reduced then swayFactor = 0 end
 	local bob = CFrame.new(
 		math.sin(self.stepPhase) * bobAmount,
 		math.abs(math.cos(self.stepPhase)) * bobAmount * 0.7,
@@ -1094,7 +1239,18 @@ function WeaponVisuals:_getAnimationCFrame(deltaTime, camera, motion, reloadingP
         * CFrame.Angles(math.rad(feel.reloadPitch * reloadingPose),
             math.rad(feel.reloadYaw * reloadingPose),
             math.rad(feel.reloadRoll * reloadingPose))
-	return sprintMotion * bob * swayMotion * fireMotion * reloadMotion * equipMotion
+	local pose = sprintMotion * bob * swayMotion * fireMotion * reloadMotion * equipMotion
+    if self.inspectAt then
+        local age=os.clock()-self.inspectAt
+        if age>=1.8 or self.scoped or self.sprinting or self.reloadActive or self.inspectId~=self.currentWeaponId then
+            self.inspectAt=nil
+        else
+            local weight=YardStyle.inspect(age)*(reduced and 0.25 or 1)
+            pose *= CFrame.new(-0.19*weight,0.12*weight,-0.16*weight)
+                * CFrame.Angles(0.13*weight,0.58*weight,-0.41*weight)
+        end
+    end
+    return pose
 end
 -- Samples are captured only for the owner/Studio PERF panel. Publish
 -- diagnostics via client-owned local Player attributes once per second:
@@ -1161,7 +1317,7 @@ function WeaponVisuals:_render(deltaTime)
     -- Raise the weapon faster than it lowers and settle even while scoped.
     local sprintPoseActive = self.sprinting and not self.scoped
     local sprintTarget = sprintPoseActive and 1 or 0
-    local sprintRate = sprintPoseActive and 12 or 23
+    local sprintRate = sprintPoseActive and 12 or 27
     self.sprintBlend += (sprintTarget - self.sprintBlend)
         * ViewmodelRenderPolicy.blendAlpha(animationDt, sprintRate)
 
@@ -1186,6 +1342,11 @@ function WeaponVisuals:_render(deltaTime)
     local reloadConfig = self.WeaponConfig.get(self.currentWeaponId)
     local reloadSeconds = reloadConfig and reloadConfig.reloadSeconds or 2
     local progress = math.clamp((now - self.reloadStartedAt) / math.max(reloadSeconds, 0.25), 0, 1)
+    if self.reloadActive then
+        local cue = ReloadTimeline.cue(self.currentWeaponId, self.reloadCueProgress, progress, self.reloadShellCount)
+        if cue then ReloadAudio.play(cue) end
+        self.reloadCueProgress = progress
+    end
     local reloadTarget = self.reloadActive and 1 or 0
     -- Both the ADS return and reload presentation share one real-time
     -- exponential easing factor independent of Android frame cadence.
@@ -1290,6 +1451,7 @@ function WeaponVisuals:_render(deltaTime)
     -- PBR glTF components may be split into several material MeshParts.
     -- Lazy shared transforms are computed at most once in this frame;
     -- the exact same pose is then applied to each primitive.
+    local drumMotion
     local shellMotion, magazineMotion, mechanismMotion, boltMotion
     for _, entry in ipairs(self.parts) do
         local localOffset = entry.offset
@@ -1324,6 +1486,13 @@ function WeaponVisuals:_render(deltaTime)
             if entry.part.Transparency ~= targetAlpha then
                 entry.part.Transparency = targetAlpha
             end
+        elseif role == WeaponPartMotionRole.REVOLVER_DRUM then
+            if not drumMotion then
+                local turn = smoothStep(math.clamp(shotAge / 0.14, 0, 1))
+                drumMotion = CFrame.new(-0.41 * magazineDip, -0.09 * magazineDip, 0)
+                    * CFrame.Angles(0, 0, turn * math.pi / 3)
+            end
+            localOffset = drumMotion * localOffset
         elseif role == WeaponPartMotionRole.MAGAZINE then
             -- A detachable magazine can have multiple glTF material
             -- primitives. Sample its server-timed cosmetic pose only once.
@@ -1658,6 +1827,7 @@ function WeaponVisuals:drawImpact(position, normal, materialName)
     local preset = Players.LocalPlayer:GetAttribute("IronYardGraphicsPreset")
     local touch = UserInputService.TouchEnabled
     local distance = (camera.CFrame.Position - position).Magnitude
+    preset = AdaptiveCombatFxPolicy.effectPreset(self.adaptiveCombatFx, preset, touch)
     local budget = CombatVfxProfile.budget(preset, touch, distance)
     if not budget then return end
     local now = os.clock()
@@ -1669,6 +1839,7 @@ function WeaponVisuals:drawImpact(position, normal, materialName)
     local motion = CombatVfxProfile.fragmentMotion(materialName)
     local n = normal.Unit
     local tint = colorFromChannels(surface.debris)
+    if surface.sparks then tint = tint:Lerp(Color3.fromRGB(255, 242, 188), 0.35) end
     local reference = math.abs(n.Y) > 0.88 and Vector3.xAxis or Vector3.yAxis
     local tangent = n:Cross(reference).Unit
     local bitangent = n:Cross(tangent).Unit
@@ -1712,7 +1883,7 @@ function WeaponVisuals:drawImpact(position, normal, materialName)
             material = (surface.sparks or surface.glimmer)
                 and MATERIAL_NEON or MATERIAL_SMOOTH,
             color = tint, alpha = surface.sparks and 0.02 or 0.16,
-            duration = surface.sparks and 0.18 or 0.28, priority = 1,
+            duration = surface.sparks and 0.14 or 0.28, priority = 1,
             gravityDrop = motion.gravity * self.random:NextNumber(0.65, 1),
             spinAngle = motion.spin * self.random:NextNumber(-1, 1),
             flicker = motion.flicker,
@@ -1741,7 +1912,8 @@ function WeaponVisuals:drawMuzzleFlash(origin, accentColor, shotDirection, local
     if not camera then return end
     local touch = UserInputService.TouchEnabled
     local budget = CombatVfxProfile.budget(
-        Players.LocalPlayer:GetAttribute("IronYardGraphicsPreset"),
+        AdaptiveCombatFxPolicy.effectPreset(self.adaptiveCombatFx,
+            Players.LocalPlayer:GetAttribute("IronYardGraphicsPreset"), touch),
         touch, (camera.CFrame.Position - origin).Magnitude)
     if not budget then return end
     local direction = typeof(shotDirection) == "Vector3" and shotDirection.Magnitude > 0.01
@@ -1750,6 +1922,7 @@ function WeaponVisuals:drawMuzzleFlash(origin, accentColor, shotDirection, local
     if not signature then return end
     local tint = accentColor or colorFromChannels(signature.tint)
 
+    local aim = localShot and self.aimBlend or 0
     local localLightColor = nil
     if budget.muzzleLight then
         localLightColor = tint
@@ -1760,7 +1933,8 @@ function WeaponVisuals:drawMuzzleFlash(origin, accentColor, shotDirection, local
             signature.coreRadius),
         endSize = Vector3.new(0.05, 0.05, 0.05),
         shape = Enum.PartType.Ball, material = MATERIAL_NEON,
-        color = tint, alpha = 0, duration = signature.duration,
+        color = tint, alpha = localShot and (0.12 + 0.32 * aim) or 0,
+        duration = signature.duration,
         priority = localShot and 4 or 3,
         lightColor = localLightColor,
     })
@@ -1774,7 +1948,8 @@ function WeaponVisuals:drawMuzzleFlash(origin, accentColor, shotDirection, local
                 signature.finLength),
             endSize = Vector3.new(0.035, 0.07, 0.17),
             material = MATERIAL_NEON, color = tint,
-            alpha = signature.finAlpha, duration = signature.duration,
+            alpha = signature.finAlpha + (1 - signature.finAlpha) * aim * 0.45,
+            duration = signature.duration,
             priority = localShot and 4 or 2,
         })
     end
@@ -1804,6 +1979,7 @@ end
 function WeaponVisuals:_playSoundLayer(parent, layer, mix)
     if typeof(layer.soundId) ~= "string" or layer.soundId == "" then return end
     local sound = Instance.new("Sound")
+    sound.SoundGroup = CombatMix.Guns
     sound.Name = "FireLayer"
     sound.SoundId = layer.soundId
     sound.Volume = math.clamp((layer.volume or 0.5) * mix.volume, 0, 2)
@@ -1829,7 +2005,8 @@ end
 function WeaponVisuals:playImpactSound(position, materialName, weaponId)
     local camera = workspace.CurrentCamera
     if not camera or typeof(position) ~= "Vector3" or type(materialName) ~= "string" then return end
-    if (camera.CFrame.Position - position).Magnitude >= IMPACT_AUDIO_DISTANCE then return end
+    local distance = (camera.CFrame.Position - position).Magnitude
+    if distance >= IMPACT_AUDIO_DISTANCE then return end
     local now = os.clock()
     if now - self.lastImpactSoundAt < IMPACT_AUDIO_COOLDOWN then return end
     self.lastImpactSoundAt = now
@@ -1845,16 +2022,20 @@ function WeaponVisuals:playImpactSound(position, materialName, weaponId)
         sound.Name = "SurfaceContact"
         sound.RollOffMode = Enum.RollOffMode.Linear
         sound.RollOffMinDistance = 14
+        sound.SoundGroup = CombatMix.Effects
         sound.RollOffMaxDistance = IMPACT_AUDIO_DISTANCE
         sound.Parent = emitter
         self.impactSoundVoices[index] = sound
     end
-    local profile = CombatVfxProfile.surface(materialName).impactSound
+    local surface = CombatVfxProfile.surface(materialName)
+    local profile = surface.impactSound
     sound:Stop()
     if sound.SoundId ~= profile.soundId then sound.SoundId = profile.soundId end
     sound.Parent.WorldPosition = position
     local config = self.WeaponConfig.get(weaponId)
+    local closeMetal = surface.sparks and distance < 18
     sound.Volume = profile.volume * (config and config.surfaceImpactGain or 1)
+        * (closeMetal and 0.82 or 1)
     sound.PlaybackSpeed = profile.playbackSpeed + self.random:NextNumber(-0.04, 0.04)
     sound:Play()
 end

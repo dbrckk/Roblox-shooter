@@ -33,6 +33,11 @@ local function paint(folder, name, frame, size, color)
     return part
 end
 
+local sectorColors = {
+    ["01"] = AMBER, ["02"] = Color3.fromRGB(246, 139, 94),
+    ["03"] = ROUTE_PAINT.UNDERPASS, ["04"] = ROUTE_PAINT.YARD_EXIT,
+}
+
 local function stamp(folder, info)
     local part = paint(folder, "YARD / SECTOR " .. info.id .. " / lane stamp",
         CFrame.new(info.x, 0.018, info.z), Vector3.new(24, 0.016, 7), STEEL)
@@ -51,11 +56,21 @@ local function stamp(folder, info)
     backing.Parent = surface
 
     local marker = Instance.new("Frame")
-    marker.BackgroundColor3 = AMBER
+    marker.BackgroundColor3 = sectorColors[info.id] or AMBER
     marker.BorderSizePixel = 0
     marker.Position = UDim2.fromScale(0, 0.05)
     marker.Size = UDim2.fromScale(0.10, 0.90)
     marker.Parent = backing
+    -- Count the stripes even if the sector colors are hard to distinguish.
+    local count = tonumber(info.id) or 1
+    for i = 1, count - 1 do
+        local gap = Instance.new("Frame")
+        gap.BorderSizePixel = 0
+        gap.BackgroundColor3 = STEEL
+        gap.Size = UDim2.fromScale(1, 0.065)
+        gap.Position = UDim2.fromScale(0, i / count - 0.0325)
+        gap.Parent = marker
+    end
 
     local label = Instance.new("TextLabel")
     label.Name = "SectorName"

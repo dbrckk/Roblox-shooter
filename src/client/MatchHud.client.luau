@@ -35,6 +35,13 @@ sizeConstraint.Parent = top
 top.BackgroundColor3 = Color3.fromRGB(37, 43, 43)
 top.BackgroundTransparency = 0.15
 top.Parent = gui
+local panelScale = Instance.new("UIScale")
+panelScale.Parent = top
+local function fitScore()
+    panelScale.Scale = math.clamp((gui.AbsoluteSize.X - 124) / 340, 0.45, 1)
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitScore)
+fitScore()
 
 local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 12)
@@ -119,6 +126,9 @@ local function updateDuelProgress(mode, phase, myWins, rivalWins)
     end
 end
 
+local MatchLanguage = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MatchLanguage"))
+local function L(text) return MatchLanguage.text(player,text) end
+
 local function duelButton(parent, name, text, size, position)
     local button = Instance.new("TextButton")
     button.Name = name
@@ -199,7 +209,7 @@ local soloTab = duelButton(menu, "SoloDuels", "1v1",
     UDim2.new(0.5, -16, 0, 36), UDim2.fromOffset(12, 47))
 local teamTab = duelButton(menu, "TeamDuels", "2v2",
     UDim2.new(0.5, -16, 0, 36), UDim2.new(0.5, 4, 0, 47))
-local search = duelButton(menu, "Search", "FIND OPPONENT",
+local search = duelButton(menu, "Search", L("FIND OPPONENT"),
     UDim2.new(1, -24, 0, 38), UDim2.fromOffset(12, 91))
 local invite = duelButton(menu, "AcceptInvite", "",
     UDim2.new(1, -124, 0, 38), UDim2.fromOffset(12, 91))
@@ -220,6 +230,12 @@ list.Padding = UDim.new(0, 5)
 list.SortOrder = Enum.SortOrder.Name
 list.Parent = roster
 
+local train = duelButton(menu, "SoloPractice", L("TRAIN SOLO  ·  RANGE"),
+    UDim2.new(1, -24, 0, 36), UDim2.fromOffset(12, 133))
+train.Visible = false
+train.Selectable = false
+local rangeRequest, rangeError
+
 local emptyRoster = Instance.new("TextLabel")
 emptyRoster.Name = "NoInviteTargets"
 emptyRoster.Size = UDim2.new(1, -24, 0, 34)
@@ -231,7 +247,7 @@ emptyRoster.TextWrapped = true
 emptyRoster.TextXAlignment = Enum.TextXAlignment.Left
 emptyRoster.TextYAlignment = Enum.TextYAlignment.Top
 emptyRoster.TextColor3 = Color3.fromRGB(190, 203, 198)
-emptyRoster.Text = "No players available to invite in this server."
+emptyRoster.Text = L("No players available to invite in this server.")
 emptyRoster.Visible = false
 emptyRoster.Parent = menu
 
@@ -282,7 +298,7 @@ local function updateDrillAction()
     if pendingDrillMode and (pendingDrillMode.session ~= session or pendingDrillMode.mode == mode or drillActive) then
         pendingDrillMode = nil
     end
-    drillAction.Visible = PracticeMode.active(player) and not drillActive
+    drillAction.Visible = PracticeMode.active(player) and not drillActive and not player:GetAttribute("IronYardSpar")
         and playerGui:GetAttribute("IronYardSettingsOpen") ~= true
         and not GuiService.MenuIsOpen
     drillModeAction.Visible = drillAction.Visible
@@ -291,8 +307,8 @@ local function updateDrillAction()
     if not drillAction.Visible then return end
 
     local touch = UserInputService.TouchEnabled
-    local text = drill and drill.mode == mode and "RETRY" or "DRILL"
-    local modeText = PracticeMode.drillLabel(mode) .. " ›"
+    local text = drill and drill.mode == mode and L("RETRY") or L("DRILL")
+    local modeText = L(PracticeMode.drillLabel(mode)) .. " ›"
     if gamepadActive() then
         text = touch and ("R3\n" .. text) or (text .. "  ·  R3")
         modeText = (touch and "LT+R3\n" or "LT+R3 · ") .. modeText
@@ -353,6 +369,7 @@ local function syncMenuSelection()
 end
 
 local function updateQuickCancel()
+    quickCancel.Text = L("CANCEL")
     quickCancel.Visible = duelToggle.Visible and not menu.Visible
         and not requestPending
         and playerGui:GetAttribute("IronYardSettingsOpen") ~= true
@@ -380,10 +397,21 @@ local function refreshInviteRows()
         countdownTask = nil
     end
     if not menu.Visible then return end
-    emptyRoster.Visible = roster.Visible and next(inviteRows) == nil
+    local empty = roster.Visible and next(inviteRows) == nil
+    local ready = player:GetAttribute("IronYardDuelReady") == true
+    local localRoom = Workspace:GetAttribute("IronYardDuelLocal")
+    train.Visible = empty and not selectedTeamFormat and not ready and not readyRequest
+        and (not localRoom or #Players:GetPlayers() == 1)
+    train.Position = roster.Position
+    train.Interactable = train.Visible and not rangeRequest
+    train.Selectable = train.Interactable
+    train.Text = rangeRequest and L("ENTERING RANGE…") or L(rangeError) or L("TRAIN SOLO  ·  RANGE")
+    emptyRoster.Visible = empty and not train.Visible
     emptyRoster.Text = selectedTeamFormat
-        and "No teammates available. 2v2 needs four players in this lobby."
-        or "No players available to invite in this server."
+        and L("No teammates available. Invite a player here to search as a pair.")
+        or (ready and L("Searching for a rival. Cancel to train solo.")
+            or localRoom and L("Both players must select FIND OPPONENT.")
+            or L("No players available to invite in this server."))
 
     local now = Workspace:GetServerTimeNow()
     local nextRefresh = math.huge
@@ -393,11 +421,11 @@ local function refreshInviteRows()
         local blocked = remaining > 0
         local seconds = math.ceil(remaining)
         local invited = userId == activeOutgoingRecipient
-        local text = invited and ("INVITED  " .. row.name)
-            or (blocked and string.format("WAIT %ds  ·  %s", seconds, row.name))
-            or ((selectedTeamFormat and "TEAM UP  " or "INVITE  ") .. row.name)
+        local text = invited and (L("INVITED  ") .. row.name)
+            or (blocked and string.format(L("WAIT %ds  ·  %s"), seconds, row.name))
+            or ((selectedTeamFormat and L("TEAM UP  ") or L("INVITE  ")) .. row.name)
         if row.button.Text ~= text then row.button.Text = text end
-        local available = roster.Visible and not invited and not blocked and not requestPending
+        local available = roster.Visible and not invited and not blocked and not requestPending and not rangeRequest
         row.button.Interactable = available
         row.button.Selectable = available
         row.button.AutoButtonColor = available
@@ -447,6 +475,7 @@ local SEARCH_STARTED_ATTRIBUTE = "IronYardDuelSearchStartedAt"
 local OUTGOING_INVITE_ATTRIBUTE = "IronYardDuelOutgoingInvite"
 local duelClockTask
 local returnPhase, returnRound
+local pendingReturn
 local function duelLabel()
     if duelClockTask then
         task.cancel(duelClockTask)
@@ -485,7 +514,28 @@ local function duelLabel()
     end
     local incoming, incomingId, inviteExpiry, inviteSeconds, teamIncoming
     local nextRefresh = math.huge
-    local busy = state == "CONNECTING"
+    if pendingReturn then
+        local left = pendingReturn.deadline - Workspace:GetServerTimeNow()
+        if not returnAvailable or pendingReturn.phase ~= returnPhase or pendingReturn.round ~= returnRound or left <= 0
+            or state ~= pendingReturn.travel then
+            pendingReturn = nil
+        else
+            nextRefresh = left
+        end
+    end
+    if rangeRequest then
+        local notice = player:GetAttribute("IronYardPracticeNotice")
+        local left = rangeRequest.deadline - Workspace:GetServerTimeNow()
+        if not canQueue or ready or PracticeMode.session(player) ~= rangeRequest.session then
+            rangeRequest, rangeError = nil, nil
+        elseif (notice and notice ~= rangeRequest.notice) or left <= 0 then
+            rangeError = notice ~= rangeRequest.notice and notice or L("NO REPLY · RETRY RANGE")
+            rangeRequest = nil
+        else
+            nextRefresh = math.min(nextRefresh, left)
+        end
+    end
+    local busy = state == "CONNECTING" or rangeRequest ~= nil
     local wasPending = requestPending
     requestPending = false
     if readyRequest then
@@ -559,29 +609,31 @@ local function duelLabel()
     local opponentLeft = state == "INVITE_TARGET_LEFT" or state == "DUEL_PARTNER_LEFT"
     local controller = gamepadActive()
     duelToggle.Visible = shown
-    duelToggle.Interactable = state ~= "RETURNING" and not busy
+    duelToggle.Interactable = state ~= "RETURNING" and not busy and not pendingReturn
     close.Text = controller and "R3" or "×"
     if not shown or returnAvailable or state == "CONNECTING" then setMenu(false) end
 
     local touch = UserInputService.TouchEnabled
-    local format = (teamSearching or teamOutgoing) and "2v2" or "1v1"
-    if returnAvailable then
-        duelToggle.Text = state == "RETURNING" and (touch and "…" or "RETURNING…")
-            or (controller and (touch and "R3\nFFA" or "R3 · FFA") or (touch and "FFA" or "BACK TO FFA"))
+    local format = (teamSearching or teamOutgoing) and "2v2" or player:GetAttribute("IronYardRatedSearch") and "ELO" or "1v1"
+    if rangeRequest then
+        duelToggle.Text = touch and "…" or L("RANGE…")
+    elseif returnAvailable then
+        duelToggle.Text = (pendingReturn or state == "RETURNING") and (touch and "…" or L("RETURNING…"))
+            or (controller and (touch and "R3\nFFA" or "R3 · FFA") or (touch and "FFA" or L("BACK TO FFA")))
     elseif busy then
-        duelToggle.Text = touch and "…" or "CONNECTING…"
+        duelToggle.Text = touch and "…" or L("CONNECTING…")
     elseif requestPending then
-        duelToggle.Text = touch and "DUELS\n…" or "DUELS · SENDING"
+        duelToggle.Text = touch and "DUELS\n…" or L("DUELS · SENDING")
     elseif incoming then
-        duelToggle.Text = (teamIncoming and "2v2" or "1v1") .. (touch and " !" or " · INVITE")
+        duelToggle.Text = (teamIncoming and "2v2" or "1v1") .. (touch and " !" or L(" · INVITE"))
     elseif readyRequest or state == "FAILED" or state == "INVITE_DECLINED" or opponentLeft
         or state == "TEAM_PARTNER_LEFT" or state == "TEAM_CANCELLED" or state == "INVITE_COOLDOWN"
         or state == "INVITE_TARGET_BUSY" or state == "UNAVAILABLE" or state == "INVITE_EXPIRED" then
-        duelToggle.Text = touch and "DUELS !" or "DUELS · STATUS"
+        duelToggle.Text = touch and "DUELS !" or L("DUELS · STATUS")
     elseif searching then
-        duelToggle.Text = format .. (touch and "" or " · SEARCHING")
+        duelToggle.Text = format .. (touch and "" or L(" · SEARCHING"))
     elseif invited then
-        duelToggle.Text = touch and "SENT" or (format .. " · SENT")
+        duelToggle.Text = touch and L("SENT") or (format .. L(" · SENT"))
     else
         duelToggle.Text = controller and (touch and "R3\nDUELS" or "R3 · DUELS") or (touch and "DUELS" or "V · DUELS")
     end
@@ -594,31 +646,32 @@ local function duelLabel()
         end
     end
     local currentStatus = outgoingSeconds and string.format("%s · %ds · %s",
-        teamOutgoing and "2v2 INVITE" or "1v1 INVITE", outgoingSeconds,
-        outgoingRecipient and outgoingRecipient.DisplayName or "SENT")
-        or (elapsedText and not teamSearching and ("1v1 SEARCH  ·  " .. elapsedText))
-        or (states[state] or (selectedTeamFormat and "INVITE A TEAMMATE\nTwo teams from this lobby" or "1v1 DUEL"))
+        teamOutgoing and L("2v2 INVITE") or L("1v1 INVITE"), outgoingSeconds,
+        outgoingRecipient and outgoingRecipient.DisplayName or L("SENT"))
+        or (elapsedText and not teamSearching and (format..L(" SEARCH  ·  ") .. elapsedText))
+        or (L(states[state]) or (selectedTeamFormat and L("INVITE A TEAMMATE\nSearch together across servers") or L("1v1 DUEL  ·  AUTO SEARCH")))
     if teamSearching then
         local teammateId = player:GetAttribute(teammateAttribute)
         local teammate = type(teammateId) == "number" and Players:GetPlayerByUserId(teammateId)
-        local name = teammate and teammate.DisplayName or "TEAMMATE"
-        currentStatus = "FINDING A TEAM\nWITH " .. name
+        local name = teammate and teammate.DisplayName or L("TEAMMATE")
+        currentStatus = L("FINDING A TEAM\nWITH ") .. name
         if elapsedText then currentStatus ..= " · " .. elapsedText end
     elseif incoming then
-        currentStatus = string.format("%s · %ds\n%s", teamIncoming and "2v2 INVITE" or "1v1 INVITE",
+        currentStatus = string.format("%s · %ds\n%s", teamIncoming and L("2v2 INVITE") or L("1v1 INVITE"),
             inviteSeconds, incoming.DisplayName)
     end
     local replying = requestPending and readyRequest.invitation ~= nil
     local sendingInvite = requestPending and not replying and readyRequest.targetId ~= nil
     local pendingStatus = sendingInvite
-        and ((readyRequest.teamInvite and "SENDING 2v2 INVITE…\n" or "SENDING INVITE…\n") .. readyRequest.targetName)
-        or "WAITING FOR SERVER"
+        and ((readyRequest.teamInvite and L("SENDING 2v2 INVITE…\n") or L("SENDING INVITE…\n")) .. readyRequest.targetName)
+        or L("WAITING FOR SERVER")
     local confirmationMissing = readyRequest and (not incoming or readyRequest.invitation == invitation)
-    status.Text = requestPending and pendingStatus
-        or (confirmationMissing and "NO CONFIRMATION · TRY AGAIN" or currentStatus)
+    status.Text = rangeRequest and L("ENTERING RANGE…")
+        or requestPending and pendingStatus
+        or (confirmationMissing and L("NO CONFIRMATION · TRY AGAIN") or currentStatus)
     search.Text = requestPending and not replying and not sendingInvite
-        and (readyRequest.enabled and "SENDING REQUEST…" or "CANCELLING…")
-        or (teamSearching and "CANCEL TEAM SEARCH" or ready and "CANCEL REQUEST" or "FIND OPPONENT")
+        and (readyRequest.enabled and L("SENDING REQUEST…") or L("CANCELLING…"))
+        or (teamSearching and L("CANCEL TEAM SEARCH") or ready and L("CANCEL REQUEST") or L("FIND OPPONENT"))
     search.Visible = ready or not selectedTeamFormat
     search.Interactable = search.Visible and not busy and not requestPending
     search.Selectable = search.Interactable
@@ -632,13 +685,13 @@ local function duelLabel()
     end
     invite.Visible = incoming ~= nil
     decline.Visible = invite.Visible
-    invite.Interactable = not requestPending
+    invite.Interactable = not requestPending and not rangeRequest
     decline.Interactable = invite.Interactable
     invite.Selectable = invite.Interactable and invite.Visible
     decline.Selectable = decline.Interactable and decline.Visible
-    invite.Text = replying and readyRequest.enabled and "ACCEPTING…"
-        or (incoming and (teamIncoming and "JOIN TEAM" or "ACCEPT") or "")
-    decline.Text = replying and not readyRequest.enabled and "DECLINING…" or "DECLINE"
+    invite.Text = replying and readyRequest.enabled and L("ACCEPTING…")
+        or (incoming and (teamIncoming and L("JOIN TEAM") or L("ACCEPT")) or "")
+    decline.Text = replying and not readyRequest.enabled and L("DECLINING…") or L("DECLINE")
     displayedInvitation = invite.Visible and invitation or nil
     displayedInviterId = invite.Visible and incomingId or nil
     displayedInviteExpiry = invite.Visible and inviteExpiry or nil
@@ -648,7 +701,7 @@ local function duelLabel()
     invite.Position = UDim2.fromOffset(12, inviteTop)
     decline.Position = UDim2.new(1, -106, 0, inviteTop)
     local top = inviteTop + (invite.Visible and 44 or 0)
-    roster.Visible = not busy and not teamSearching and not invite.Visible
+    roster.Visible = (not busy or rangeRequest ~= nil) and not teamSearching and not invite.Visible and not player:GetAttribute("IronYardRatedSearch")
     if not roster.Visible then emptyRoster.Visible = false end
     roster.Position = UDim2.fromOffset(12, top)
     roster.Size = UDim2.new(1, -24, 1, -top - 8)
@@ -681,7 +734,7 @@ local function syncInviteRow(other)
         removeInviteRow(previous.player)
     end
 
-    local button = duelButton(roster, other.Name, "INVITE  " .. other.DisplayName,
+    local button = duelButton(roster, other.Name, L("INVITE  ") .. other.DisplayName,
         UDim2.new(1, -7, 0, 36), UDim2.fromOffset(0, 0))
     local row = { button = button, name = other.DisplayName, player = other }
     inviteRows[other.UserId] = row
@@ -709,11 +762,19 @@ local function toggleDuel()
     if not duelToggle.Visible or not duelToggle.Interactable or GuiService.MenuIsOpen then return end
     if Workspace:GetAttribute("IronYardDedicatedDuel") then
         if returnPhase and returnRound then
+            pendingReturn = {phase = returnPhase, round = returnRound, travel = player:GetAttribute("IronYardDuelTravel"),
+                deadline = Workspace:GetServerTimeNow() + REQUEST_CONFIRMATION_SECONDS}
+            duelLabel()
             remotes.ReturnToFfa:FireServer(returnPhase, returnRound)
         end
         return
     end
     local opening = not menu.Visible
+    if opening then rangeError = nil end
+    if opening and not readyRequest and not player:GetAttribute("IronYardDuelReady")
+        and not player:GetAttribute("IronYardDuelInvitation") then
+        selectedTeamFormat = false
+    end
     setMenu(opening)
     if opening then
         duelLabel()
@@ -736,6 +797,17 @@ for _, tab in ipairs({soloTab, teamTab}) do
         duelLabel()
     end)
 end
+train.Activated:Connect(function()
+    if not menu.Visible or not train.Interactable or GuiService.MenuIsOpen or rangeRequest
+        or readyRequest or player:GetAttribute("IronYardDuelReady") or PracticeMode.active(player)
+        or player:GetAttribute("IronYardDuelTravel") == "CONNECTING" then return end
+    local session = PracticeMode.session(player)
+    rangeError = nil
+    rangeRequest = {session = session, notice = player:GetAttribute("IronYardPracticeNotice"),
+        deadline = Workspace:GetServerTimeNow() + REQUEST_CONFIRMATION_SECONDS}
+    duelLabel()
+    remotes.SetPracticeRange:FireServer(true, session)
+end)
 search.Activated:Connect(function()
     if not menu.Visible or not search.Visible or not search.Interactable then return end
     local start = player:GetAttribute("IronYardDuelReady") ~= true
@@ -743,7 +815,7 @@ search.Activated:Connect(function()
     if start then setMenu(false) end
 end)
 local function replyToInvitation(accept)
-    if menu.Visible and not requestPending and displayedInvitation then
+    if menu.Visible and not requestPending and not rangeRequest and displayedInvitation then
         if Workspace:GetServerTimeNow() < displayedInviteExpiry then
             sendReadyRequest({
                 enabled = accept,
@@ -760,6 +832,7 @@ invite.Activated:Connect(function() replyToInvitation(true) end)
 decline.Activated:Connect(function() replyToInvitation(false) end)
 UserInputService.InputBegan:Connect(function(input, used)
     if used or playerGui:GetAttribute("IronYardSettingsOpen") == true then return end
+    if playerGui:GetAttribute("IronYardHub") then return end
     local gamepadShortcut = input.KeyCode == Enum.KeyCode.ButtonR3
         and GamepadCombatPolicy.isGamepad(input.UserInputType.Name)
     local practicing = PracticeMode.active(player)
@@ -777,7 +850,7 @@ GuiService.MenuClosed:Connect(syncMenuSelection)
 GuiService.MenuOpened:Connect(updateDrillAction)
 GuiService.MenuClosed:Connect(updateDrillAction)
 for _, name in ipairs({
-    "IronYardDuelReady", "IronYardDuelTravel", "IronYardDuelInvitation", SEARCH_STARTED_ATTRIBUTE,
+    "KitLanguage", "IronYardPracticeNotice", "IronYardDuelReady", "IronYardDuelTravel", "IronYardDuelInvitation", SEARCH_STARTED_ATTRIBUTE,
     OUTGOING_INVITE_ATTRIBUTE, teammateAttribute,
 }) do
     player:GetAttributeChangedSignal(name):Connect(duelLabel)
@@ -803,6 +876,9 @@ local function watchRosterPlayer(other)
     if menu.Visible and syncInviteRow(other) then refreshInviteRows() end
     task.defer(duelLabel)
 end
+playerGui:GetAttributeChangedSignal("IronYardOpenDuels"):Connect(function()
+    if not menu.Visible and not PracticeMode.active(player) then toggleDuel() end
+end)
 Players.PlayerAdded:Connect(watchRosterPlayer)
 Players.PlayerRemoving:Connect(function(other)
     local connections = travelConnections[other]
@@ -830,50 +906,53 @@ local countdownBestLabels = {
 }
 
 local function practiceReadout()
+    local spar=player:GetAttribute("IronYardSpar")
+    if spar then return L("SPARRING  /  EVADE + FIRE"),MatchLanguage.spar(player,spar),nil,L("RED FLASH · SIDESTEP") end
     local drill = PracticeMode.drill(player)
     if drill then
         local now = Workspace:GetServerTimeNow()
-        local title = drill.mode == PracticeMode.OPEN_DRILL and "DRILL" or (PracticeMode.drillLabel(drill.mode) .. " DRILL")
+        local title = drill.mode == PracticeMode.OPEN_DRILL and L("DRILL") or (L(PracticeMode.drillLabel(drill.mode)) .. L(" DRILL"))
         if now < drill.startsAt then
             local remaining = drill.startsAt - now
             local seconds = math.ceil(remaining)
             local best, status = PracticeMode.drillBest(player, drill.mode)
-            local score, goal = "GET READY", "LOADING PERSONAL BEST"
+            local score, goal = L("GET READY"), L("LOADING PERSONAL BEST")
             if best then
-                score = PracticeMode.drillReadout(best)
-                goal = countdownBestLabels[status] or "LAST KNOWN BEST"
+                score = PracticeMode.drillReadout(best, L)
+                goal = L(countdownBestLabels[status]) or L("LAST KNOWN BEST")
             elseif status == "READY" or status == "STUDIO" then
-                goal = FIRST_RECORD_GOAL
+                goal = L(FIRST_RECORD_GOAL)
             elseif status == "LOAD_RETRY" then
-                goal = "PERSONAL BEST UNAVAILABLE"
+                goal = L("PERSONAL BEST UNAVAILABLE")
             end
-            return string.format("%s STARTS IN %ds", title, seconds), score, remaining - seconds + 1, goal
+            return string.format(L("%s STARTS IN %ds"), title, seconds), score, remaining - seconds + 1, goal
         elseif now < drill.endsAt then
             local remaining = drill.endsAt - now
             local seconds = math.ceil(remaining)
-            return string.format("%s  /  %ds", title, seconds), PracticeMode.drillReadout(drill),
-                remaining - seconds + 1
+            local best, status = PracticeMode.drillBest(player, drill.mode)
+            return string.format("%s  /  %ds", title, seconds), PracticeMode.drillReadout(drill, L),
+                remaining - seconds + 1, PracticeMode.liveGoal(drill, best, status, L)
         elseif not drill.finished then
-            return title, "TIME UP"
+            return title, L("TIME UP")
         elseif now < drill.endsAt + 8 then
-            local resultTitle = title .. " COMPLETE"
+            local resultTitle = string.format(L("%s COMPLETE"),title)
             local best, status = PracticeMode.drillBest(player, drill.mode)
             local matchesBest = best and PracticeMode.encodeDrillBest(best) == PracticeMode.encodeDrillBest(drill)
             if matchesBest and (drill.newBest or not drill.baselineKnown) then
                 if status == "STUDIO" and drill.newBest then
-                    resultTitle = drill.previousBest and "NEW SESSION BEST" or "FIRST SESSION BEST"
+                    resultTitle = drill.previousBest and L("NEW SESSION BEST") or L("FIRST SESSION BEST")
                 elseif status == "SAVING" then
-                    resultTitle = "SAVING PERSONAL BEST"
+                    resultTitle = L("SAVING PERSONAL BEST")
                 elseif status == "SAVE_RETRY" then
-                    resultTitle = "PERSONAL BEST UNSAVED"
+                    resultTitle = L("PERSONAL BEST UNSAVED")
                 elseif status == "READY" then
                     if not drill.baselineKnown then
-                        resultTitle = "PERSONAL BEST SAVED"
+                        resultTitle = L("PERSONAL BEST SAVED")
                     elseif not drill.previousBest then
-                        resultTitle = "FIRST PERSONAL BEST"
+                        resultTitle = L("FIRST PERSONAL BEST")
                     else
-                        resultTitle = drill.mode == PracticeMode.OPEN_DRILL and "NEW PERSONAL BEST"
-                            or ("NEW " .. PracticeMode.drillLabel(drill.mode) .. " BEST")
+                        resultTitle = drill.mode == PracticeMode.OPEN_DRILL and L("NEW PERSONAL BEST")
+                            or string.format(L("NEW %s BEST"), L(PracticeMode.drillLabel(drill.mode)))
                     end
                 end
             end
@@ -885,28 +964,33 @@ local function practiceReadout()
             end
             local comparison
             if previousBest then
-                comparison = PracticeMode.drillBestGap(drill, previousBest)
+                comparison = PracticeMode.drillBestGap(drill, previousBest, L)
             elseif (drill.baselineKnown or status == "READY") and not best and drill.targetsDown == 0 then
-                comparison = FIRST_RECORD_GOAL
+                comparison = L(FIRST_RECORD_GOAL)
             elseif not drill.baselineKnown and not matchesBest then
-                comparison = "PREVIOUS BEST UNAVAILABLE"
+                comparison = L("PREVIOUS BEST UNAVAILABLE")
             end
-            return resultTitle, PracticeMode.drillReadout(drill), math.min(1, drill.endsAt + 8 - now), comparison
+            return resultTitle, PracticeMode.drillReadout(drill, L), math.min(1, drill.endsAt + 8 - now), comparison
         end
     end
 
     local shots, hits, targets, revision = PracticeMode.stats(player)
-    local detailText = "TRY ALL 5 WEAPONS  ·  SETTINGS TO EXIT"
+    local detailText = L("TRY ALL 8 WEAPONS")
     if shots > 0 then
         local accuracy = PracticeMode.accuracy(shots, hits)
-        detailText = string.format("%d%% ACC  ·  %d/%d HITS  ·  %d DOWN", accuracy, hits, shots, targets)
+        detailText = string.format(L("%d%% ACC  ·  %d/%d HITS  ·  %d DOWN"), accuracy, hits, shots, targets)
     elseif revision and revision > 0 then
-        detailText = "0/0 HITS  ·  0 DOWN"
+        detailText = L("0/0 HITS  ·  0 DOWN")
     end
     local mode = PracticeMode.drillMode(player)
-    local title = mode == PracticeMode.OPEN_DRILL and "IRON YARD  /  PRACTICE RANGE"
-        or ("PRACTICE RANGE  /  " .. PracticeMode.drillLabel(mode))
-    return title, detailText
+    local title = mode == PracticeMode.OPEN_DRILL and L("IRON YARD  /  PRACTICE RANGE")
+        or (L("PRACTICE RANGE  /  ") .. L(PracticeMode.drillLabel(mode)))
+    local settingsKey = gamepadActive() and "START" or (UserInputService.TouchEnabled and "SET" or "M")
+    local sparResult=MatchLanguage.spar(player,player:GetAttribute("IronYardSparResult"))
+    if not sparResult and shots>0 then
+        title=PracticeMode.impactLabel(player,playerGui:GetAttribute(PracticeMode.IMPACT_ATTRIBUTE),L) or title
+    end
+    return title, sparResult or detailText, nil, settingsKey .. L("  ›  BACK TO FFA")
 end
 
 local function update()
@@ -949,63 +1033,72 @@ local function update()
             end)
         end
     elseif matchMode == "DUEL" and phase ~= "COUNTDOWN" and phase ~= "WAITING" then
-        local score = myWins and string.format(teamDuel and "TEAM %d : %d RIVALS" or "YOU %d : %d RIVAL",
+        local score = myWins and string.format(teamDuel and L("TEAM %d : %d RIVALS") or L("YOU %d : %d RIVAL"),
             myWins, rivalWins)
             or string.format("A %d : %d B", duelScoreA, duelScoreB)
         if phase == "LIVE" then
             headerText = string.format("%s  |  %d · %s", arenaTitle, duelBout, clock)
             local spectating = playerGui:GetAttribute("IronYardSpectating")
-            detailText = spectating and ("SPECTATING TEAMMATE   /   " .. score)
-                or ("FIRST TO 5   /   " .. score)
+            detailText = spectating and (L("SPECTATING TEAMMATE   /   ") .. score)
+                or (L(DuelReadout.stakes(myWins, rivalWins)) .. "   /   " .. score)
         elseif phase == "DUEL_PREP" then
             headerText = string.format("%s  /  %ds   ·   %s",
                 arenaTitle, math.clamp(seconds, 1, 3), score)
             local character = player.Character
             local pad = character and character:GetAttribute("IronYardDuelPad")
-            detailText = DuelSpawnPlan.padLabel(pad, duelArena) or "PREPARE"
+            local location = DuelSpawnPlan.padLabel(pad, duelArena) or L("PREPARE")
+            detailText = L(location)
+            if myWins then
+                local rivalId = scoreReaderId == duelAId and duelBId or duelAId
+                local rival = Players:GetPlayerByUserId(rivalId)
+                if rival then
+                    detailText ..= (teamDuel and L("  /  VS TEAM ") or "  /  VS ") .. rival.DisplayName
+                end
+            end
         elseif phase == "DUEL_BREAK" then
-            headerText = string.format("%s  |  NEXT IN %ds",
-                boutLabel or "DUEL", seconds)
+            headerText = string.format(L("%s  |  NEXT IN %ds"),
+                L(boutLabel) or "DUEL", seconds)
             detailText = score
         else
-            headerText = "DUEL FINISHED"
-            detailText = (Workspace:GetAttribute("NeonMatchWinner") or "DRAW")
+            headerText = L("DUEL FINISHED")
+            local winner = Workspace:GetAttribute("NeonMatchWinner") or "DRAW"
+            detailText = (winner=="DRAW" and L("DRAW") or winner)
                 .. "   /   " .. score
         end
     elseif phase == "WAITING" then
-        headerText = "IRON YARD  |  FREIGHT TERMINAL"
+        headerText = L("IRON YARD  |  FREIGHT TERMINAL")
         if Workspace:GetAttribute("IronYardDedicatedDuel") then
             local travel = player:GetAttribute("IronYardDuelTravel")
             if travel == "FAILED" then
-                detailText = "RETURN FAILED · TRY BACK TO FFA"
+                detailText = L("RETURN FAILED · TRY BACK TO FFA")
             elseif travel == "RETURNING" then
-                detailText = states.RETURNING
+                detailText = L(states.RETURNING)
             else
-                local waiting = teamDuel and string.format("2v2  ·  %d/4 ARRIVED",
-                    Workspace:GetAttribute("IronYardDuelArrivedCount") or 0) or "WAITING FOR OPPONENT"
+                local waiting = teamDuel and string.format(L("2v2  ·  %d/4 ARRIVED"),
+                    Workspace:GetAttribute("IronYardDuelArrivedCount") or 0) or L("WAITING FOR OPPONENT")
                 detailText = seconds > 0 and string.format("%s  /  %ds", waiting, seconds) or waiting
             end
         else
-            detailText = "WAITING FOR OPERATORS"
+            detailText = L("WAITING FOR OPERATORS")
         end
     elseif phase == "COUNTDOWN" then
-        headerText = string.format("ROUND %d  |  STARTING", count + 1)
+        headerText = string.format(L("ROUND %d  |  STARTING"), count + 1)
         local localDuel = Workspace:GetAttribute("IronYardDuelLocal")
             and readyCount == 2 and #Players:GetPlayers() == 2
         detailText = (Workspace:GetAttribute("IronYardDedicatedDuel") or localDuel)
-            and ((teamDuel and "2v2 NEXT  /  " or "1v1 DUEL NEXT  /  ") .. seconds .. "s")
-            or string.format("FIRST TO %d ELIMINATIONS   /   %ds", target, seconds)
+            and ((teamDuel and L("2v2 NEXT  /  ") or L("1v1 DUEL NEXT  /  ")) .. seconds .. "s")
+            or string.format(L("FIRST TO %d ELIMINATIONS   /   %ds"), target, seconds)
     elseif phase == "LIVE" then
-        headerText = string.format("ROUND %d  |  %s", count, clock)
+        headerText = string.format(L("ROUND %d  |  %s"), count, clock)
         local character = player.Character
         local shieldEnd = character and character:GetAttribute("NeonSpawnProtectedUntil") or 0
         local secondsOfShield = math.max(0, math.ceil(shieldEnd - Workspace:GetServerTimeNow()))
-        local suffix = secondsOfShield > 0 and ("  |  SHIELD " .. secondsOfShield .. "s") or ""
-        detailText = string.format("KILLS %d/%d   |   %d BOTS", kills, target, botCount) .. suffix
+        local suffix = secondsOfShield > 0 and (L("  |  SHIELD ") .. secondsOfShield .. "s") or ""
+        detailText = string.format(L("KILLS %d/%d   |   %d BOTS"), kills, target, botCount) .. suffix
     else
-        headerText = "ROUND FINISHED"
+        headerText = L("ROUND FINISHED")
         local who = Workspace:GetAttribute("NeonMatchWinner") or "DRAW"
-        detailText = (who == "DRAW" and "DRAW" or "WINNER: " .. who) .. "  |  " .. clock
+        detailText = (who == "DRAW" and L("DRAW") or L("WINNER: ") .. who) .. "  |  " .. clock
     end
     -- Server attributes may replicate redundantly. Only dirty text
     -- reaches Roblox UI properties; score/time changes remain immediate.
@@ -1016,6 +1109,10 @@ local function update()
     if drillNote.Visible ~= showDrillNote then drillNote.Visible = showDrillNote end
     updateDuelProgress(matchMode, phase, myWins, rivalWins)
 end
+
+UserInputService.LastInputTypeChanged:Connect(function()
+    if PracticeMode.active(player) then update() end
+end)
 
 local function connectStats(stats)
     statsGeneration += 1
@@ -1070,7 +1167,13 @@ end
 player.CharacterAdded:Connect(bindDuelPad)
 player.CharacterRemoving:Connect(function() bindDuelPad(nil) end)
 player:GetAttributeChangedSignal("IronYardDuelTravel"):Connect(update)
+player:GetAttributeChangedSignal("KitLanguage"):Connect(update)
+player:GetAttributeChangedSignal("KitLanguage"):Connect(updateDrillAction)
 playerGui:GetAttributeChangedSignal("IronYardSpectating"):Connect(update)
+playerGui:GetAttributeChangedSignal(PracticeMode.IMPACT_ATTRIBUTE):Connect(update)
+for _,key in ipairs({"IronYardSpar","IronYardSparResult"}) do
+    player:GetAttributeChangedSignal(key):Connect(function() updateDrillAction() update() end)
+end
 player:GetAttributeChangedSignal(PracticeMode.STATS_ATTRIBUTE):Connect(update)
 player:GetAttributeChangedSignal(PracticeMode.DRILL_ATTRIBUTE):Connect(update)
 player:GetAttributeChangedSignal(PracticeMode.DRILL_ATTRIBUTE):Connect(updateDrillAction)
@@ -1080,7 +1183,7 @@ player:GetAttributeChangedSignal(PracticeMode.DRILL_MODE_ATTRIBUTE):Connect(func
     updateDrillAction()
     update()
 end)
-for _, weaponId in ipairs(WeaponConfig.Order) do
+for _, weaponId in ipairs(WeaponConfig.All) do
     local bestAttribute, statusAttribute = PracticeMode.drillBestAttributes(weaponId)
     player:GetAttributeChangedSignal(bestAttribute):Connect(update)
     player:GetAttributeChangedSignal(statusAttribute):Connect(update)

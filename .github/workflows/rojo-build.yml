@@ -60,6 +60,7 @@ jobs:
           ./luau scripts/test_bot_environment_filter_policy.luau
           ./luau scripts/test_bot_perf_profile.luau
           ./luau scripts/test_client_frame_window.luau
+          python3 scripts/test_perf_capture.py ./luau
           ./luau scripts/test_weapon_render_diagnostics.luau
           ./luau scripts/test_bot_movement_progress.luau
           ./luau scripts/test_bot_combat_response.luau
@@ -114,6 +115,17 @@ jobs:
           ./luau scripts/test_weapon_cadence.luau
           ./luau scripts/test_fire_epoch_policy.luau
           ./luau scripts/test_automatic_fire_cadence.luau
+          ./luau scripts/test_slide_jump.luau
+          ./luau scripts/test_expansion.luau
+          ./luau scripts/test_yard_style.luau
+          ./luau scripts/test_expansion_aim.luau
+          ./luau scripts/test_touch_placement.luau
+          python3 scripts/check_match_language.py
+          python3 scripts/test_smoke_visibility.py ./luau
+          python3 scripts/test_tactical_audio.py ./luau
+          python3 scripts/test_weapon_transactions.py ./luau
+          python3 scripts/test_operator_hub.py ./luau
+          python3 scripts/test_briefing.py ./luau
           ./luau scripts/test_gamepad_combat_policy.luau
           ./luau scripts/test_weapon_spread_policy.luau
           ./luau scripts/test_aim_stance_policy.luau

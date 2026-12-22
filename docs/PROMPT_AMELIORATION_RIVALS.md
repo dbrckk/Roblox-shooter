@@ -8,6 +8,18 @@ Agis comme responsable produit et développeur Roblox d’IRON YARD. Continue le
 2. Prends la version publique 126 comme base. Les essais sur le smartphone du joueur reprendront à sa demande. Poursuis les améliorations avec les vérifications automatisées disponibles. La vérification du retour groupé avec quatre clients Roblox reste ouverte. Les objectifs FFA et Shift Lead sont enregistrés à part des XP. La simulation a vérifié un aller-retour par la version 107. Le test de reconnexion de la progression FFA avec le DataStore Roblox reste à faire. [Publication de la version 126](https://github.com/dbrckk/Roblox-shooter/actions/runs/44741072980)
 3. Exécute un lot cohérent par intervention. Corrige d’abord tout blocage constaté dans le parcours normal. Favorise ensuite fiabilité, équité, maintenabilité, performances et finition. [Ordre des prochains lots](#prochain-cycle-de-progression)
 
+## Lot local après la version 126
+
+Le saut spécial consomme une seule glissade, dans les 420 premières millisecondes. L’AR-24 attend le temps restant avant le prochain tir autorisé. Les duels annoncent la manche décisive et protègent le retour en FFA contre les doubles appuis. Sur écran tactile, les effets suivent la charge et les informations secondaires se masquent si la place manque.
+
+Comparer avec la version 126 dans le stand et le terminal, sur le même appareil et au même niveau graphique. Mesurer 240 images par scène avec PERF, relever P95 et P99 et filmer la sortie de sprint, la rafale en visée et les impacts sur métal. Vérifier en partie les scores 4–3 et 4–4, le retour en FFA et la lisibilité des quatre secteurs. Mesures sur appareil et publication en attente.
+
+### Parcours solo et stand
+
+En FFA, ouvrir **DUELS → 1v1** sans adversaire disponible et sélectionner **TRAIN SOLO · RANGE**. Une recherche en cours doit être annulée avant l’entrée. Tester le refus dans les cinq secondes suivant un combat, le réessai, puis le retour par **SET → BACK TO FFA**. En Studio solo, le bouton apparaît directement dans **DUELS**.
+
+Les cibles indiquent leur distance horizontale depuis la ligne de départ (20, 44, 66, 89 et 113 studs) et décomptent les cinq secondes avant réapparition. Pendant les défis, la troisième ligne du HUD compare le score au record du mode choisi. Les simulations couvrent les égalités départagées à la précision, les réponses tardives et la suppression des anciennes cibles. Vérifier en moteur les étiquettes sur petit écran et la navigation manette.
+
 ## Prochain cycle de progression
 
 **Collection publiée en version 104.** Les simulations couvrent le choix d’une finition débloquée, le refus d’une finition verrouillée et la récupération après reconnexion. L’utilisation du DataStore en partie reste à vérifier sur un serveur de la version 104. [Fonctionnement et stockage](PROGRESSION_PERSISTENCE.md#collection-des-finitions)
@@ -141,3 +153,75 @@ Corriger la première impression du 1v1. Le briefing FFA utilise le même bandea
 **Votes de revanche.** Le serveur accepte un vote ou son annulation uniquement depuis les résultats de la série en cours. La simulation rejoue les actions des deux joueurs et vérifie qu’un ancien écran ne peut ni compter un vote ni annuler un choix de la nouvelle série.
 
 **Confirmation de la revanche.** Le bouton indique immédiatement l’envoi d’un vote ou d’une annulation. Les appuis répétés pendant l’attente ne renvoient pas l’action et la manette garde sa sélection. Le bouton accepte un réessai après trois secondes sans confirmation. La simulation vérifie également qu’un troisième joueur reste en FFA et qu’un retour échoué peut être relancé après le réessai automatique.
+
+### Suivi local — reconnexion et maîtrises
+
+Le test de départ pendant une sauvegarde lente passe désormais avec conservation des gains et des préférences. Choix de la finition dans Carrière puis Maîtrise des armes. Voir docs/EXTENSION.md pour la preuve simulée. La persistance réelle lors du passage FFA vers une salle réservée reste à vérifier.
+
+### Suivi local — transfert entre serveurs
+
+Le scénario de départ prématuré après annulation passe avec la confirmation de salle V2. Vérifications simulées dans test_duel_network.py et test_expansion.luau. Prochain contrôle en conditions réelles avec deux serveurs et quatre joueurs, y compris interruption après confirmation.
+
+### Suivi local — mesure des budgets d’image
+
+Correction du faux dépassement à 30 FPS et ajout du budget 60 FPS. Tests synthétiques dans test_client_frame_window.luau et test_perf_capture.py. Protocole dans docs/EXTENSION.md. Aucune mesure sur appareil déduite des simulations.
+
+### Lot pilote visuel — vérifications ouvertes
+
+Inspection, aperçu 3D de l’arme équipée, palettes et VFX intégrés au projet local. Rendu Blender indépendant des essais Roblox. Valider en priorité les cadrages AR-24 et le chargement PBR sur le terminal, puis les autres cartes et les profils mobiles. Prototypes hors moteur et étapes d’intégration dans docs/EXTENSION.md.
+
+### Accueil — opérateur 3D
+
+Présentation de tenue intégrée au hub avec rotation manuelle. Test de projection et navigation hors moteur ajouté à la CI. Prochain contrôle visuel sur écran compact en français et anglais avec avatar chargé ou en réapparition.
+
+### Combat — visée et rechargement
+
+Le test test_weapon_transactions.py reproduisait un tir accepté avant remplissage tardif. Il passe après correction pour sept armes. test_expansion_aim.luau couvre les courbes et positions de visée des trois variantes. Les calculs à 25, 100 et 180 studs ne mesurent ni le taux de réussite en jeu ni la latence perçue.
+
+### Mobile — placement du tir et de la visée
+
+Éditeur du hub et préférence KitPlacement. Tests hors moteur sur sept formats, trois tailles, inversion et sauvegarde simulée. Contrôler sur téléphone le glissement, le saut simultané, la rotation et la réouverture après reconnexion.
+
+### Parcours de duel — français et anglais
+
+Le menu 2v2 précise qu’un duo peut chercher sur plusieurs serveurs. Le test réseau vérifie le changement de langue avec une invitation et un vote en attente sans modifier les noms ni dupliquer les actions. Vérifier la lisibilité des textes sur téléphone.
+
+### Stand — consignes et résultats français
+
+Ajout de scénarios de changement de langue en exercice et duel IA. Les contrôles du catalogue couvrent les doublons, les clés littérales et les paramètres de formatage. Les essais de lisibilité restent à effectuer sur Android.
+
+### Fumigène — perception et fin de manche
+
+La simulation test_smoke_visibility.py couvre les intersections, l’acquisition des cibles par les bots, la mémoire, les nuages superposés et le nettoyage du voile. La comparaison visuelle entre appareils reste ouverte.
+
+### Audio tactique
+
+Ajout des rebonds et des deux signatures de grenade. La simulation test_tactical_audio.py vérifie les limites, la réutilisation et le délai théorique avec un retard intermédiaire. Écoute spatiale réelle encore à réaliser.
+
+Historique de carrière livré. Tests Luau simulés de la revanche 2v2 avec forfait, de la reprise après perte de confirmation de sauvegarde et de la navigation française. Vérifier aussi la persistance entre serveurs Roblox et le rendu sur téléphone réel.
+
+Retour au lobby — sauvegarde anticipée testée en simulation avec confirmation perdue et nouveau résultat pendant la reprise. La visibilité immédiate interserveur reste à vérifier en jeu.
+
+PERF — interruptions temporaires couvertes par test simulé. Pour les essais physiques conserver les relevés hors Studio avec comparable=true et noter appareil, parcours et profil graphique.
+
+Grenades — réutilisation et nettoyage des effets testés en simulation. Vérifier visuellement les silhouettes en bord de fumée et les étincelles en mouvement sous Roblox sur les trois profils.
+
+Guide FFA — traduction des douze combinaisons action/périphérique et objectif dynamique testés en Luau. Vérifier en Studio une attente de plus de 60 secondes dans le hub avant la première entrée en FFA et un changement de manette pendant une indication.
+
+Test automatisé du contrôleur de première partie ajouté à la CI. Simulation de 95 s au lobby, 80 s dans les réglages, 75 s au stand, bascule tactile/manette/clavier et ouverture du menu des duels avant la glissade.
+
+Voies de duel — 36 trajets testés sur grille de collision statique avec gabarit de 4 × 6 studs. Vérifier lisibilité et déplacements avec avatars réels en Studio.
+
+Sorting Bay — test géométrique de 225 segments entre départs opposés à 6 studs de haut, avec décalages latéraux de ±2 studs. Contrôler les tirs après saut et les franchissements dans Studio.
+
+Repères de départ — tests Luau des 36 positions FR/EN et des échanges de côté 2v2 des halls. Contrôler la troncature du nom adverse sur petit écran.
+
+Comparateur — formule par plomb partagée avec le serveur, sans changement de réglage. Parcours français simulé, contrôle des bornes de portée et des dégâts aux distances entières.
+
+### Recette de la version locale enrichie
+
+Voir les scénarios Carrière, mixage et modèles en jeu dans EXTENSION.md. Avant de qualifier la version, conserver les preuves suivantes avec le numéro de build.
+
+- Serveur de test Roblox à deux puis quatre clients. Vérifier transfert, adversaire absent, déconnexion en manche, forfait, revanche unanime, retour groupé et récupération des réglages et résultats après reconnexion. Répéter avec un refus de revanche.
+- PC Windows 11, GTX 1650 à 1080p et Galaxy A52 Android à résolution native comme cibles de référence proposées. Pour chaque profil, capturer trois séries PERF de 240 images après échauffement avec MicroProfiler, au lobby et au stand à un joueur puis en FFA à huit avec fumée et tirs croisés sur chacune des cinq cartes. Comparer les temps d’image médians et p95 à 16,7 ms sur PC et 33,3 ms sur Android. Vérifier sur les captures que silhouettes, impacts et couverts restent lisibles.
+- Manette et écran tactile compact en français puis anglais. Vérifier accès aux quatre parcours, sélection des finitions, volumes, historique et retour au jeu. Garder le classé fermé tant que la fiabilité et le remplissage ne sont pas établis.

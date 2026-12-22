@@ -33,6 +33,13 @@ local SHELLS = {
         arc = 0.40, spin = 5.9 },
 }
 
+SHELLS.VectorSMG = table.clone(SHELLS.Pistol)
+SHELLS.VectorSMG.duration = 0.29
+SHELLS.VectorSMG.travel = {0.83,-0.28,0.28}
+SHELLS.Marksman = table.clone(SHELLS.AssaultRifle)
+SHELLS.Marksman.size = {0.29,0.10,0.10}
+SHELLS.Marksman.arc = 0.39
+
 -- ECO skips optional casings. On balanced Android, every second AR shot
 -- ejects one; heavy weapons and all desktop/QUALITY shots remain visible.
 -- Deterministic admission avoids Random allocation on every RenderStepped.
@@ -42,7 +49,7 @@ function Policy.plan(weaponId, preset, touch, shotNumber)
         or shotNumber % 1 ~= 0 or preset == "ECO" then return nil end
     local shell = SHELLS[weaponId]
     if not shell then return nil end
-    if weaponId == "AssaultRifle" and touch == true
+    if (weaponId == "AssaultRifle" or weaponId == "VectorSMG") and touch == true
         and preset ~= "QUALITY" and shotNumber % 2 ~= 0 then
         return nil
     end

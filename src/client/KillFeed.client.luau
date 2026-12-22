@@ -16,11 +16,12 @@ gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
+local TouchLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TouchLayout"))
 local touch = UserInputService.TouchEnabled
 local frame = Instance.new("Frame")
 frame.Name = "Feed"
 frame.AnchorPoint = touch and Vector2.new(0, 0) or Vector2.new(1, 0)
-frame.Position = touch and UDim2.fromOffset(12, 113) or UDim2.new(1, -12, 0, 92)
+frame.Position = touch and UDim2.fromOffset(60, 138) or UDim2.new(1, -12, 0, 92)
 frame.Size = touch and UDim2.fromOffset(200, 72) or UDim2.fromOffset(290, 165)
 frame.BackgroundTransparency = 1
 frame.Parent = gui
@@ -42,14 +43,14 @@ local function updateFeedLayout()
     if not touch then return end
     local camera = Workspace.CurrentCamera
     if not camera then return end
-    local viewport = camera.ViewportSize
-    local width = math.min(234, math.max(136, math.floor(viewport.X * 0.38)))
-    frame.Size = UDim2.fromOffset(width, 72)
-    -- In very narrow portrait displays, priority goes to weapon controls.
-    frame.Visible = viewport.X >= 360
+    local lane = TouchLayout.readouts(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
+    frame.Size = UDim2.fromOffset(lane.feedWidth, 72)
+    frame.Position = UDim2.fromOffset(lane.x, lane.feedY)
+    frame.Visible = lane.feed
         and Workspace:GetAttribute("NeonMatchPhase") == "LIVE"
         and gui.Parent:GetAttribute("IronYardBriefingOpen") ~= true
 end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateFeedLayout)
 local matchConnection =
     Workspace:GetAttributeChangedSignal("NeonMatchPhase"):Connect(updateFeedLayout)
 local briefingConnection =
@@ -86,7 +87,10 @@ local function addEntry(info)
     row.LayoutOrder = -serial
     row.Size = touch and UDim2.new(1, -4, 0, 31)
         or UDim2.fromOffset(270, 31)
-    row.BackgroundColor3 = Color3.fromRGB(43, 48, 47)
+    local mine = info.attackerId == player.UserId
+    local lost = info.targetId == player.UserId
+    row.BackgroundColor3 = mine and Color3.fromRGB(24, 81, 69)
+        or lost and Color3.fromRGB(103, 45, 37) or Color3.fromRGB(43, 48, 47)
     row.BackgroundTransparency = 0.15
     row.BorderSizePixel = 0
     row.Parent = frame
@@ -109,8 +113,13 @@ local function addEntry(info)
     text.TextSize = 11
     text.TextXAlignment = Enum.TextXAlignment.Left
     text.TextTruncate = Enum.TextTruncate.AtEnd
-    local tag = info.headshot and " [HEADSHOT]" or ""
-    text.Text = string.sub(info.attacker, 1, 18) .. "  >  " .. string.sub(info.target, 1, 18) .. tag
+    local function short(name)
+        local boundary = utf8.offset(name, touch and 8 or 16)
+        return boundary and boundary <= #name and name:sub(1, boundary - 1) .. "…" or name
+    end
+    local tag = info.headshot and (touch and "HS  " or "HEADSHOT  ") or ""
+    text.Text = tag .. (mine and "YOU" or short(info.attacker)) .. "  >  "
+        .. (lost and "YOU" or short(info.target))
     text.Parent = row
 
     table.insert(entries, 1, row)

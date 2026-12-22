@@ -31,3 +31,27 @@ for device, actions in pairs(expected) do
     end
 end
 print("IRON YARD first-match guidance: objective, progression and three device bindings passed")
+shown.DUEL = true
+assert(Guide.nextAction(completed, shown) == "SLIDE")
+completed.SLIDE = true
+assert(Guide.nextAction(completed, shown) == nil)
+completed.SLIDE = false
+shown.SLIDE = true
+assert(Guide.nextAction(completed, shown) == nil)
+for device, binding in pairs({keyboard="HOLD SHIFT + PRESS C", touch="TAP RUN, THEN SLIDE", gamepad="HOLD L3 + PRESS B"}) do
+    local _, control = Guide.prompt("SLIDE", device)
+    assert(control == binding)
+end
+
+local Language=require("../src/shared/MatchLanguage")
+local player={LocaleId="fr-fr",GetAttribute=function(self,key) return self[key] end}
+local function translate(key) return Language.text(player,key) end
+assert(Guide.objective(20,translate)=="OBJECTIF · 20 ÉLIMINATIONS")
+for device in pairs(expected) do
+    for _,action in ipairs({"FIRE","RELOAD","DUEL","SLIDE"}) do
+        local heading,control=Guide.prompt(action,device)
+        assert(translate(heading)~=heading and translate(control)~=control)
+    end
+end
+player.KitLanguage="EN"
+assert(Guide.objective(20,translate)==Guide.objective(20))

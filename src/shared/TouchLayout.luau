@@ -124,6 +124,24 @@ end
 
 -- Also reserve a reachable settings button outside the firing cluster.
 -- Per-frame runtime cost is zero: this function runs only on resize/preset changes.
+-- Keep secondary readouts between the menu lane and the center reticle.
+function Layout.readouts(width, height)
+    local x = Layout.MENU_BUTTONS.Duel.x + Layout.MENU_BUTTONS.Duel.w + 8
+    local room = math.floor(width / 2) - 25 - x
+    local scale = math.clamp(math.min(width / 1000, height / 600), 0.73, 1)
+    return {
+        x = x, y = 90, scale = scale,
+        career = room >= math.ceil(205 * scale) and height >= 280,
+        feed = room >= math.ceil(205 * scale) and height >= 370,
+        feedY = 96 + math.ceil(42 * scale), feedWidth = math.clamp(room, 136, 234),
+    }
+end
+
+-- Swap complete hit rectangles, retaining the native jump exclusion.
+function Layout.swapAim(buttons)
+    buttons.Fire, buttons.Aim = buttons.Aim, buttons.Fire
+end
+
 function Layout.check(width, height, buttons)
     for menuName, menu in pairs(Layout.MENU_BUTTONS) do
         if menu.x < 0 or menu.y < 88 or menu.x + menu.w > width or menu.y + menu.h > height then
@@ -157,6 +175,27 @@ function Layout.check(width, height, buttons)
             end
         end
     end
+    return true
+end
+
+-- Validate the entire candidate before committing either pad. Orientation
+-- changes may invalidate an otherwise valid preference on a different device.
+function Layout.place(width,height,buttons,jump,values)
+    if not values then return false end
+    local candidate=table.clone(buttons)
+    for i,name in ipairs({"Fire","Aim"}) do
+        local x,y=values[2*i-1],values[2*i]
+        if x==0 and y==0 then continue end
+        local r=buttons[name]
+        local moved=box(width*x/1000-r.w/2,height*y/1000-r.h/2,r.w,r.h)
+        if moved.x<width/2 or intersects(moved,box(width/2-30,height/2-30,60,60)) then return false end
+        if jump and jump.w>0 and jump.h>0 and intersects(moved,{
+            x=jump.x-JUMP_CLEARANCE,y=jump.y-JUMP_CLEARANCE,
+            w=jump.w+2*JUMP_CLEARANCE,h=jump.h+2*JUMP_CLEARANCE}) then return false end
+        candidate[name]=moved
+    end
+    if not Layout.check(width,height,candidate) then return false end
+    buttons.Fire,buttons.Aim=candidate.Fire,candidate.Aim
     return true
 end
 

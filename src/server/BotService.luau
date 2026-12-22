@@ -250,6 +250,7 @@ end
 
 -- Target acquisition balances line-of-sight, distance and target persistence.
 -- Bots no longer chase the nearest enemy through an opaque warehouse wall.
+local Tactical = require(script.Parent.TacticalService)
 local function getTargetModel(bot, limit)
     local now = os.clock()
     local origin = bot.head.Position
@@ -270,17 +271,19 @@ local function getTargetModel(bot, limit)
         local visible = false
         local visibleAimPoint = nil
         if direction:Dot(direction) <= limit * limit then
-            BotPerfService.count("targetRay")
-            local ray = Workspace:Raycast(origin, direction, params)
-            visible = ray ~= nil and ray.Instance:IsDescendantOf(model)
+            if not Tactical.obscured(origin,direction) then
+                BotPerfService.count("targetRay")
+                local ray = Workspace:Raycast(origin, direction, params)
+                visible = ray ~= nil and ray.Instance:IsDescendantOf(model)
+            end
             if visible then
                 visibleAimPoint = head.Position
             else
                 local torso = model:FindFirstChild("Torso") or model:FindFirstChild("UpperTorso")
-                if torso then
+                if torso and not Tactical.obscured(origin,torso.Position-origin) then
                     local torsoPoint = torso.Position
                     BotPerfService.count("targetRay")
-                    ray = Workspace:Raycast(origin, torsoPoint - origin, params)
+                    local ray = Workspace:Raycast(origin, torsoPoint - origin, params)
                     visible = ray ~= nil and ray.Instance:IsDescendantOf(model)
                     if visible then visibleAimPoint = torsoPoint end
                 end
@@ -610,7 +613,7 @@ local function shoot(bot, target, aimPoint, dt)
         bot.aimDirection = direction.Unit
     end
     if now < bot.reactionReadyAt or now < bot.nextFireAt then return end
-    if direction.Magnitude > config.MaximumAttackDistance then return end
+    if direction.Magnitude > config.MaximumAttackDistance or Tactical.obscured(origin,direction) then return end
     -- No firing while the barrel is still sweeping across the opponent.
     -- Uses only the server's smoothed aim and verified current target.
     local alignment = bot.aimDirection.Unit:Dot(direction.Unit)
@@ -693,7 +696,7 @@ local function shoot(bot, target, aimPoint, dt)
         bot.kills += 1
         roundKills[bot.slot] = bot.kills
         remotes.KillFeed:FireAllClients({
-            attacker = bot.name,
+            attacker = bot.name, targetId = targetPlayer and targetPlayer.UserId,
             target = targetPlayer and targetPlayer.DisplayName or hitModel.Name,
             weapon = "VX",
             headshot = ray.Instance.Name == "Head",

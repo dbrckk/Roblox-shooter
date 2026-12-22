@@ -4,14 +4,14 @@ local Feel = {}
 
 local PROFILES = {
     AssaultRifle = {
-        kickCap = 0.16, recovery = 14.5, shotSeconds = 0.13, shotDecay = 2.85,
+        kickCap = 0.16, recovery = 16, shotSeconds = 0.13, shotDecay = 2.85,
         back = 0.055, pitch = 5.5, yaw = -1.2, roll = 0.7,
-        followUpTilt = 0.76,
+        followUpTilt = 0.72,
         adsBack = 0.74, adsPitch = 0.42, adsLateral = 0.20,
         equipSeconds = 0.20, equipDrop = 0.32, equipBack = 0.27,
         equipPitch = -14, equipYaw = 8,
         reloadX = 0.055, reloadY = -0.15, reloadZ = 0.14,
-        reloadPitch = 14, reloadYaw = 12, reloadRoll = 8,
+        reloadPitch = 14, reloadYaw = 10, reloadRoll = 7,
         handTravel = 0.95, magazineTravel = 1.0,
         actionSeconds = 0.12, actionTravel = 0.09,
     },
@@ -62,6 +62,16 @@ local function finite(n)
     return type(n) == "number" and n == n
         and n > -math.huge and n < math.huge
 end
+
+PROFILES.VectorSMG = table.clone(PROFILES.AssaultRifle)
+PROFILES.VectorSMG.pitch = 3.2
+PROFILES.VectorSMG.recovery = 19
+PROFILES.Marksman = table.clone(PROFILES.AssaultRifle)
+PROFILES.Marksman.pitch = 8.5
+PROFILES.Marksman.recovery = 10
+PROFILES.Revolver = table.clone(PROFILES.Pistol)
+PROFILES.Revolver.pitch = 14
+PROFILES.Revolver.recovery = 8
 
 function Feel.get(id)
     return PROFILES[id]

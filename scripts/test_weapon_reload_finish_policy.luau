@@ -44,3 +44,27 @@ for i=0,320 do
     prev=v
 end
 print("IRON YARD server-confirmed pistol/AR rack and sniper bolt gate, cancel and invalid snapshots OK")
+
+local Timeline = require("../src/shared/ReloadTimeline")
+for _, delay in ipairs({0, 0.05, 0.1, 0.2}) do
+    for _, duration in ipairs({2.15, 2.55, 2.7}) do
+        assert(math.abs(Timeline.elapsed(duration, 100 + duration, 100 + delay) - delay) < 1e-6)
+    end
+end
+assert(Timeline.elapsed(2, 10, 11) == 2)
+assert(Timeline.elapsed(2, nil, 11) == 0)
+for _, hz in ipairs({20, 30, 60, 120}) do
+    for shells = 1, 6 do
+        local clicks = 0
+        local previous = 0
+        for frame = 1, math.ceil(2.55 * hz) do
+            local progress = frame / (2.55 * hz)
+            if Timeline.cue("Shotgun", previous, progress, shells) then clicks += 1 end
+            previous = progress
+        end
+        assert(clicks == shells, tostring(hz).." Hz / "..shells.." shells")
+    end
+end
+assert(Timeline.cue("AssaultRifle", 0.1, 0.8, 1) == "Insert")
+assert(Timeline.cue("Sniper", 0.33, 0.34, 1) == nil)
+assert(Timeline.cue("Shotgun", 0.8, 0.8, 6) == nil)

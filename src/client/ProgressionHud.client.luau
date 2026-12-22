@@ -93,6 +93,7 @@ local function safeCount(attribute)
     return CareerReadout.count(value)
 end
 
+local TouchLayout = require(Shared:WaitForChild("TouchLayout"))
 local function update()
     local status = player:GetAttribute("IronYardProgressStatus") or "LOADING"
     local xp = safeCount("IronYardLifetimeXP")
@@ -128,7 +129,10 @@ local function update()
     details.Visible = not compact
     statusLabel.Visible = not compact
     finishLabel.Visible = not compact
-    nextFinishLabel.Visible = not compact
+    local showGoal = compact and nextFinish ~= nil and saveInfo.tone == "saved"
+    nextFinishLabel.Visible = not compact or showGoal
+    nextFinishLabel.Position = UDim2.fromOffset(10, compact and 24 or 78)
+    if showGoal then panel.Size = UDim2.fromOffset(205, 42) end
     track.Visible = not compact
     local objective = Objectives.decode(player:GetAttribute(Objectives.ATTRIBUTE))
     local goalCount = objective and string.format("  ·  OBJ %d/3", Objectives.completed(objective)) or ""
@@ -137,11 +141,19 @@ local function update()
     else
         details.Text ..= goalCount
     end
-    panel.Visible = phase ~= "RESULTS"
+    local room = true
+    if UserInputService.TouchEnabled then
+        local lane = TouchLayout.readouts(gui.AbsoluteSize.X, gui.AbsoluteSize.Y)
+        room = lane.career and (compact or gui.AbsoluteSize.Y >= 370)
+        panel.Position = UDim2.fromOffset(lane.x, lane.y)
+        scale.Scale = lane.scale
+    end
+    panel.Visible = room and phase ~= "RESULTS"
         and playerGui:GetAttribute("IronYardBriefingOpen") ~= true
 end
 
 local function layout()
+    if UserInputService.TouchEnabled then update() return end
     local camera = Workspace.CurrentCamera
     if not camera then return end
     local viewport = camera.ViewportSize
@@ -173,4 +185,5 @@ playerGui:GetAttributeChangedSignal("IronYardBriefingOpen"):Connect(update)
 Workspace:GetAttributeChangedSignal("NeonMatchPhase"):Connect(update)
 Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(connectCamera)
 connectCamera()
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 update()

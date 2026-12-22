@@ -111,7 +111,7 @@ assert "frontY = 0.36, frontZ = -0.50" in aim_profile
 assert "frontY = 0.36, frontZ = -2.20" in aim_profile
 set_weapon_body = visuals.split("function WeaponVisuals:setWeapon(weaponId)", 1)[1]
 set_weapon_body = set_weapon_body.split("function WeaponVisuals:_refreshImportedWeaponIfSafe", 1)[0]
-assert set_weapon_body.index('local pose = WeaponAimPose.get(weaponId, self.currentWeaponImported)') > ( 
+assert set_weapon_body.index('local pose = WeaponAimPose.get(weaponId, self.currentWeaponImported)') > (
     set_weapon_body.index('model:SetAttribute("IronYardWeaponSource", "PROCEDURAL_PARTS")')
 ), "Do not select a procedural ADS profile before the imported asset is chosen"
 

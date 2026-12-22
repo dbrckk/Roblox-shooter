@@ -12,6 +12,7 @@ end
 -- The authoritative reload timeline and smoothed magazineDip are computed
 -- by WeaponVisuals. We never introduce an independent animation clock.
 function Pose.sample(weaponId, dip, travel, imported, hasMagazine)
+    if weaponId == "VectorSMG" or weaponId == "Marksman" then weaponId="AssaultRifle" end
     if weaponId ~= "Pistol" and weaponId ~= "AssaultRifle" then
         return 0, 0, 0, 0
     end

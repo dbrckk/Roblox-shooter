@@ -22,6 +22,8 @@ function Plan.sample(weaponId, progress, active, dip, handTravel, preset, import
         or not finite(handTravel) or handTravel < 0 then
         return 0, 0, 0
     end
+    if weaponId == "VectorSMG" or weaponId == "Marksman" then weaponId = "AssaultRifle" end
+    if weaponId == "Revolver" then weaponId = "Pistol" end
     local p = math.clamp(progress, 0, 1)
     local mag = math.clamp(dip, 0, 1)
     if weaponId == "AssaultRifle" then
@@ -79,6 +81,8 @@ end
 -- server ammo snapshot. It disappears on cancel, swap or the return phase.
 function Plan.pistolVisibility(progress, active)
     if active ~= true or not finite(progress) then return 0 end
+    if weaponId == "VectorSMG" or weaponId == "Marksman" then weaponId = "AssaultRifle" end
+    if weaponId == "Revolver" then weaponId = "Pistol" end
     local p = math.clamp(progress, 0, 1)
     return smooth(0.08, 0.23, p) * (1 - smooth(0.76, 0.93, p))
 end

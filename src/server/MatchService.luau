@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local HttpService = game:GetService("HttpService")
 
+local Profile = require(script.Parent:WaitForChild("OperatorProfile"))
 local MapService = require(script.Parent:WaitForChild("MapService"))
 local BotService = require(script.Parent:WaitForChild("BotService"))
 local SpawnService = require(script.Parent:WaitForChild("SpawnService"))
@@ -29,6 +30,7 @@ local started = false
 local COUNTDOWN_SECONDS = 6
 local ROUND_SECONDS = 240
 local RESULTS_SECONDS = 12
+local REMATCH_SECONDS = 3
 local ELIMINATIONS_TO_WIN = 15
 local DUEL_BOUT_SECONDS = 80
 local DUEL_BREAK_SECONDS = 7
@@ -167,6 +169,10 @@ local function publish(remaining)
 end
 
 local function transition(nextPhase, seconds, result, winningUserId)
+    if DuelRoom.isDedicated and MapService.openVote then
+        if nextPhase == "COUNTDOWN" then MapService.openVote(DuelRoom.players(),lastDuelArena)
+        elseif nextPhase == "WAITING" then MapService.closeVote() end
+    end
     phase = nextPhase
     winner = result or ""
     winnerUserId = winningUserId or 0
@@ -177,6 +183,7 @@ end
 
 local function resetRoundScores()
     for _, player in ipairs(Players:GetPlayers()) do
+        Profile.beginMatch(player)
         local stats = player:FindFirstChild("leaderstats")
         if stats then
             for _, name in ipairs({ "Eliminations", "Deaths" }) do
@@ -238,6 +245,16 @@ local function endDuel(reason, winningSide)
         }
         snapshot.winnerTeam = winningIndex
     end
+    if reason=="SCORE_LIMIT" or reason=="BOUT_LIMIT" or reason=="FORFEIT" then
+        for i,p in ipairs(duel.players) do
+            if p.Parent~=Players then continue end
+            local side=(i-1)%2+1
+            local outcome=not winningIndex and "D" or side==winningIndex and "W" or "L"
+            Profile.recordMatch(p,teams and "2v2" or "1v1",duel.arena,
+                rows[side].eliminations,rows[3-side].eliminations,outcome,reason)
+        end
+    end
+    if DuelRoom.finishRated and duel and snapshot.mode=="DUEL" then DuelRoom.finishRated(duel.players,winningSide,reason) end
     finalResult = snapshot
     Workspace:SetAttribute("IronYardFinalStandings", HttpService:JSONEncode(snapshot))
     -- A forfeit or interrupted series never awards the victory bonus.
@@ -345,7 +362,7 @@ local function startLiveDuelBout()
 end
 
 local function startDuelSeries(players)
-    local arena = DuelSpawnPlan.nextArena(lastDuelArena, game.JobId)
+    local arena = (MapService.closeVote and MapService.closeVote(players)) or DuelSpawnPlan.nextArena(lastDuelArena, game.JobId)
     MapService.prepareDuelArena(arena)
     lastDuelArena = arena
     DuelCombatState.clear()
@@ -439,6 +456,13 @@ local function endRound()
     for _, player in ipairs(DuelRoom.players()) do
         if not PracticeMode.active(player) and scoreFor(player) > 0 then
             CombatAwards.recordFfaCompletion(player)
+            for _,row in ipairs(finalResult.standings) do
+                if not row.bot and row.userId==player.UserId then
+                    local outcome=row.rank~=1 and "L" or finalResult.winnerUserId==player.UserId and "W" or "D"
+                    Profile.recordMatch(player,"FFA","YARD",row.eliminations,row.deaths,outcome,"FFA")
+                    break
+                end
+            end
         end
     end
     -- One authoritative, self-contained snapshot for the whole lobby.
@@ -517,7 +541,18 @@ local function tick()
         return
     end
 
-    local remaining = math.max(0, math.ceil(deadline - os.clock()))
+    -- Keep the original voting window so withdrawing consent restores
+    -- the time still available without extending results indefinitely.
+    local effectiveDeadline = deadline
+    if phase == "RESULTS" and DuelRoom.isDedicated and duel and not duel.returnStarted then
+        if dedicatedRoster(players) and duelPlayersIntact() and readyPlayers() then
+            duel.rematchAt = duel.rematchAt or os.clock() + REMATCH_SECONDS
+            effectiveDeadline = math.min(deadline, duel.rematchAt)
+        else
+            duel.rematchAt = nil
+        end
+    end
+    local remaining = math.max(0, math.ceil(effectiveDeadline - os.clock()))
     if remaining ~= lastPublishedSecond then
         lastPublishedSecond = remaining
         publish(remaining)
@@ -680,6 +715,7 @@ function MatchService.start()
                 and requestedRound == round and duel and not duel.returnStarted and duelPlayersIntact()
                 and dedicatedRoster(DuelRoom.players())
                 and table.find(duel.players, player) then
+                if not enabled then duel.rematchAt = nil end
                 player:SetAttribute("IronYardDuelReady", enabled)
             end
         elseif DuelRoom.isLocal then

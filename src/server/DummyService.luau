@@ -1,15 +1,19 @@
 local DummyService = {}
 
 local RESPAWN_DELAY = 5
+DummyService.startZ = 26
 
-local dummySpawns = {
+local dummySpawns = table.freeze({
 	Vector3.new(-12, 0, 10),
 	Vector3.new(-8, 0, -17),
 	Vector3.new(0, 0, -40),
 	Vector3.new(9, 0, -63),
 	Vector3.new(17, 0, -86),
-}
+})
 
+function DummyService.positions()
+    return ipairs(dummySpawns)
+end
 
 local function makePart(name, size, position, color, transparency)
 	local part = Instance.new("Part")
@@ -48,8 +52,8 @@ local function addBillboard(model, head, humanoid, displayName)
 	billboard.AlwaysOnTop = true
 	billboard.LightInfluence = 0
 	billboard.MaxDistance = 180
-	billboard.Size = UDim2.fromOffset(184, 48)
-	billboard.StudsOffsetWorldSpace = Vector3.new(0, 1.28, 0)
+	billboard.Size = UDim2.fromOffset(98, 36)
+	billboard.StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0)
 	billboard.Parent = head
 
 	local label = Instance.new("TextLabel")
@@ -60,7 +64,7 @@ local function addBillboard(model, head, humanoid, displayName)
 	label.Size = UDim2.new(1, 0, 0, 20)
 	label.Text = displayName
 	label.TextColor3 = Color3.fromRGB(255, 238, 168)
-	label.TextSize = 14
+	label.TextSize = 11
 	label.TextStrokeTransparency = 0.45
 	label.Parent = billboard
 
@@ -69,8 +73,8 @@ local function addBillboard(model, head, humanoid, displayName)
 	shell.AnchorPoint = Vector2.new(0.5, 0)
 	shell.BackgroundColor3 = Color3.fromRGB(18, 21, 28)
 	shell.BorderSizePixel = 0
-	shell.Position = UDim2.new(0.5, 0, 0, 24)
-	shell.Size = UDim2.fromOffset(112, 10)
+	shell.Position = UDim2.new(0.5, 0, 0, 20)
+	shell.Size = UDim2.fromOffset(86, 14)
 	shell.Parent = billboard
 
 	local shellCorner = Instance.new("UICorner")
@@ -98,11 +102,12 @@ local function addBillboard(model, head, humanoid, displayName)
 	healthText.Name = "HealthText"
 	healthText.BackgroundTransparency = 1
 	healthText.Font = Enum.Font.GothamBold
-	healthText.Position = UDim2.new(0, 0, 0, 34)
+	healthText.Position = UDim2.fromOffset(0, 20)
 	healthText.Size = UDim2.new(1, 0, 0, 14)
 	healthText.TextColor3 = Color3.fromRGB(235, 244, 255)
 	healthText.TextSize = 10
-	healthText.TextStrokeTransparency = 0.55
+	healthText.TextStrokeTransparency = 0.15
+	healthText.ZIndex = 2
 	healthText.Parent = billboard
 
 	updateHealthBar(fill, healthText, humanoid)
@@ -116,11 +121,13 @@ local function addBillboard(model, head, humanoid, displayName)
 	return billboard, label, fill, healthText
 end
 
-local function spawn(folder, origin, spawnIndex)
+local function spawn(folder, origin, spawnIndex, spar)
 	local spawnPosition = origin + dummySpawns[spawnIndex]
 
 	local model = Instance.new("Model")
-	model.Name = string.format("TARGET %02d  /  %d STUDS", spawnIndex, 26 - dummySpawns[spawnIndex].Z)
+	local offset = dummySpawns[spawnIndex]
+	local distance = math.round(math.sqrt(offset.X ^ 2 + (offset.Z - DummyService.startZ) ^ 2))
+	model.Name = string.format("TARGET %02d  /  %d STUDS", spawnIndex, distance)
 
 	local root = makePart("HumanoidRootPart", Vector3.new(2, 2, 1), spawnPosition + Vector3.new(0, 2.8, 0), Color3.fromRGB(70, 78, 94), 1)
 	root.CanQuery = false
@@ -161,9 +168,11 @@ local function spawn(folder, origin, spawnIndex)
 	humanoid.Parent = model
 
 	model.PrimaryPart = root
-	local _, nameLabel = addBillboard(model, head, humanoid, model.Name)
+	local _, nameLabel = addBillboard(model, head, humanoid,
+		spar and "SPARRING" or string.format("%02d · %d STUDS", spawnIndex, distance))
 	humanoid.Died:Connect(function()
-		nameLabel.Text = "RESETTING TARGET"
+        if spar then return end
+		nameLabel.Text = string.format("%02d · RESET %ds", spawnIndex, RESPAWN_DELAY)
 		nameLabel.TextColor3 = Color3.fromRGB(255, 106, 106)
 		for _, child in ipairs(model:GetChildren()) do
 			if child:IsA("BasePart") then
@@ -171,13 +180,27 @@ local function spawn(folder, origin, spawnIndex)
 				child.Transparency = math.max(child.Transparency, 0.55)
 			end
 		end
-		task.delay(RESPAWN_DELAY, function()
+		local deadline = os.clock() + RESPAWN_DELAY
+		local function refresh()
 			if model.Parent ~= folder or not folder:IsDescendantOf(workspace) then return end
-			model:Destroy()
-			spawn(folder, origin, spawnIndex)
-		end)
+			local left = deadline - os.clock()
+			if left <= 0 then
+				model:Destroy()
+				spawn(folder, origin, spawnIndex)
+				return
+			end
+			local seconds = math.ceil(left)
+			nameLabel.Text = string.format("%02d · RESET %ds", spawnIndex, seconds)
+			task.delay(math.max(0.02, left - seconds + 1), refresh)
+		end
+		task.delay(1, refresh)
 	end)
 	model.Parent = folder
+    return model
+end
+
+function DummyService.spar(folder,origin)
+    return spawn(folder,origin,3,true)
 end
 
 function DummyService.populate(folder, origin)

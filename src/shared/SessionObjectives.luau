@@ -7,7 +7,7 @@ Objectives.ATTRIBUTE = "IronYardSessionObjectives"
 Objectives.UNLOCKED_ATTRIBUTE = "IronYardObjectiveFinishUnlocked"
 Objectives.SAVED_ATTRIBUTE = "IronYardSavedSessionObjectives"
 
-local WEAPON_BITS = { AssaultRifle = 1, Pistol = 2, Shotgun = 4, Sniper = 8, Knife = 16 }
+local WEAPON_BITS = { AssaultRifle = 1, Pistol = 2, Shotgun = 4, Sniper = 8, Knife = 16, VectorSMG = 32, Marksman = 64, Revolver = 128 }
 
 local function integer(value, max)
     return type(value) == "number" and value >= 0 and value <= max and value % 1 == 0
@@ -38,7 +38,7 @@ end
 
 function Objectives.normalize(raw)
     if type(raw) ~= "table" or not integer(raw.day, 10000000)
-        or not integer(raw.kills, Objectives.ELIMINATIONS) or not integer(raw.weapons, 31)
+        or not integer(raw.kills, Objectives.ELIMINATIONS) or not integer(raw.weapons, 255)
         or type(raw.ffa) ~= "boolean" or type(raw.unlocked) ~= "boolean" then return nil end
     return snapshot(raw.day, raw.kills, raw.weapons, raw.ffa, raw.unlocked)
 end

@@ -5,6 +5,10 @@ local Pose = {}
 -- Legacy first-person Part geometry. Do not shift the playable fallback when
 -- an imported owner-approved mesh is unavailable on a device/server.
 local PROFILES = {
+    -- Procedural expansion sights use a common notch and individual stock lengths.
+    VectorSMG = { sightX = 0, sightY = 0.31, sightZ = 0.09, eyeRelief = 1.12 },
+    Marksman = { sightX = 0, sightY = 0.31, sightZ = 0.09, eyeRelief = 1.33 },
+    Revolver = { sightX = 0, sightY = 0.31, sightZ = 0.09, eyeRelief = 1.06 },
     AssaultRifle = { sightX = 0, sightY = 0.32, sightZ = -0.05, eyeRelief = 1.28 },
     Pistol = { sightX = 0, sightY = 0.30, sightZ = 0.10, eyeRelief = 1.00 },
     Shotgun = { sightX = 0, sightY = 0.24, sightZ = -0.28, eyeRelief = 1.34 },

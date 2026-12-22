@@ -41,10 +41,41 @@ Plan.SortingBay = {
     covers = {
         { name = "Sorting conveyor", x = 0, z = 0, w = 16, h = 9, d = 44, material = "freight_steel" },
         { name = "Loading stack", x = -26, z = 42, w = 12, h = 7, d = 8, material = "freight_steel" },
-        { name = "Dispatch pallet", x = 26, z = 35, w = 11, h = 4.6, d = 8, material = "warehouse_steel" },
+        { name = "Dispatch pallet", x = 26, z = 35, w = 11, h = 7, d = 8, material = "warehouse_steel" },
         { name = "Service cabinet", x = 22, z = -8, w = 8, h = 6, d = 9, material = "warehouse_steel" },
     },
 }
+
+Plan.halls = {
+    FOUNDRY = {x = -2600, name = "FOUNDRY"},
+    SKY = {x = -3200, name = "SKY DEPOT"},
+    DOCK = {x = -3800, name = "DRY DOCK"},
+}
+function Plan.small(id)
+    return id == Plan.SORTING or Plan.halls[id] ~= nil
+end
+
+function Plan.options(last, job, serial)
+    local first = Plan.nextArena(last,job)
+    local choices = {first}
+    local extra = {"FOUNDRY","SKY","DOCK"}
+    for i=0,2 do
+        local id = extra[(serial-1+i)%3+1]
+        if id ~= last and #choices < 3 then table.insert(choices,id) end
+    end
+    return choices
+end
+
+function Plan.winner(choices, votes, players)
+    local counts = {0,0,0}
+    for _,player in ipairs(players) do
+        local i = table.find(choices,votes[player])
+        if i then counts[i] += 1 end
+    end
+    local best = 1
+    for i=2,3 do if counts[i] > counts[best] then best = i end end
+    return choices[best], counts
+end
 
 function Plan.nextArena(previous, jobId)
     if previous == Plan.YARD then return Plan.SORTING end
@@ -56,14 +87,26 @@ function Plan.nextArena(previous, jobId)
 end
 
 function Plan.arenaLabel(arena)
+    if Plan.halls[arena] then return Plan.halls[arena].name end
     return arena == Plan.SORTING and "SORTING BAY" or "FREIGHT YARD"
+end
+
+-- World-space X is local to the hall, independent of the current team.
+function Plan.lane(x)
+    return x<0 and "01" or x>0 and "02" or nil
 end
 
 function Plan.padLabel(index, arena)
     if type(index) ~= "number" or index ~= index then return nil end
-    local pads = arena == Plan.SORTING and Plan.SortingBay.pads or Plan.PADS
+    local pads = Plan.small(arena) and Plan.SortingBay.pads or Plan.PADS
     local pad = pads[index]
-    return pad and pad.label or nil
+    if not pad then return nil end
+    if Plan.halls[arena] then
+        local lane=Plan.lane(pad.x)
+        if not lane then return pad.z>0 and "SOUTH CENTER" or "NORTH CENTER" end
+        return (pad.z>0 and "SOUTH / LANE " or "NORTH / LANE ")..lane
+    end
+    return pad.label
 end
 
 function Plan.select(clear, bout, arena)
@@ -77,7 +120,7 @@ function Plan.select(clear, bout, arena)
     -- sightlines for an entire series when all six pairs are available.
     -- Obstacles may change: scan every pair cyclically from the intended
     -- start and never commit a partially blocked pair.
-    local pairs = arena == Plan.SORTING and Plan.SortingBay.pairs or Plan.PAIRS
+    local pairs = Plan.small(arena) and Plan.SortingBay.pairs or Plan.PAIRS
     local count = #pairs
     if count == 0 then return nil end
     local startIndex = math.floor((bout - 1) / 2) % count + 1
@@ -99,7 +142,7 @@ local yardTeams = {{1,4,5,8}, {3,2,7,6}, {1,3,5,7}}
 local sortingTeams = {{1,2,3,4}, {3,4,5,6}, {1,2,5,6}}
 
 function Plan.selectTeams(clear, bout, arena)
-    local layouts = arena == Plan.SORTING and sortingTeams or yardTeams
+    local layouts = Plan.small(arena) and sortingTeams or yardTeams
     local start = math.floor((bout - 1) / 2)
     for offset = 0, #layouts - 1 do
         local layout = layouts[(start + offset) % #layouts + 1]

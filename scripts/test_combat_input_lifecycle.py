@@ -86,7 +86,8 @@ function hud:toggleSettings() self.open = not self.open end
 local currentWeaponId = "AssaultRifle"
 local weapon = {}
 local WeaponConfig = {get = function() return weapon end}
-local AutomaticFireCadence = {waitSeconds = function() return 0.1 end, isAutomatic = function() return true end}
+local lastLocalFire, nextLocalGlobalFireAt = {}, 0
+local AutomaticFireCadence = {remaining = function() return 0.1 end, isAutomatic = function() return true end}
 local queued = {}
 local task = {spawn = function(fn) table.insert(queued, coroutine.create(fn)) end,
     wait = coroutine.yield, defer = function(fn) fn() end}

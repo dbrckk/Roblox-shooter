@@ -8,7 +8,7 @@ PracticeMode.DRILL_MODE_ATTRIBUTE = "IronYardRangeDrillMode"
 PracticeMode.DRILL_BEST_ATTRIBUTE = "IronYardRangeDrillBest"
 PracticeMode.DRILL_BEST_STATUS_ATTRIBUTE = "IronYardRangeDrillBestStatus"
 PracticeMode.OPEN_DRILL = "Open"
-PracticeMode.DRILL_MODES = table.freeze({ PracticeMode.OPEN_DRILL, table.unpack(WeaponConfig.Order) })
+PracticeMode.DRILL_MODES = table.freeze({ PracticeMode.OPEN_DRILL, table.unpack(WeaponConfig.All) })
 PracticeMode.DRILL_COUNTDOWN = 3
 PracticeMode.DRILL_SECONDS = 30
 
@@ -37,6 +37,35 @@ function PracticeMode.stats(player)
         end
     end
     return 0, 0, 0
+end
+
+-- Keep the last impact on the shooter's PlayerGui. Session, reset and
+-- drill generations prevent old damage from resurfacing after a transition.
+PracticeMode.IMPACT_ATTRIBUTE = "IronYardRangeImpact"
+
+function PracticeMode.packImpact(message)
+    if message.rangeRevision == nil or message.rangeDrill == nil or message.rangePower == nil then
+        return nil
+    end
+    return string.format("%d:%d:%d:%s:%d:%d:%d", message.rangeSession,
+        message.rangeRevision, message.rangeDrill, message.weaponId, message.rangePower,
+        message.rangeRemoved or message.damage, math.round(message.distance))
+end
+
+function PracticeMode.impactLabel(player, packed, translate)
+    if type(packed) ~= "string" or not PracticeMode.active(player) then return nil end
+    local session, revision, drillId, id, power, removed, distance =
+        packed:match("^(%d+):(%d+):(%d+):(%w+):(%d+):(%d+):(%d+)$")
+    if tonumber(session) ~= PracticeMode.session(player) then return nil end
+    local _, _, _, currentRevision = PracticeMode.stats(player)
+    local drill = PracticeMode.drill(player)
+    if tonumber(revision) ~= currentRevision or tonumber(drillId) ~= (drill and drill.id or 0) then
+        return nil
+    end
+    local def = WeaponConfig.get(id)
+    if not def then return nil end
+    local name = def.displayName:match("^(.-) | ") or def.displayName
+    return string.format(translate("%s · %s STUDS · %s DMG · −%s HP"), name, distance, power, removed)
 end
 
 function PracticeMode.weaponStats(player)
@@ -129,25 +158,47 @@ function PracticeMode.betterDrillBest(score, best)
         and score.hits * best.shots > best.hits * score.shots)
 end
 
-function PracticeMode.drillReadout(drill)
+-- Only compare live scores with a known record for this mode. A lead
+-- on accuracy can still disappear on the next miss.
+local function original(text) return text end
+function PracticeMode.liveGoal(drill, best, status, translate)
+    local L = translate or original
+    if status == "LOAD_RETRY" then return L("PERSONAL BEST UNAVAILABLE") end
+    if not best then
+        if status ~= "READY" and status ~= "STUDIO" then return L("LOADING PERSONAL BEST") end
+        return drill.targetsDown == 0 and L("1 TARGET TO SET A BEST") or L("FIRST SCORE · KEEP GOING")
+    end
+    local gap = best.targetsDown - drill.targetsDown
+    if gap < 0 then return string.format(L("+%d DOWN VS BEST"), -gap) end
+    if gap == 0 then
+        if PracticeMode.betterDrillBest(drill, best) then return L("AHEAD ON ACCURACY") end
+        if PracticeMode.betterDrillBest(best, drill) then return L("TIED ON TARGETS · AIM FOR HITS") end
+        return L("BEST MATCHED · 1 MORE TO LEAD")
+    end
+    return string.format(L("%d MORE TO PASS %d DOWN"), gap + 1, best.targetsDown)
+end
+
+function PracticeMode.drillReadout(drill, translate)
+    local L = translate or original
     local accuracy = PracticeMode.accuracy(drill.shots, drill.hits)
-    return string.format("%d DOWN  ·  %d/%d HITS  ·  %s", drill.targetsDown, drill.hits, drill.shots,
+    return string.format(L("%d DOWN  ·  %d/%d HITS  ·  %s"), drill.targetsDown, drill.hits, drill.shots,
         accuracy and (accuracy .. "%") or "—")
 end
 
-function PracticeMode.drillBestGap(drill, best)
+function PracticeMode.drillBestGap(drill, best, translate)
+    local L = translate or original
     local targets = drill.targetsDown - best.targetsDown
-    if targets ~= 0 then return string.format("%+d DOWN VS BEST", targets) end
+    if targets ~= 0 then return string.format(L("%+d DOWN VS BEST"), targets) end
     -- Match the exact precision tie-breaker used by the server, even when
     -- the two rounded percentages shown in the score rows are identical.
     local numerator = drill.hits * best.shots - best.hits * drill.shots
-    if numerator == 0 then return "BEST MATCHED" end
+    if numerator == 0 then return L("BEST MATCHED") end
     local points = math.abs(numerator) * 100 / (drill.shots * best.shots)
     if points < 0.1 then
-        return numerator > 0 and "<0.1 ACC POINTS ABOVE BEST" or "<0.1 ACC POINTS BELOW BEST"
+        return numerator > 0 and L("<0.1 ACC POINTS ABOVE BEST") or L("<0.1 ACC POINTS BELOW BEST")
     end
     local sign = numerator > 0 and "+" or "-"
-    return string.format("%s%.1f ACC POINTS VS BEST", sign, points)
+    return string.format(L("%s%.1f ACC POINTS VS BEST"), sign, points)
 end
 
 return PracticeMode

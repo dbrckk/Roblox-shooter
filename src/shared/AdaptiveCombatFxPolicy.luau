@@ -43,6 +43,11 @@ end
 -- or Android background/resume gap cannot trigger a graphics downgrade.
 -- Require two consecutive slow 1s windows to reduce ONE tier, and four
 -- consecutive fast windows to restore ONE tier. Midrange holds steady.
+function Policy.effectPreset(state, preset, touch)
+    if not touch or state.preset ~= preset or state.tier == 0 then return preset end
+    return preset == "QUALITY" and state.tier == 1 and "BALANCED" or "ECO"
+end
+
 function Policy.sample(state, dt, preset, touch)
     local normal = TransientFxPool.cap(preset, touch)
     if type(state) ~= "table" then return normal end

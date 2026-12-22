@@ -65,3 +65,9 @@ assert(core and core.priority == 4, "Confirmed hits still preempt ambient debris
 assert(Pool.claim(slots, 100.02, 0.2, 24, 1) ~= nil,
     "Lower-priority debris still cycles within the same pool")
 print("IRON YARD adaptive Android FX: hysteresis, resume safety, priority and full recovery OK")
+local tier = {preset = "QUALITY", tier = 1}
+assert(Adaptive.effectPreset(tier, "QUALITY", true) == "BALANCED")
+assert(Adaptive.effectPreset(tier, "QUALITY", false) == "QUALITY")
+tier.tier = 2
+assert(Adaptive.effectPreset(tier, "QUALITY", true) == "ECO")
+assert(Adaptive.effectPreset(tier, "BALANCED", true) == "BALANCED")

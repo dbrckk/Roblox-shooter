@@ -22,4 +22,14 @@ function Policy.waitSeconds(weapon)
         weapon.fireCooldown * Policy.COOLDOWN_MARGIN)
 end
 
+-- A trigger press during cooldown only owes the outstanding interval.
+-- When no shot was possible (empty, reloading), keep polling at normal pace.
+function Policy.remaining(weapon, lastShot, globalReady, now)
+    local interval = Policy.waitSeconds(weapon)
+    if not Policy.isAutomatic(weapon) then return interval end
+    local ready = math.max((lastShot or -math.huge) + interval, globalReady)
+    if ready <= now then return interval end
+    return math.min(interval, ready - now)
+end
+
 return Policy

@@ -286,7 +286,39 @@ function MapService.start()
     ArenaArt.applyLighting()
 end
 
+local Expansion = require(script.Parent.ExpansionArena)
+local ballot, serial = nil, 0
+local vote = Instance.new("RemoteEvent")
+vote.Name = "IronYardArenaVote"
+vote.Parent = ReplicatedStorage
+local function tally()
+    local _, counts = DuelSpawnPlan.winner(ballot.options, ballot.votes, ballot.players)
+    Workspace:SetAttribute("IronYardVote", serial.."|"..table.concat(ballot.options,",").."|"..table.concat(counts,","))
+end
+function MapService.openVote(players,last)
+    serial += 1
+    ballot = {players=table.clone(players), votes={}, times={}, options=DuelSpawnPlan.options(last,game.JobId,serial)}
+    tally()
+end
+vote.OnServerEvent:Connect(function(player, generation, id)
+    if not ballot or generation ~= serial or type(id) ~= "string" or #id > 12
+        or Workspace:GetAttribute("NeonMatchPhase") ~= "COUNTDOWN"
+        or not table.find(ballot.players,player) or not table.find(ballot.options,id)
+        or os.clock() - (ballot.times[player] or -math.huge) < 0.2 then return end
+    ballot.times[player] = os.clock()
+    ballot.votes[player] = id
+    player:SetAttribute("IronYardMyVote",serial.."|"..id)
+    tally()
+end)
+function MapService.closeVote(players)
+    Workspace:SetAttribute("IronYardVote",nil)
+    local current = ballot
+    ballot = nil
+    if current and players then return DuelSpawnPlan.winner(current.options,current.votes,players) end
+end
+
 function MapService.prepareDuelArena(arena)
+    Expansion.build(arena)
     if arena == DuelSpawnPlan.SORTING then SortingBay.build() end
 end
 

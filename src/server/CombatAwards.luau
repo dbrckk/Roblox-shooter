@@ -1,3 +1,4 @@
+local Profile = require(script.Parent.OperatorProfile)
 -- IRON YARD / server-authoritative, session-only combat awards.
 -- Cosmetics and XP never determine weapon damage, wins or matchmaking.
 -- Persistent grants go through the existing leased career service.
@@ -58,6 +59,9 @@ function CombatAwards.recordElimination(player, headshot, weaponId)
     end
     state.lastEliminationAt = now
     state.streak += 1
+    Profile.add(player,"Best",state.streak)
+    Profile.add(player,"weekKills")
+    if weaponId then Profile.add(player,"Master"..weaponId) end
     -- Session-only XP balances regular eliminations, precision and multi-kills.
     local points = 100 + (headshot and 35 or 0)
         + math.min(75, (state.chain - 1) * 25)
@@ -117,6 +121,7 @@ function CombatAwards.recordFfaCompletion(player)
 end
 
 function CombatAwards.recordDeath(player)
+    if Workspace:GetAttribute("NeonMatchPhase") == "LIVE" and (player:GetAttribute("IronYardRangeSession") or 0)%2 == 0 then Profile.add(player,"Deaths") end
     local state = states[player]
     if not state then return end
     state.streak = 0

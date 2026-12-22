@@ -127,6 +127,73 @@ local function connectPlayer(id)
 end
 """
 
+TARGET_FIXTURE = r"""
+local workspace = Workspace
+local Vector3 = {new = vector.create}
+local function tuple(...) return {...} end
+local Color3 = {fromRGB = tuple}
+local UDim, UDim2, Vector2 = {new = tuple}, {fromOffset = tuple, new = tuple, fromScale = tuple}, {new = tuple}
+local Enum = setmetatable({}, {__index = function() return {} end})
+local objects = {}
+local Instance = {}
+function Instance.new(class)
+    local obj = {class = class, Died = signal(), HealthChanged = signal()}
+    function obj:IsA(name) return self.class == name or name == "BasePart" and class == "Part" end
+    function obj:GetPropertyChangedSignal() return signal() end
+    function obj:GetChildren()
+        local result = {}
+        for _, item in ipairs(objects) do
+            if item.Parent == self then table.insert(result, item) end
+        end
+        return result
+    end
+    function obj:Destroy() self.Parent = nil end
+    function obj:IsDescendantOf(root) return self.Parent == root end
+    table.insert(objects, obj)
+    return obj
+end
+"""
+
+TARGET_CHECKS = r"""
+local folder = Instance.new("Folder")
+folder.Parent = workspace
+local origin = Vector3.new(2300, 0, 192)
+DummyService.populate(folder, origin)
+local function child(parent, name)
+    for _, item in ipairs(parent:GetChildren()) do
+        if item.Name == name then return item end
+    end
+    error(name)
+end
+local expected = {20, 44, 66, 89, 113}
+assert(#folder:GetChildren() == 5)
+for index, offset in DummyService.positions() do
+    local model = folder:GetChildren()[index]
+    assert(model.Name == string.format("TARGET %02d  /  %d STUDS", index, expected[index]))
+    assert(child(model, "Head").Position == origin + offset + Vector3.new(0,4.45,0))
+end
+local target = folder:GetChildren()[1]
+local head = child(target, "Head")
+local label = child(child(head, "TargetLabel"), "Name")
+child(target, "Humanoid").Died:fire()
+assert(head.CanQuery == false and label.Text == "01 · RESET 5s")
+advance(4.1)
+assert(label.Text == "01 · RESET 1s" and target.Parent)
+advance(0.91)
+assert(not target.Parent and #folder:GetChildren() == 5)
+local replacement = child(folder, target.Name)
+child(replacement, "Humanoid").Died:fire()
+replacement:Destroy()
+advance(6)
+assert(#folder:GetChildren() == 4, "A new drill must not receive stale respawns")
+local departing = folder:GetChildren()[1]
+child(departing, "Humanoid").Died:fire()
+folder.Parent = nil
+advance(6)
+assert(departing.Parent == folder, "Retired practice room was modified")
+print("Practice bay: five distances, countdown, replacement and cancellation passed.")
+"""
+
 HUD_FIXTURE = r"""
 local function newHud(serverPlayer, player, deliverReturn)
     local upstream = 0.4
@@ -194,6 +261,10 @@ local function newHud(serverPlayer, player, deliverReturn)
             end)
         end
     end}}
+    local rangeCalls = {}
+    remotes.SetPracticeRange = {FireServer = function(_, enabled, session)
+        table.insert(rangeCalls, {enabled, session})
+    end}
     remotes.SetDuelReady = {FireServer = function(_, ...)
         local args = table.pack(...)
         table.insert(sent, args)
@@ -208,14 +279,14 @@ HUD_ENTRY_POINT = r"""
     return {
         open = toggleDuel, toggle = duelToggle, search = search, invite = invite, decline = decline, status = status,
         solo = soloTab, teams = teamTab, roster = roster, menu = menu, limit = menuLimit,
-        sent = sent, returns = returns, render = duelLabel,
+        sent = sent, returns = returns, render = duelLabel, train = train, rangeCalls = rangeCalls,
         delay = function(seconds) upstream = seconds end,
         row = function(id) return inviteRows[id].button end,
         focus = function(control) GuiService.SelectedObject = control end,
         selected = function() return GuiService.SelectedObject end,
         matchDetail = function()
             update()
-            return detail.Text
+            return detail.Text, drillNote.Text
         end,
         input = function(name)
             inputType.Name = name
@@ -231,6 +302,90 @@ HUD_ENTRY_POINT = r"""
         end,
     }
 end
+"""
+
+SOLO_RANGE = r"""
+Room.start()
+local operator, replica = connectPlayer(1)
+local hud = newHud(operator, replica)
+hud.open()
+assert(hud.train.Visible and hud.search.Interactable)
+Workspace:SetAttribute("IronYardDuelLocal", true)
+hud.render()
+assert(hud.train.Visible and not hud.teams.Visible, "Studio solo should allow training")
+Workspace:SetAttribute("IronYardDuelLocal", false)
+hud.render()
+assert(hud.train.Position.Y.Offset + hud.train.Size.Y.Offset <= TouchLayout.MIN_HEIGHT * 0.9)
+hud.teams.Activated:fire()
+assert(not hud.train.Visible)
+hud.solo.Activated:fire()
+hud.train.Activated:fire()
+hud.train.Activated:fire()
+hud.search.Activated:fire()
+assert(#hud.rangeCalls == 1 and #hud.sent == 0 and not hud.search.Interactable)
+assert(hud.rangeCalls[1][1] and hud.rangeCalls[1][2] == 0)
+operator:SetAttribute("IronYardPracticeNotice", "WAIT 5S AFTER COMBAT")
+advance(0.41)
+assert(hud.train.Text == "WAIT 5S AFTER COMBAT" and hud.train.Interactable)
+hud.train.Activated:fire()
+advance(3.1)
+assert(hud.train.Interactable and hud.search.Interactable and hud.train.Text == "NO REPLY · RETRY RANGE")
+operator:SetAttribute(PracticeMode.ATTRIBUTE, 1)
+advance(0.41)
+assert(not hud.menu.Visible and not hud.toggle.Visible)
+local function note()
+    local _, text = hud.matchDetail()
+    return text
+end
+assert(note() == "SET  ›  BACK TO FFA")
+hud.input("Gamepad1")
+assert(note() == "START  ›  BACK TO FFA")
+local best, status = PracticeMode.drillBestAttributes("Pistol")
+operator:SetAttribute(best, "10:6:3")
+operator:SetAttribute(status, "READY")
+operator:SetAttribute(PracticeMode.DRILL_BEST_ATTRIBUTE, "50:40:30")
+local function score(shots, hits, targets)
+    operator:SetAttribute(PracticeMode.DRILL_ATTRIBUTE,
+        string.format("1:1:0:%d:%d:%d:%d:0:Pistol", (math.floor(now)+30)*1000, shots, hits, targets))
+    advance(0.41)
+    return note()
+end
+assert(score(4, 3, 1) == "3 MORE TO PASS 3 DOWN")
+assert(score(8, 6, 3) == "AHEAD ON ACCURACY")
+assert(score(10, 6, 3) == "BEST MATCHED · 1 MORE TO LEAD")
+assert(score(11, 6, 3) == "TIED ON TARGETS · AIM FOR HITS")
+assert(score(12, 7, 4) == "+1 DOWN VS BEST")
+operator:SetAttribute(best, nil)
+operator:SetAttribute(status, "LOAD_RETRY")
+advance(0.41)
+assert(note() == "PERSONAL BEST UNAVAILABLE")
+operator:SetAttribute(status, "READY")
+assert(score(0, 0, 0) == "1 TARGET TO SET A BEST")
+assert(score(2, 1, 1) == "FIRST SCORE · KEEP GOING")
+operator:SetAttribute("KitLanguage","FR")
+operator:SetAttribute(best,"10:6:3")
+assert(score(4,3,1)=="ENCORE 3 POUR BATTRE 3")
+assert(score(8,6,3)=="MEILLEURE PRÉCISION")
+assert(score(12,7,4)=="+1 K.O. SUR LE RECORD")
+local line=hud.matchDetail()
+assert(line:find("7/12 TIRS",1,true))
+operator:SetAttribute("IronYardSpar","Veteran   ·   19s   /   62 HP   ·   2 KO")
+advance(0.41)
+assert(note()=="FLASH ROUGE · DÉCALE-TOI")
+assert(hud.matchDetail()=="Vétéran   ·   19s   /   62 PV   ·   2 KO")
+operator:SetAttribute("IronYardSpar",nil)
+operator:SetAttribute("KitLanguage","EN")
+operator:SetAttribute(PracticeMode.ATTRIBUTE, 2)
+advance(0.41)
+hud.open()
+hud.train.Activated:fire()
+assert(hud.rangeCalls[3][2] == 2)
+advance(3.1)
+hud.search.Activated:fire()
+advance(0.81)
+hud.open()
+assert(not hud.train.Visible and hud.search.Interactable)
+print("Solo lobby: range admission, timeout, retry, late session, and queue exclusion passed.")
 """
 
 CHECKS = r"""
@@ -380,6 +535,11 @@ waiting.render()
 waiting.open()
 assert(#waiting.returns == 2 and waiting.returns[1][1] == "WAITING" and waiting.returns[1][2] == 0)
 assert(waiting.returns[2][1] == "COUNTDOWN" and waiting.returns[2][2] == 0)
+waiting.open()
+assert(#waiting.returns == 2, "Duplicate return sent")
+advance(3.1)
+waiting.open()
+assert(#waiting.returns == 3, "Missing return acknowledgement must allow retry")
 print("Duel lobby network regression: slow confirmation, stale invite, shared reservation and exit context passed.")
 """
 
@@ -424,6 +584,9 @@ assert(not menu.search.Visible and menu.roster.Visible)
 assert(string.find(menu.status.Text, "INVITE A TEAMMATE", 1, true))
 menu.search.Activated:fire()
 assert(#menu.sent == 0, "2v2 must not start a solo search")
+menu.toggle.Activated:fire()
+menu.toggle.Activated:fire()
+assert(menu.search.Visible, "Reopening an idle menu should offer the 1v1 search immediately")
 menu.solo.Activated:fire()
 assert(menu.search.Visible and menu.search.Text == "FIND OPPONENT")
 menu.input("Gamepad1")
@@ -501,6 +664,7 @@ local function noop() end
 local preparedArenas = {}
 local modules = {
     DuelSpawnPlan = DuelSpawnPlan,
+    OperatorProfile = {beginMatch=noop,recordMatch=function(p,...) p.history=p.history or {} table.insert(p.history,{...}) end},
     MapService = {prepareDuelArena = function(arena) table.insert(preparedArenas, arena) end},
     DuelRoom = Room, DuelRules = DuelRules, MatchLobbyPolicy = MatchLobbyPolicy, RoundStandings = RoundStandings,
     BotService = {reconcileNow = noop, resetRound = noop, getScores = function() return {} end},
@@ -526,6 +690,7 @@ local hud = newHud(first, replica, function(...)
 end)
 hud.delay(1)
 hud.open()
+hud.open() -- repeated press during transit must not enqueue a second return
 assert(#hud.returns == 1 and hud.returns[1][1] == "WAITING" and hud.returns[1][2] == 0)
 local second = connectPlayer(2)
 advance(0.4)
@@ -580,6 +745,7 @@ print("Duel roster regression: a failed roster read offers FFA and preserves ver
 
 RESULTS_FIXTURE = r"""
 local function resultsClient(serverPlayer, player, displayedResultsRound)
+    local function L(text) return MatchLanguage.text(player,text) end
     local back = {Activated = signal(), Visible = true, Interactable = true}
     local rematch = {Activated = signal(), Visible = true, Interactable = true}
     local root = {Visible = true}
@@ -637,6 +803,12 @@ oldResults.rematch.Activated:fire()
 assert(oldResults.votesSent() == 1, "Repeated presses sent the same rematch vote")
 assert(oldResults.rematch.Text == "VOTING…" and oldResults.rematch.Interactable,
     "A pending vote should give immediate feedback and retain gamepad selection")
+firstReplica.LocaleId="fr-fr"
+first.render()
+assert(oldResults.rematch.Text=="VOTE…" and oldResults.votesSent()==1)
+firstReplica.LocaleId="en-us"
+first.render()
+assert(oldResults.rematch.Text=="VOTING…" and oldResults.votesSent()==1)
 resultsClient(second, secondReplica, round).rematch.Activated:fire()
 advance(1.7)
 assert(first:GetAttribute("IronYardDuelReady") and second:GetAttribute("IronYardDuelReady"),
@@ -645,7 +817,12 @@ assert(oldResults.rematch.Text == "CANCEL  ·  2/2", "The HUD must reflect ackno
 
 -- The request was made from the results screen, but arrives after the
 -- scheduler has started the agreed rematch countdown.
-advance(9.4)
+assert(Workspace:GetAttribute("NeonMatchTimeLeft") <= 3)
+for i=1,20 do
+    if Workspace:GetAttribute("NeonMatchTimeLeft")==1 then break end
+    advance(0.1)
+end
+advance(0.6)
 assert(Workspace:GetAttribute("NeonMatchPhase") == "RESULTS")
 assert(Workspace:GetAttribute("NeonMatchTimeLeft") == 1)
 oldResults.back.Activated:fire()
@@ -815,13 +992,22 @@ for _, operator in ipairs({a,b,c,d}) do
     remotes.SetDuelReady.OnServerEvent:fire(operator, true, nil, nil, round)
     assert(operator:GetAttribute("IronYardDuelReady"))
 end
-reachPhase("COUNTDOWN")
+advance(0.4)
+assert(Workspace:GetAttribute("NeonMatchTimeLeft")==3)
+remotes.SetDuelReady.OnServerEvent:fire(d, false, nil, nil, round)
+advance(0.4)
+assert(Workspace:GetAttribute("NeonMatchTimeLeft")>9)
+remotes.SetDuelReady.OnServerEvent:fire(d, true, nil, nil, round)
+advance(3.5)
+assert(Workspace:GetAttribute("NeonMatchPhase")=="COUNTDOWN")
 reachPhase("LIVE")
 assert(Workspace:GetAttribute("IronYardDuelPlayerA2") == c.UserId, "Rematch split the original team")
 c.Parent = nil
 Players.PlayerRemoving:fire(c)
 reachPhase("RESULTS")
 local forfeit = Workspace.lastDuelResult
+assert(#a.history==2 and #c.history==1 and b.history[2][6]=="FORFEIT")
+assert(a.history[1][5]=="W" and a.history[2][5]=="L" and d.history[2][5]=="W")
 assert(forfeit.reason == "FORFEIT" and forfeit.winnerTeam == 2)
 assert(#victories == 2, "Forfeit was credited as a completed victory")
 advance(12.1)
@@ -879,9 +1065,9 @@ def run(luau):
     })
     hud = (ROOT / "src/client/MatchHud.client.luau").read_text()
     input_end = hud.index("GuiService.MenuClosed:Connect(syncMenuSelection)")
-    hud_source = hud[hud.index("local function duelButton("):hud.index("\n", input_end)]
-    match_readout = hud[hud.index("local function update()"):hud.index("local function connectStats")]
-    lobby_client = HUD_FIXTURE + hud_source + match_readout + HUD_ENTRY_POINT
+    hud_source = hud[hud.index("local function L(text)"):hud.index("\n", input_end)]
+    match_readout = hud[hud.index("local eliminations = nil"):hud.index("local function connectStats")]
+    lobby_client = module("MatchLanguage", "src/shared/MatchLanguage.luau") + HUD_FIXTURE + hud_source + match_readout + HUD_ENTRY_POINT
     touch_layout = module("TouchLayout", "src/shared/TouchLayout.luau")
     lobby = SERVER_FIXTURE + mode + queue + room + readouts + touch_layout + lobby_client + CHECKS
     results = (ROOT / "src/client/RoundResults.client.luau").read_text()
@@ -902,10 +1088,303 @@ def run(luau):
         + module("RoundStandings", "src/server/RoundStandings.luau")
         + DEDICATED_FIXTURE + module("MatchService", "src/server/MatchService.luau")
     )
-    dedicated = dedicated_server + RESULTS_FIXTURE + rematch_state + results_render + results_actions + DEDICATED_CHECKS
+    dedicated = dedicated_server + module("MatchLanguage","src/shared/MatchLanguage.luau") + RESULTS_FIXTURE + rematch_state + results_render + results_actions + DEDICATED_CHECKS
     dedicated_with_hud = dedicated_server + touch_layout + lobby_client
     fixtures = {
+        "profile": SERVER_FIXTURE + module("Kit","src/shared/OperatorKit.luau") + r"""
+os.time=os.clock
+local DateTime={now=function() return {UnixTimestampMillis=now*1000} end}
+local remote={OnServerEvent=signal()}
+Instance.new=function() return remote end
+function game:BindToClose(fn) self.shutdown=fn end
+local saved, writes, reads = nil,0,0
+local store={}
+function store:GetAsync(key)
+    reads+=1
+    if reads==1 then error("temporary outage") end
+    return saved and {stats=table.clone(saved.stats),prefs=table.clone(saved.prefs),matches=saved.matches}
+end
+function store:UpdateAsync(key,transform)
+    writes+=1
+    if writes==1 then task.wait(12) end
+    saved=transform(saved)
+    if writes==1 then error("ack lost after commit") end
+    return saved
+end
+services.DataStoreService={GetDataStore=function() return store end}
+""" + module("Profile","src/server/OperatorProfile.luau",{"require(RS.Shared.OperatorKit)":"Kit"}) + r"""
+Profile.start()
+local p=connectPlayer(1)
+assert(p:GetAttribute("KitStatus")=="RETRY")
+remote.OnServerEvent:fire(p,"Slot",2)
+remote.OnServerEvent:fire(p,"Slot",99)
+Profile.recordMatch(p,"2v2","DOCK",0,2,"W","FORFEIT")
+Profile.add(p,"Shots",40)
+Profile.add(p,"weekKills",29)
+advance(31)
+assert(writes==1)
+Profile.add(p,"weekKills")
+Profile.add(p,"Shots",2)
+remote.OnServerEvent:fire(p,"Slot",3)
+task.spawn(function() Players.PlayerRemoving:fire(p) end)
+advance(19)
+assert(writes==3,"pending save lost on disconnect")
+local q=connectPlayer(1)
+assert(q:GetAttribute("RecordShots")==42 and q:GetAttribute("KitSlot")==3)
+assert(q:GetAttribute("Recordbadge")==true and q:GetAttribute("RecordweekKills")==30)
+assert(#saved.recent==2)
+assert(q:GetAttribute("RecordHistory")=="2v2,DOCK,0,2,W,FORFEIT")
+for n=1,6 do Profile.recordMatch(q,"FFA","YARD",n,0,"W","FFA") end
+remote.OnServerEvent:fire(q,"Finish","Standard")
+remote.OnServerEvent:fire(q,"Placement","660,820,830,615")
+remote.OnServerEvent:fire(q,"Placement","1100,820,830,615")
+remote.OnServerEvent:fire(q,"Finish","invalid")
+Profile.add(q,"MasterRevolver",25)
+remote.OnServerEvent:fire(q,"SkinRevolver",100)
+assert(q:GetAttribute("KitSkinRevolver")==nil)
+remote.OnServerEvent:fire(q,"SkinRevolver",25)
+advance(0.5)
+assert(writes==4 and #saved.matches==5 and saved.stats.MasterRevolver==25)
+assert(q:GetAttribute("KitStatus")=="SAVED","result should save before teleport")
+Players.PlayerRemoving:fire(q)
+function store:GetAsync() error("offline during quick session") end
+local r=connectPlayer(1)
+Profile.add(r,"Shots",1)
+Players.PlayerRemoving:fire(r)
+function store:GetAsync() return {stats=table.clone(saved.stats),prefs=table.clone(saved.prefs),matches=saved.matches} end
+local restored=connectPlayer(1)
+assert(#saved.matches==5 and saved.matches[5].row=="FFA,YARD,2,0,W,FFA")
+assert(string.split(restored:GetAttribute("RecordHistory"),"|")[1]=="FFA,YARD,6,0,W,FFA")
+assert(restored:GetAttribute("KitSkinRevolver")==25)
+assert(restored:GetAttribute("KitFinish")=="Standard")
+assert(restored:GetAttribute("KitPlacement")=="660,820,830,615")
+assert(restored:GetAttribute("RecordMasterRevolver")==25)
+assert(restored:GetAttribute("RecordShots")==43 and restored:GetAttribute("KitSlot")==3)
+local update=store.UpdateAsync
+local attempts=0
+function store:UpdateAsync(key,transform)
+    attempts+=1
+    local result=update(self,key,transform)
+    if attempts==1 then error("lost result acknowledgement") end
+    return result
+end
+Profile.add(restored,"Shots",3)
+Profile.recordMatch(restored,"1v1","SKY",3,1,"W","SCORE_LIMIT")
+advance(0.5)
+assert(restored:GetAttribute("KitStatus")=="RETRY")
+Profile.recordMatch(restored,"1v1","DOCK",1,3,"L","SCORE_LIMIT")
+advance(1)
+assert(restored:GetAttribute("KitStatus")=="SAVED" and attempts==3)
+assert(saved.stats.Shots==46 and saved.matches[1].row=="1v1,DOCK,1,3,L,SCORE_LIMIT")
+assert(saved.matches[2].row=="1v1,SKY,3,1,W,SCORE_LIMIT,0,3" and saved.matches[3].row=="FFA,YARD,6,0,W,FFA")
+assert(saved.stats.weekWins==7)
+Profile.beginMatch(restored)
+Profile.add(restored,"Shots",10)
+Profile.add(restored,"Hits",5)
+Profile.recordMatch(restored,"FFA","YARD",4,2,"L","FFA")
+assert(restored:GetAttribute("RecordweekAccurate")==1)
+assert(restored:GetAttribute("RecordHistory"):find("FFA,YARD,4,2,L,FFA,5,10",1,true)==1)
+print("Profile: early match save, concurrent results, lost acknowledgement and reconnect passed.")
+""",
+        "arenas": module("Plan","src/shared/DuelSpawnPlan.luau") + r"""
+local Vector3={new=vector.create}
+local Color3={fromRGB=function() return {Lerp=function(self) return self end} end}
+local Vector2={new=vector.create}
+local UDim2={fromOffset=vector.create}
+local Enum={Material={Metal=1, Neon=2},ModelStreamingMode={Atomic=3},
+    NormalId={Left=1,Right=2,Front=3,Back=4},Font={GothamBlack=1},SurfaceGuiSizingMode={FixedSize=1}}
+local workspace,parts={},{}
+local Instance={new=function(kind)
+    local p={SetAttribute=function(self,k,v) self[k]=v end,Destroy=function(self) self.dead=true end}
+    table.insert(parts,p)
+    return p
+end}
+""" + module("Arena","src/server/ExpansionArena.luau",{
+            "require(script.Parent.WorldPbrMaterials)": "{apply=function() end}",
+            "require(game.ReplicatedStorage.Shared.DuelSpawnPlan)": "Plan",
+        }) + r"""
+local previous
+for id,marker in pairs({SKY="Sky bridge",FOUNDRY="Kiln",DOCK="Container"}) do
+    parts={}
+    Arena.build(id)
+    assert(not previous or previous.dead)
+    previous=parts[1]
+    assert(previous.Parent==workspace and previous.Name==Plan.arenaLabel(id))
+    local screens,markers,boards,labels=0,0,0,0
+    for _,p in ipairs(parts) do
+        if p.Name=="Lane markings" then
+            boards+=1
+            assert(p.AlwaysOnTop==false and p.MaxDistance==115)
+            local part=p.Parent
+            if part.Name=="Side" then
+                assert(p.Face==(part.Position.X>Plan.halls[id].x and 1 or 2))
+            else
+                assert(part.Name=="Blast screen" and p.Face==(part.Position.Z>0 and 4 or 3))
+            end
+        elseif p.Name=="Stencil" then
+            labels+=1
+            local board=p.Parent
+            assert(p.Position.X+p.Size.X<=board.CanvasSize.X and p.Position.Y+p.Size.Y<=board.CanvasSize.Y)
+            if board.Face<=2 then
+                assert(p.Text==(board.Face==1 and "02" or "01"))
+            elseif p.Position.X==240 then
+                assert(p.Text==Plan.arenaLabel(id))
+            else
+                local west=(board.Face==4)==(p.Position.X<240)
+                assert(string.find(p.Text,west and "01" or "02",1,true))
+            end
+        end
+        if p.Name==marker then markers+=1 end
+        if p.Name=="Blast screen" then screens+=1 end
+        if not p.CanCollide or p.Position.Y+p.Size.Y/2<=0 or p.Position.Y-p.Size.Y/2>=7 then continue end
+        for _,pad in ipairs(Plan.SortingBay.pads) do
+            assert(math.abs(p.Position.X-Plan.halls[id].x-pad.x)>p.Size.X/2+3
+                or math.abs(p.Position.Z-pad.z)>p.Size.Z/2+3, id.." blocked by "..p.Name)
+        end
+    end
+    assert(screens==2 and markers>=2 and boards==4 and labels==12)
+    -- Both exits of each spawn must lead to the marked outer lanes on foot.
+    -- Sample a 4-stud-wide, 6-stud-high envelope on a one-stud grid.
+    for _,side in ipairs({-1,1}) do
+        local blocked={}
+        local function key(x,z) return (x+60)*200+z end
+        for _,p in ipairs(parts) do
+            if not p.CanCollide or p.Position.Y+p.Size.Y/2<=0 or p.Position.Y-p.Size.Y/2>=6 then continue end
+            local x,z=p.Position.X-Plan.halls[id].x,p.Position.Z*side
+            local dx,dz=p.Size.X/2+2,p.Size.Z/2+2
+            for i=math.ceil(x-dx),math.floor(x+dx) do
+                for j=math.ceil(z-dz),math.floor(z+dz) do blocked[key(i,j)]=true end
+            end
+        end
+        for _,lane in ipairs({-1,1}) do
+            local start=key(53*lane,0)
+            assert(not blocked[start])
+            local queue,seen={start},{[start]=true}
+            local head=1
+            while head<=#queue do
+                local cell=queue[head]
+                head+=1
+                for _,step in ipairs({1,-1,200,-200}) do
+                    local n=cell+step
+                    local z=n%200
+                    if z>75 or n<0 or n>24075 or seen[n] or blocked[n] then continue end
+                    if z<46 and (math.floor(n/200)-60)*lane<31 then continue end
+                    seen[n]=true
+                    table.insert(queue,n)
+                end
+            end
+            for _,pad in ipairs(Plan.SortingBay.pads) do
+                if pad.z*side>0 then assert(seen[key(pad.x,pad.z*side)],id.." inaccessible lane from "..pad.label) end
+            end
+        end
+    end
+end
+Arena.build(Plan.YARD)
+assert(previous.dead)
+print("Expansion halls: distinct cover, spawn clearance and cleanup passed.")
+""",
+        "language": SERVER_FIXTURE + mode + queue + room + readouts + touch_layout + lobby_client + r"""
+Room.start()
+local a,client=connectPlayer(1)
+local b=connectPlayer(2)
+b.DisplayName="SENT"
+client.LocaleId="fr-fr"
+local menu=newHud(a,client)
+menu.open()
+assert(menu.search.Text=="CHERCHER UN ADVERSAIRE")
+assert(menu.row(2).Text=="INVITER  SENT")
+menu.teams.Activated:fire()
+assert(menu.status.Text:find("INVITE UN ALLIÉ",1,true))
+menu.solo.Activated:fire()
+Room.request(b,true,1)
+Room.match()
+advance(0.6)
+menu.render()
+assert(menu.invite.Text=="ACCEPTER" and menu.decline.Text=="REFUSER")
+assert(menu.status.Text:find("SENT",1,true))
+local token=a:GetAttribute("IronYardDuelInvitation")
+a:SetAttribute("KitLanguage","EN")
+advance(0.6)
+menu.render()
+assert(menu.invite.Text=="ACCEPT" and menu.decline.Text=="DECLINE")
+assert(token and a:GetAttribute("IronYardDuelInvitation")==token and #menu.sent==0)
+a:SetAttribute("KitLanguage","FR")
+Room.request(b,false)
+Room.match()
+a:SetAttribute("IronYardDuelTravel","FAILED")
+advance(0.6)
+menu.render()
+assert(menu.status.Text=="ÉCHEC DE CONNEXION · RÉESSAIE")
+print("French/English live invitation, name preservation and transfer error passed")
+""",
+        "exchange": SERVER_FIXTURE + mode + queue + room + module("Exchange", "src/shared/QueueExchange.luau") + r"""
+game.JobId = "local"
+Room.start()
+local p = connectPlayer(1)
+local other = {{key="peer", ids={99}}}
+local board = Exchange.step(nil,"remote",other,now)
+services.MemoryStoreService.GetHashMap = function()
+    return {UpdateAsync=function(_,channel,transform)
+        assert(channel=="parties-1")
+        if not board then error("MemoryStore unavailable") end
+        board=transform(board)
+        return board
+    end}
+end
+Room.startExchange(Exchange)
+Room.request(p,true)
+advance(7)
+assert(not board.peer.peer)
+advance(3)
+assert(board.peer.peer and #transfers==0)
+Room.request(p,false)
+advance(3)
+assert(not board.peer.peer and reservations==0)
+board=Exchange.step(board,"remote",other,now)
+Room.request(p,true)
+advance(10)
+assert(board.peer.peer and #transfers==0)
+board=Exchange.step(board,"remote",other,now)
+advance(4)
+assert(#transfers==0 and board.peer.offer=="room-1","premature departure before peer accepts room")
+board=Exchange.step(board,"remote",{},now)
+advance(3)
+assert(#transfers==0 and p:GetAttribute("IronYardDuelTravel")=="SEARCHING")
+board=Exchange.step(board,"remote",other,now)
+advance(3)
+-- Remote is now the leader. Simulate it withdrawing before reservation.
+board=Exchange.step(board,"remote",{},now)
+Room.request(p,false)
+advance(3)
+board=Exchange.step(board,"remote",other,now)
+Room.request(p,true)
+advance(10)
+board=Exchange.step(board,"remote",other,now)
+advance(3)
+assert(#transfers==0 and board.peer.offer=="room-2")
+board=Exchange.step(board,"remote",other,now)
+advance(3)
+assert(#transfers==1 and transfers[1].group[1]==p and board.peer.code=="room-2")
+assert(transfers[1].options.ReservedServerAccessCode=="room-2")
+assert(rosters[1][1]==99 and rosters[1][2]==1)
+local q=connectPlayer(2)
+board=Exchange.step(nil,"remote",other,now)
+Room.request(q,true)
+advance(10)
+board=Exchange.step(board,"remote",other,now)
+advance(3)
+assert(q:GetAttribute("IronYardDuelTravel")=="CONNECTING")
+board=nil
+-- Simulate an outage after the offer, including reads of the shared board.
+advance(42)
+assert(q:GetAttribute("IronYardDuelTravel")=="SEARCHING" and #transfers==1)
+Room.request(q,false)
+assert(not q:GetAttribute("IronYardDuelReady"))
+print("Exchange cancellation, peer confirmation, outage recovery and transfer passed.")
+""",
+        "targets": SERVER_FIXTURE + TARGET_FIXTURE + module("DummyService", "src/server/DummyService.luau") + TARGET_CHECKS,
         "lobby": lobby,
+        "solo-range": SERVER_FIXTURE + mode + queue + room + readouts + touch_layout + lobby_client + SOLO_RANGE,
         "team-lobby": SERVER_FIXTURE + mode + queue + room + readouts + touch_layout + lobby_client + TEAM_LOBBY_CHECKS,
         "team-match": dedicated_server.replace("rosters.reserved = {1, 2}", "rosters.reserved = {1, 2, 3, 4}")
         + touch_layout + lobby_client + TEAM_MATCH_CHECKS,

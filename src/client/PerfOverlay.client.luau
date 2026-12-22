@@ -15,6 +15,7 @@ if not RunService:IsStudio() and not (
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PrecisionNet = require(Shared:WaitForChild("PrecisionNet"))
 local FrameWindow = require(Shared:WaitForChild("ClientFrameWindow"))
+local PracticeMode = require(Shared:WaitForChild("PracticeMode"))
 local WeaponSwapMetrics = require(Shared:WaitForChild("WeaponSwapMetrics"))
 local WorldPbrPolicy = require(Shared:WaitForChild("WorldPbrPolicy"))
 local VanguardMeshPolicy = require(Shared:WaitForChild("VanguardMeshPolicy"))
@@ -276,20 +277,31 @@ local function localSwapSummary()
         data.lod.count, cached, ram)
 end
 
+-- Keep measurements for each weapon and each 3D view separate from gameplay.
+local previewCaptures = {}
+local function previewScene()
+    if playerGui:GetAttribute("IronYardHub") then
+        return playerGui:GetAttribute("IronYardPreviewScene")
+    end
+end
+
 local function captureSummary()
     local lines = { "Profil " .. currentPreset }
     if captureNotice then table.insert(lines, captureNotice) end
     local function append(name, stats)
-        table.insert(lines, string.format("%s | %d images · %.1fs\n"
-            .. "P95 %.0fms | P99 %.0fms\nPic %.0fms | >33ms %d/%d",
-            name, stats.count, stats.meanMs * stats.count / 1000,
-            stats.p95Ms, stats.p99Ms, stats.peakMs, stats.slow33, stats.count))
+        table.insert(lines, string.format("%s · %.1f FPS · %.1fs\n"
+            .. "P95 %.0fms | P99 %.0fms\nPic %.0fms · %d images\nHors budget 60/30 : %d / %d",
+            name, stats.fps, stats.meanMs * stats.count / 1000,
+            stats.p95Ms, stats.p99Ms, stats.peakMs, stats.count, stats.slow16, stats.slow33))
     end
+    local scene = previewScene()
+    if scene then table.insert(lines, scene) end
+    local samples = if scene then previewCaptures[scene] else capturesByPreset
     for _, preset in ipairs(PRESETS) do
-        local stats = capturesByPreset[preset]
+        local stats = samples and samples[preset]
         if stats then append(preset, stats) end
     end
-    if lastTransition then append(lastTransition.name, lastTransition.stats) end
+    if not scene and lastTransition then append(lastTransition.name, lastTransition.stats) end
     return table.concat(lines, "\n") .. "\n\n"
 end
 
@@ -357,9 +369,83 @@ local function updateLabel()
         weaponMetrics()) .. pbrSnapshot() .. localSwapSummary()
 end
 
+local function practiceScenario(now)
+    if not PracticeMode.active(player) then return "OUTSIDE" end
+    if player:GetAttribute("IronYardSpar") then return "SPARRING" end
+    local drill = PracticeMode.drill(player)
+    if not drill then return "FREE" end
+    local phase = if now < drill.startsAt then "COUNTDOWN"
+        elseif now < drill.endsAt and not drill.finished then "LIVE" else "RESULTS"
+    return string.format("%d:%s", drill.id, phase)
+end
+
+-- Collect context only at capture boundaries. Never include player or server IDs.
+local function captureContext()
+    local camera = Workspace.CurrentCamera
+    local viewport = camera and camera.ViewportSize or Vector2.zero
+    local scene = previewScene()
+    return {
+        scene = scene or "GAMEPLAY",
+        width = viewport.X, height = viewport.Y,
+        players = #Players:GetPlayers(),
+        mode = Workspace:GetAttribute("IronYardMatchMode") or "",
+        phase = Workspace:GetAttribute("NeonMatchPhase") or "",
+        arena = Workspace:GetAttribute("IronYardDuelArena") or "",
+        bout = Workspace:GetAttribute("IronYardDuelBout") or 0,
+        drill = player:GetAttribute("IronYardRangeDrillMode") or "",
+        round = Workspace:GetAttribute("NeonMatchRound") or 0,
+        practice = PracticeMode.active(player),
+        practiceScenario = practiceScenario(Workspace:GetServerTimeNow()),
+        menu = game:GetService("GuiService").MenuIsOpen == true
+            or (playerGui:GetAttribute("IronYardHub") == true and not scene)
+            or playerGui:GetAttribute("IronYardSettingsOpen") == true
+            or playerGui:GetAttribute("IronYardDuelMenuOpen") == true,
+    }
+end
+
+-- Boundary snapshots alone miss a menu opened and closed during the run.
+-- Store only the first cause, with no polling or allocations per frame.
+local function invalidate(reason)
+    if capture and not capture.interruption then capture.interruption=reason end
+end
+local function watch(object,keys,reason)
+    for _,key in ipairs(keys) do
+        object:GetAttributeChangedSignal(key):Connect(function() invalidate(reason) end)
+    end
+end
+watch(playerGui,{"IronYardHub","IronYardPreviewScene","IronYardSettingsOpen","IronYardDuelMenuOpen"},"menu")
+watch(Workspace,{"NeonMatchPhase","NeonMatchRound","IronYardDuelBout","IronYardMatchMode","IronYardDuelArena"},"match")
+watch(player,{"IronYardRangeSession","IronYardRangeDrillMode"},"practice")
+-- Drill scores and sparring HP also replicate on these attributes.
+-- Compare the activity identity so hits within the same drill remain valid.
+for _, key in ipairs({PracticeMode.DRILL_ATTRIBUTE, "IronYardSpar"}) do
+    player:GetAttributeChangedSignal(key):Connect(function()
+        if capture and capture.initial.practiceScenario ~= practiceScenario(Workspace:GetServerTimeNow()) then
+            invalidate("practice")
+        end
+    end)
+end
+Players.PlayerAdded:Connect(function() invalidate("roster") end)
+Players.PlayerRemoving:Connect(function() invalidate("roster") end)
+player.CharacterAdded:Connect(function() invalidate("respawn") end)
+game:GetService("GuiService").MenuOpened:Connect(function() invalidate("menu") end)
+game:GetService("UserInputService").WindowFocusReleased:Connect(function() invalidate("focus") end)
+local viewportConnection
+local function watchCamera()
+    invalidate("camera")
+    if viewportConnection then viewportConnection:Disconnect() end
+    local camera=Workspace.CurrentCamera
+    viewportConnection=camera and camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+        invalidate("viewport")
+    end)
+end
+Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
+watchCamera()
+
 local function beginCapture(fromPreset)
     if not active then return end
     capture = { preset = currentPreset, fromPreset = fromPreset }
+    capture.initial = captureContext()
     captureNotice = nil
     clearFrameReadings()
     panel.Visible = false
@@ -367,8 +453,35 @@ local function beginCapture(fromPreset)
 end
 
 local function endCapture(stats, notice)
+    if stats then
+        local final = captureContext()
+        local changed = capture.interruption ~= nil
+        for key,value in pairs(capture.initial) do
+            if final[key] ~= value then changed = true break end
+        end
+        local report = {
+            version = game.PlaceVersion, studio = RunService:IsStudio(), timestamp = os.time(),
+            preset = capture.preset, fromPreset = capture.fromPreset,
+            interruption = capture.interruption,
+            comparable = not changed and not final.menu and capture.fromPreset == nil,
+            initial = capture.initial, final = final, changed = changed, frames = stats,
+        }
+        print("[IRON YARD PERF] " .. game:GetService("HttpService"):JSONEncode(report))
+        if changed and not capture.fromPreset then
+            stats = nil
+            notice = capture.interruption=="menu" and "Passage en menu · à refaire"
+                or "Contexte modifié · à refaire"
+        elseif final.menu and not capture.fromPreset then
+            stats = nil
+            notice = "Fermer le menu et réessayer"
+        end
+    end
     if stats and capture.fromPreset then
         lastTransition = { name = capture.fromPreset .. " → " .. capture.preset, stats = stats }
+    elseif stats and capture.initial.scene ~= "GAMEPLAY" then
+        local scene = capture.initial.scene
+        previewCaptures[scene] = previewCaptures[scene] or {}
+        previewCaptures[scene][capture.preset] = stats
     elseif stats then
         capturesByPreset[capture.preset] = stats
     end

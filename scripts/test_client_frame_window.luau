@@ -58,3 +58,19 @@ for _, gap in ipairs({1.001, 3, 9, 11, math.huge, 0/0, -1, 0}) do
     assert(Stats.snapshot(w) == nil, "Stale frame statistics must disappear")
 end
 print("IRON YARD Android PERF: 240-frame FPS window, true stalls and background resets OK")
+
+-- Match actual frame budgets, including the float32 representation of dt.
+for _,hz in ipairs({30,60}) do
+    Stats.clear(w)
+    for i=1,240 do Stats.push(w,1/hz) end
+    local result=Stats.snapshot(w)
+    assert(result.slow33==0,"30 FPS must not count as missed 30 FPS frames")
+    assert(result.slow16==(hz==60 and 0 or 240))
+end
+Stats.clear(w)
+for _,dt in ipairs({0.0166666675359,0.0333333350718,0.01667,0.03334,0.051}) do
+    Stats.push(w,dt)
+end
+local mixed=Stats.snapshot(w)
+assert(mixed.slow16==4 and mixed.slow33==2 and mixed.slow50==1)
+print("Frame budgets: 30/60 FPS, float32 deltas and real misses passed.")

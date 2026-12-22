@@ -92,8 +92,10 @@ local function buildRoom(slot)
         light.Color = PALE
         light.Parent = fixture
     end
-    for _, z in ipairs({ 12, -12, -36, -60, -84 }) do
-        part("DistanceStripe", Vector3.new(40, 0.04, 0.14), Vector3.new(0, 0.04, z),
+    part("StartLine", Vector3.new(40, 0.04, 0.24), Vector3.new(0, 0.04, DummyService.startZ),
+        PALE, Enum.Material.SmoothPlastic, true)
+    for _, position in DummyService.positions() do
+        part("DistanceStripe", Vector3.new(40, 0.04, 0.14), Vector3.new(0, 0.04, position.Z),
             AMBER, Enum.Material.SmoothPlastic, true)
     end
     local targets = Instance.new("Folder")
@@ -103,14 +105,14 @@ local function buildRoom(slot)
     -- Stream this room as a unit when the owner reaches it.
     room.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
     room.Parent = Workspace
-    return room, targets, center + Vector3.new(0, 3.4, 26), center
+    return room, targets, center + Vector3.new(0, 3.4, DummyService.startZ), center
 end
 
 local function publishStats(player, room)
     -- Replicate the totals, reset revision and weapon counts together.
     local snapshot = { string.format("%d:%d:%d:%d:%d",
         room.session, room.shots, room.hits, room.targetsDown, room.statsRevision) }
-    for _, weaponId in ipairs(WeaponConfig.Order) do
+    for _, weaponId in ipairs(WeaponConfig.All) do
         local stats = room.weaponStats[weaponId]
         if stats then
             table.insert(snapshot, string.format("%s:%d:%d:%d", weaponId, stats.shots, stats.hits, stats.targetsDown))
@@ -155,7 +157,8 @@ end
 function PracticeRange.startDrill(player, session, previousId, mode)
     local room = rooms[player]
     if mode == nil then mode = Mode.OPEN_DRILL end
-    if not room or room.session ~= session or mode ~= room.drillMode then return end
+    if not room or room.challenge or room.session ~= session or mode ~= room.drillMode then return end
+    player:SetAttribute("IronYardSparResult",nil)
     local previous = room.drill
     if previousId ~= (previous and previous.id or 0) or (previous and not previous.finished) then return end
 
@@ -266,6 +269,8 @@ end
 local function remove(player)
     local room = rooms[player]
     if not room then return end
+    player:SetAttribute("IronYardSpar",nil)
+    player:SetAttribute("IronYardSparResult",nil)
     rooms[player] = nil
     occupied[room.slot] = nil
     if room.drill and room.drill.finishTask then task.cancel(room.drill.finishTask) end
@@ -285,6 +290,20 @@ function PracticeRange.leave(player)
     player:SetAttribute(Mode.DRILL_MODE_ATTRIBUTE, nil)
 end
 
+local Sparring = require(script.Parent.Sparring)
+local spar = Instance.new("RemoteEvent")
+spar.Name="IronYardSpar"
+spar.OnServerEvent:Connect(function(player,session)
+    local room=rooms[player]
+    if not room or room.session~=session or room.challenge or (room.drill and not room.drill.finished)
+        or os.clock()-(room.lastSpar or -math.huge)<3 then return end
+    room.lastSpar=os.clock()
+    room.drill=nil
+    player:SetAttribute(Mode.DRILL_ATTRIBUTE,nil)
+    player:SetAttribute("IronYardSparResult",nil)
+    Sparring.start(player,room,DummyService,PracticeRange.room)
+end)
+spar.Parent=ReplicatedStorage
 Players.PlayerRemoving:Connect(remove)
 
 return PracticeRange

@@ -6,7 +6,9 @@ MovementConfig.slideSpeed = 58
 MovementConfig.slideDuration = 0.42
 MovementConfig.slideCooldown = 0.95
 MovementConfig.slideHop = 4
-MovementConfig.slideJumpWindow = 0.38
+function MovementConfig.canSlideJump(active, startedAt, now)
+    return active and now >= startedAt and now < startedAt + MovementConfig.slideDuration
+end
 MovementConfig.slideJumpForwardSpeed = 62
 MovementConfig.slideJumpUpSpeed = 46
 MovementConfig.slideJumpCooldown = 0.22
