@@ -286,7 +286,9 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
     if targetHumanoid.Health >= healthBefore then return false end
 
     local killed = targetHumanoid.Health <= 0
-    if weaponId ~= "Frag" and not PracticeMode.active(attacker) then Profile.add(attacker,"Hits") end
+    if weaponId ~= "Frag" and not PracticeMode.active(attacker) then
+        Profile.add(attacker, "Hits", 1, config.kind == "Raycast")
+    end
     sendFeedback(attacker, {
         kind = "Hit",
         weaponId = weaponId,
@@ -473,7 +475,9 @@ local function canFire(player, weaponId, config)
     end
     state.lastFireAt[weaponId] = now
     state.lastAcceptedShotAt = now
-    if not PracticeMode.active(player) then Profile.add(player,"Shots") end
+    if not PracticeMode.active(player) then
+        Profile.add(player, "Shots", 1, config.kind == "Raycast" or config.kind == "Pellet")
+    end
     state.nextGlobalFireAt = WeaponConfig.nextGlobalFireAt(weaponId, now)
     return true
 end
@@ -644,7 +648,7 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
     end
     PracticeRange.record(player, weaponId, 1, confirmedHit and 1 or 0, targetsDown)
     -- One local cue per shell, even when it damages several opponents.
-    if confirmedHit and not PracticeMode.active(player) then Profile.add(player,"Hits") end
+    if confirmedHit and not PracticeMode.active(player) then Profile.add(player, "Hits", 1, true) end
     if confirmedHit then
         local entry = confirmedHit
         sendFeedback(player, {

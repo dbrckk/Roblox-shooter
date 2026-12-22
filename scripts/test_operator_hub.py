@@ -32,7 +32,11 @@ local function new(kind)
     function obj:GetAttribute(k) return self[k] end
     function obj:SetAttribute(k,v) self[k]=v end
     obj.GetPropertyChangedSignal=signal
-    obj.GetAttributeChangedSignal=signal
+    local signals={}
+    function obj:GetAttributeChangedSignal(key)
+        if not signals[key] then signals[key]=signal() end
+        return signals[key]
+    end
     return obj
 end
 local function find(name)
@@ -62,7 +66,13 @@ player.IronYardProgressLevel=3
 local workspace=new("Workspace")
 local UIS={device="Touch",LastInputTypeChanged=signal(),InputBegan=signal(),GetLastInputType=function(self) return {Name=self.device} end}
 local GS={MenuClosed=signal()}
-local task={defer=function(fn,...) fn(...) end}
+local timeouts={}
+local task={defer=function(fn,...) fn(...) end,delay=function(_,fn) table.insert(timeouts,fn) end}
+local lastTraining
+local remotes={}
+for _,name in ipairs({"SelectPracticeDrill","StartPracticeDrill","LoadPracticeRecords"}) do
+    remotes[name]={FireServer=function(_,...) lastTraining={name,...} end}
+end
 local Maps=require("../src/shared/DuelSpawnPlan")
 local lastChoice
 local RS={FindFirstChild=function() return nil end,WaitForChild=function()
@@ -70,6 +80,7 @@ local RS={FindFirstChild=function() return nil end,WaitForChild=function()
 end}
 local Kit=require("../src/shared/OperatorKit")
 local Range=require("../src/shared/PracticeMode")
+local MatchLanguage=require("../src/shared/MatchLanguage")
 local Objectives=require("../src/shared/SessionObjectives")
 local Finishes=require("../src/shared/OperatorFinishes")
 local YardStyle=require("../src/shared/YardStyle")
@@ -85,7 +96,7 @@ end
 local showcase=(function()
 """
 fixture+=scene[scene.index('local function rgb'):]+'\nend)()\nlocal mount=(function()\n'
-fixture+=hub[hub.index('local gui ='):].replace('require(RS.Shared.PrecisionNet).getRemotes(false)','{}')
+fixture+=hub[hub.index('local gui ='):].replace('local remotes = require(RS.Shared.PrecisionNet).getRemotes(false)','')
 fixture+=r"""
 end)()
 local function checkProjection()
@@ -125,7 +136,8 @@ local function checkProjection()
         end
     end
 end
-mount({isSettingsOpen=function() return false end},function(id) equipped=id end,nil,
+local leftTraining=false
+mount({isSettingsOpen=function() return false end},function(id) equipped=id end,function() leftTraining=true end,
     {currentWeaponId="AssaultRifle",inspect=function() inspected=true end,previewModel=function(_,id)
         local gun=new("Model")
         gun.Name=id
@@ -230,7 +242,37 @@ label("RETOUR").Activated.fire()
 local nextView=find("OperatorBay")
 find("Option2").Activated.fire()
 assert(nextView.dead and player.PlayerGui.IronYardOpenDuels)
-print("Hub: 8 simulated camera angles, level finish, control bounds, play and duels passed.")
+player[Range.ATTRIBUTE]=1
+workspace.NeonMatchPhase="RESULTS"
+player.PlayerGui:GetAttributeChangedSignal("IronYardOpenTraining").fire()
+assert(lastTraining[1]=="LoadPracticeRecords" and lastTraining[2]==1)
+for _,id in ipairs(Range.DRILL_MODES) do
+    assert(find("Drill"..id).Size.x==176)
+end
+local best=Range.drillBestAttributes("Shotgun")
+player[best]="6:4:3"
+player.AttributeChanged.fire(best)
+assert(find("DrillShotgun").Text:find("3 cibles · 67 %",1,true))
+find("DrillShotgun").Activated.fire()
+assert(lastTraining[1]=="SelectPracticeDrill" and lastTraining[3]=="Shotgun")
+assert(not find("StartTraining").Activated.fire)
+timeouts[#timeouts]()
+label("Demande non confirmée · Réessaie")
+find("DrillShotgun").Activated.fire()
+player[Range.DRILL_MODE_ATTRIBUTE]="Shotgun"
+player.AttributeChanged.fire(Range.DRILL_MODE_ATTRIBUTE)
+find("StartTraining").Activated.fire()
+assert(lastTraining[1]=="StartPracticeDrill" and lastTraining[2]==1 and lastTraining[3]==0 and lastTraining[4]=="Shotgun")
+assert(player.PlayerGui.IronYardHub)
+player[Range.DRILL_ATTRIBUTE]="1:1:3000:33000:0:0:0:0:Shotgun"
+player:GetAttributeChangedSignal(Range.DRILL_ATTRIBUTE).fire()
+assert(not player.PlayerGui.IronYardHub)
+UIS.InputBegan.fire({KeyCode="H"},false)
+find("Option3").Activated.fire()
+assert(find("StartTraining").Text=="REPRENDRE" and not find("DrillKnife").Activated.fire)
+find("LeaveTraining").Activated.fire()
+assert(leftTraining)
+print("Hub: preview, duel access and training menu acknowledgement, timeout and active drill passed.")
 '''
 with tempfile.TemporaryDirectory(dir=root) as work:
     path=Path(work)/'hub.luau'

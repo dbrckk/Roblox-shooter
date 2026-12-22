@@ -3,7 +3,7 @@
 local P = {}
 P.Fields = {
     "equipStartedAt", "fireStartedAt", "shotTiltScale", "recoil",
-    "reloadActive", "reloadStartedAt", "reloadBlend",
+    "reloadActive", "reloadStartedAt", "reloadBlend", "reloadEndsAt", "reloadCueProgress",
     "reloadHandX", "reloadHandY", "reloadHandZ",
     "magazineDipBlend", "pistolOffhandAlpha",
     "lastAmmoLoaded", "reloadFinishedAt", "reloadShellCount",

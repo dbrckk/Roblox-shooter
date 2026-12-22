@@ -90,7 +90,17 @@ local function scheduleResults(p,s)
 end
 function Profile.beginMatch(p)
     local s = sessions[p]
-    if s then s.matchShots, s.matchHits = 0, 0 end
+    if s then
+        s.matchShots, s.matchHits = 0, 0
+        p:SetAttribute("IronYardMatchAccuracy", nil)
+    end
+end
+
+function Profile.publishMatchAccuracy(p, round)
+    local s = sessions[p]
+    if not s or s.leaving then return end
+    p:SetAttribute("IronYardMatchAccuracy",
+        string.format("%d,%d,%d", round, s.matchHits or 0, s.matchShots or 0))
 end
 
 function Profile.recordMatch(p,mode,arena,own,other,outcome,reason)
@@ -102,7 +112,7 @@ function Profile.recordMatch(p,mode,arena,own,other,outcome,reason)
         table.insert(fields, hits)
         table.insert(fields, shots)
     end
-    Profile.beginMatch(p)
+    s.matchShots, s.matchHits = 0, 0
     if reason ~= "FORFEIT" then
         if outcome == "W" then Profile.add(p, "weekWins") end
         if shots >= 10 and hits * 2 >= shots then Profile.add(p, "weekAccurate") end
@@ -147,11 +157,11 @@ local function join(p)
         end
     end)
 end
-function Profile.add(p,key,amount)
+function Profile.add(p,key,amount,firearm)
     local s=sessions[p]
     if not s then return end
     local week=Kit.week(os.time())
-    if key == "Shots" or key == "Hits" then
+    if firearm and (key == "Shots" or key == "Hits") then
         local counter = "match"..key
         s[counter] = (s[counter] or 0) + (amount or 1)
     end

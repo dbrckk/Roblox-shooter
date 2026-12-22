@@ -16,6 +16,28 @@ local BLUE = Color3.fromRGB(112, 182, 195)
 local WHITE = Color3.fromRGB(234, 242, 222)
 local origin = Vector3.new(bay.originX, 0, 0)
 
+local function stencil(part, face, canvas, label, tint, maxDistance)
+    local board = Instance.new("SurfaceGui")
+    board.Name = "Wayfinding"
+    board.Face = face
+    board.CanvasSize = canvas
+    board.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+    board.LightInfluence = 0.2
+    board.MaxDistance = maxDistance
+    board.AlwaysOnTop = false
+    board.Parent = part
+
+    local text = Instance.new("TextLabel")
+    text.Position = UDim2.fromScale(0.06, 0.08)
+    text.Size = UDim2.fromScale(0.88, 0.84)
+    text.BackgroundTransparency = 1
+    text.Text = label
+    text.Font = Enum.Font.GothamBold
+    text.TextScaled = true
+    text.TextColor3 = tint
+    text.Parent = board
+end
+
 function SortingBay.build()
     if model and model.Parent == Workspace then return end
 
@@ -62,20 +84,19 @@ function SortingBay.build()
 
         local signPlate = part("Dock wayfinding", Vector3.new(27, 4.2, 0.28),
             Vector3.new(0, 19, side * (bay.halfDepth - 1.20)), INK, Enum.Material.Metal, true)
-        local sign = Instance.new("SurfaceGui")
-        sign.Face = side == 1 and Enum.NormalId.Front or Enum.NormalId.Back
-        sign.CanvasSize = Vector2.new(540, 84)
-        sign.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-        sign.LightInfluence = 0.2
-        sign.Parent = signPlate
-        local title = Instance.new("TextLabel")
-        title.Size = UDim2.fromScale(1, 1)
-        title.BackgroundTransparency = 1
-        title.Text = side == 1 and "SORTING BAY  /  SOUTH DISPATCH" or "SORTING BAY  /  NORTH INTAKE"
-        title.Font = Enum.Font.GothamBold
-        title.TextScaled = true
-        title.TextColor3 = color
-        title.Parent = sign
+        stencil(signPlate, side == 1 and Enum.NormalId.Front or Enum.NormalId.Back,
+            Vector2.new(540, 84),
+            side == 1 and "SORTING BAY  /  SOUTH DISPATCH" or "SORTING BAY  /  NORTH INTAKE",
+            color, 112)
+
+        -- Place the same world-space number at both approaches to this lane.
+        -- The plates sit between the bulkhead columns, above cover height.
+        for _, z in ipairs({ -43, 43 }) do
+            local lanePlate = part("Service lane number", Vector3.new(0.12, 4.2, 8),
+                Vector3.new(side * (bay.halfWidth - 1.10), 8.5, z), INK, Enum.Material.Metal, true)
+            stencil(lanePlate, side == 1 and Enum.NormalId.Left or Enum.NormalId.Right,
+                Vector2.new(160, 84), Plan.lane(side), WHITE, 88)
+        end
 
         -- Two long, open service routes read differently from the central cover.
         part("Service lane edge", Vector3.new(0.25, 0.05, depth - 12),

@@ -68,3 +68,17 @@ end
 assert(Timeline.cue("AssaultRifle", 0.1, 0.8, 1) == "Insert")
 assert(Timeline.cue("Sniper", 0.33, 0.34, 1) == nil)
 assert(Timeline.cue("Shotgun", 0.8, 0.8, 6) == nil)
+
+local Shell = require("../src/shared/ShotgunReloadVisual")
+for shells = 1, 6 do
+    for index = 1, shells do
+        local beat = Timeline.SHELL_START + (index - 1 + Timeline.SHELL_SEATED) * (Timeline.SHELL_SPAN / shells)
+        assert(Shell.phase(beat - 0.00001, shells) > 0.999)
+        assert(Timeline.cue("Shotgun", beat - 0.00002, beat - 0.00001, shells) == nil)
+        assert(Timeline.cue("Shotgun", beat - 0.00001, beat + 0.00001, shells) == "Shell")
+        assert(Shell.phase(beat + 0.00001, shells) == -1)
+    end
+end
+assert(Timeline.progress(2, 102, 101) == 0.5)
+assert(Timeline.progress(2, 102, 103) == 1)
+assert(Timeline.progress(2, math.huge, 101) == 0)

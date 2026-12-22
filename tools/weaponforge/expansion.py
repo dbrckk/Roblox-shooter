@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 import bpy
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from build_weapons import box,cylinder,joined
+from build_weapons import box,cylinder,joined,pbr
 
 def material(name,color,metal,rough):
     m=bpy.data.materials.new(name)
@@ -15,12 +15,17 @@ def material(name,color,metal,rough):
     shader.inputs["Roughness"].default_value=rough
     return m
 
-def build(out,name,accent,high):
+def build(out,name,accent,high,textures=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     steel=material("Titanium",(.31,.36,.41),.81,.32)
     coat=material("Blue graphite",(.063,.107,.144),.58,.4)
     grip=material("Rubber",(.021,.029,.036),.02,.68)
     paint=material("Enamel",accent,.29,.26)
+    if textures:
+        steel=pbr("gunmetal",textures)
+        coat=pbr("blue_graphite",textures)
+        grip=pbr("carbon",textures)
+        paint=pbr("accent_teal",textures)
     q,n=(2,24) if high else (0,10)
     short=name=="Revolver"
     long=name=="Marksman"
@@ -73,8 +78,10 @@ def build(out,name,accent,high):
                 plate((x,.037,.277),(.044,.094,.133),steel)
         height=.38 if long else .61
         joined([box("Clip",(0,.47,-.15-height/2),(.225,.285,height),grip,q),
-                box("Heel",(0,.47,-.15-height),(.245,.31,.06),paint,q)],"Magazine")
-        box("BoltInset",(.176,.27,.067),(.03,.24,.085),steel,q)
+                box("Heel",(0,.47,-.15-height),(.245,.31,.06),paint,q)],
+               "IRONYARD_VectorSMG_Magazine" if textures else "Magazine")
+        box("IRONYARD_VectorSMG_BoltInset" if textures else "BoltInset",
+            (.176,.27,.067),(.03,.24,.085),steel,q)
     if high:
         for i in range(5):
             handle(-.1,-.22-i*.083,(.244,.331,.026),coat)
@@ -95,16 +102,40 @@ def build(out,name,accent,high):
             plate((0,-.164,.164),(.128,.134,.1),steel)
             for k in range(4):
                 plate((0,.613+.063*k,.258),(.299,.021,.038),grip)
-    joined(parts,"Receiver")
+    joined(parts,"IRONYARD_VectorSMG_Static" if textures else "Receiver")
     box("IRONYARD_WeaponOrigin",(0,0,0),(.10,.10,.10),grip,0)
     stem=name+("_LOD0" if high else "_LOD1")
     bpy.ops.export_scene.gltf(filepath=str(out/(stem+".glb")),export_format="GLB",export_yup=True)
     if high:
+        if textures:
+            bpy.ops.file.pack_all()
         bpy.ops.wm.save_as_mainfile(filepath=str(out/(name+".blend")))
 
 if __name__=="__main__":
-    dst=Path(sys.argv[sys.argv.index("--")+1]).resolve()
+    args=sys.argv[sys.argv.index("--")+1:]
+    dst=Path(args[0]).resolve()
     dst.mkdir(parents=True,exist_ok=True)
+    if "--vx9-pbr" in args:
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"assetforge"))
+        from generate_maps import BASES, generate
+        from validate_weapon_exports import inspect
+        import json
+
+        for high, resolution in ((True,512),(False,256)):
+            textures=dst/"textures"/str(resolution)
+            textures.mkdir(parents=True,exist_ok=True)
+            for key in ("gunmetal","carbon"):
+                generate(key,BASES[key],textures,resolution)
+            generate("blue_graphite",(64,84,98,148,125),textures,resolution)
+            generate("accent_teal",(54,185,173,64,100),textures,resolution,accent=True)
+            build(dst,"VectorSMG",(.025,.66,.61),high,textures)
+        report={lod:inspect(dst/f"VectorSMG_{lod}.glb","vector_smg")
+                for lod in ("LOD0","LOD1")}
+        if report["LOD0"]["triangles"] <= report["LOD1"]["triangles"]:
+            raise ValueError("VX-9 LOD1 should reduce triangle count")
+        (dst/"validation_summary.json").write_text(json.dumps(report,indent=2)+"\n")
+        print("VX-9 offline PBR validation",report)
+        sys.exit(0)
     for weapon,color in dict(VectorSMG=(.025,.66,.61),Marksman=(.44,.63,.24),Revolver=(.94,.39,.066)).items():
         for level in (True,False):
             build(dst,weapon,color,level)

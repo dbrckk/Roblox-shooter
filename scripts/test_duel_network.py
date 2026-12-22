@@ -664,7 +664,7 @@ local function noop() end
 local preparedArenas = {}
 local modules = {
     DuelSpawnPlan = DuelSpawnPlan,
-    OperatorProfile = {beginMatch=noop,recordMatch=function(p,...) p.history=p.history or {} table.insert(p.history,{...}) end},
+    OperatorProfile = {beginMatch=noop,publishMatchAccuracy=noop,recordMatch=function(p,...) p.history=p.history or {} table.insert(p.history,{...}) end},
     MapService = {prepareDuelArena = function(arena) table.insert(preparedArenas, arena) end},
     DuelRoom = Room, DuelRules = DuelRules, MatchLobbyPolicy = MatchLobbyPolicy, RoundStandings = RoundStandings,
     BotService = {reconcileNow = noop, resetRound = noop, getScores = function() return {} end},
@@ -1168,7 +1168,7 @@ function store:UpdateAsync(key,transform)
     if attempts==1 then error("lost result acknowledgement") end
     return result
 end
-Profile.add(restored,"Shots",3)
+Profile.add(restored,"Shots",3,true)
 Profile.recordMatch(restored,"1v1","SKY",3,1,"W","SCORE_LIMIT")
 advance(0.5)
 assert(restored:GetAttribute("KitStatus")=="RETRY")
@@ -1179,11 +1179,21 @@ assert(saved.stats.Shots==46 and saved.matches[1].row=="1v1,DOCK,1,3,L,SCORE_LIM
 assert(saved.matches[2].row=="1v1,SKY,3,1,W,SCORE_LIMIT,0,3" and saved.matches[3].row=="FFA,YARD,6,0,W,FFA")
 assert(saved.stats.weekWins==7)
 Profile.beginMatch(restored)
-Profile.add(restored,"Shots",10)
-Profile.add(restored,"Hits",5)
+Profile.add(restored,"Shots",10,true)
+Profile.add(restored,"Hits",5,true)
+Profile.add(restored,"Shots",4,false) -- knives still contribute to lifetime totals
+Profile.add(restored,"Hits",1,false)
+Profile.publishMatchAccuracy(restored,20)
+assert(restored:GetAttribute("IronYardMatchAccuracy")=="20,5,10")
 Profile.recordMatch(restored,"FFA","YARD",4,2,"L","FFA")
 assert(restored:GetAttribute("RecordweekAccurate")==1)
 assert(restored:GetAttribute("RecordHistory"):find("FFA,YARD,4,2,L,FFA,5,10",1,true)==1)
+assert(restored:GetAttribute("IronYardMatchAccuracy")=="20,5,10")
+assert(restored:GetAttribute("RecordShots")==60)
+Profile.beginMatch(restored)
+assert(restored:GetAttribute("IronYardMatchAccuracy")==nil)
+Profile.publishMatchAccuracy(restored,21)
+assert(restored:GetAttribute("IronYardMatchAccuracy")=="21,0,0")
 print("Profile: early match save, concurrent results, lost acknowledgement and reconnect passed.")
 """,
         "arenas": module("Plan","src/shared/DuelSpawnPlan.luau") + r"""

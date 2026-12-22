@@ -155,7 +155,7 @@ for needle in (
 for needle in (
     "function Visual.phase(progress, missingRounds)",
     "local count = math.clamp(math.floor(missingRounds), 1, 6)",
-    "if withinBeat < 0.10 or withinBeat > 0.88 then return -1 end",
+    "if withinBeat < Timeline.SHELL_VISIBLE_FROM or withinBeat > Timeline.SHELL_SEATED then return -1 end",
 ):
     assert needle in reload_visual, f"Missing B-8 cartridge cycling contract: {needle}"
 for needle in (
@@ -315,7 +315,7 @@ for needle in (
 ):
     assert needle in visuals, f"Secure PBR first-person path missing: {needle}"
 for needle in (
-    'assert(#selected>=2 and #selected<=10 and #selected%2==0',
+    'assert(#selected>=2 and #selected<=12 and #selected%2==0',
     'child.MeshId~="" and validAppearance(child)',
     'item:Destroy()',
     'local stage=Instance.new("Folder")',
@@ -367,7 +367,7 @@ for needle in (
     assert needle in weapon_forge, f"Authoring root or glTF axis missing: {needle}"
 for needle in (
     'ORIGIN_NAME="IRONYARD_WeaponOrigin"',
-    "set(names)==REQUIRED[weapon] | {ORIGIN_NAME}",
+    "set(names)==components | {ORIGIN_NAME}",
     '"Origin marker geometry exceeds 12.2cm bounding cube"',
     '"originMarker":ORIGIN_NAME',
 ):

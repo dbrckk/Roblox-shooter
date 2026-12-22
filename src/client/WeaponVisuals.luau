@@ -138,6 +138,7 @@ function WeaponVisuals.new(WeaponConfig)
     self.aimPose = nil
     self.reloadActive = false
     self.reloadStartedAt = 0
+    self.reloadEndsAt = nil
     self.reloadCueProgress = 0
     self.reloadShellCount = 1
     self.reloadBlend = 0
@@ -623,6 +624,9 @@ end
 -- A single validated source selector is shared by initial equipping and
 -- deferred LOD refresh. Incomplete server replication must never hide a gun.
 function WeaponVisuals:_getImportedWeapon(weaponId, lod)
+    -- The VX-9 pilot can be installed and inspected in Studio. Keep the
+    -- live asset registry on the approved production set until engine QA.
+    if weaponId == "VectorSMG" and not RunService:IsStudio() then return nil end
     local templates = ReplicatedStorage:FindFirstChild("IronYardWeaponTemplates")
     local category = templates and templates:FindFirstChild(weaponId)
     if not category then return nil end
@@ -707,7 +711,7 @@ function WeaponVisuals:_createImportedWeapon(model, weaponId)
             Vector3.new(0.02, 0.02, 0.02), Color3.fromRGB(25, 25, 25),
             CFrame.new(x, y, z), MATERIAL_SMOOTH, 1)
     end
-    if weaponId == "Pistol" then
+    if weaponId == "Pistol" or weaponId == "VectorSMG" then
         anchor("Muzzle")
         anchor("EjectionPort")
     elseif weaponId == "AssaultRifle" then
@@ -802,7 +806,9 @@ end
 
 function WeaponVisuals:_buildGeometry(model, weaponId)
 	if chassis[weaponId] then
-        self:_buildVariant(model,weaponId)
+        if weaponId ~= "VectorSMG" or not self:_createImportedWeapon(model, weaponId) then
+            self:_buildVariant(model, weaponId)
+        end
     elseif weaponId == "AssaultRifle" then
         if not self:_createImportedWeapon(model, "AssaultRifle") then
             self:_createAssaultRifle(model)
@@ -897,6 +903,8 @@ function WeaponVisuals:setWeapon(weaponId)
     self.fireStartedAt = -math.huge
     self.shotTiltScale = 1
     self.reloadActive = false
+    self.reloadEndsAt = nil
+    self.reloadCueProgress = 0
     self.reloadShellCount = 1
     self.reloadBlend = 0
     self.reloadHandX, self.reloadHandY, self.reloadHandZ = 0, 0, 0
@@ -1141,6 +1149,11 @@ function WeaponVisuals:setReloading(weaponId, active, loaded, capacity, reloadEn
     elseif not nowReloading and (wasReloading or loaded == nil) then
         ReloadAudio.stop()
     end
+    if nowReloading and ReloadTimeline.hasDeadline(reloadEndsAt) then
+        self.reloadEndsAt = reloadEndsAt
+    elseif not nowReloading then
+        self.reloadEndsAt = nil
+    end
     self.reloadActive = nowReloading
     if type(loaded) == "number" and loaded == loaded
         and loaded >= 0 and loaded < math.huge
@@ -1369,6 +1382,10 @@ function WeaponVisuals:_render(deltaTime)
     local reloadSeconds = reloadConfig and reloadConfig.reloadSeconds or 2
     local progress = math.clamp((now - self.reloadStartedAt) / math.max(reloadSeconds, 0.25), 0, 1)
     if self.reloadActive then
+        if self.reloadEndsAt then
+            progress = ReloadTimeline.progress(reloadSeconds, self.reloadEndsAt, workspace:GetServerTimeNow())
+        end
+        progress = math.max(progress, self.reloadCueProgress)
         local cue = ReloadTimeline.cue(self.currentWeaponId, self.reloadCueProgress, progress, self.reloadShellCount)
         if cue then ReloadAudio.play(cue) end
         self.reloadCueProgress = progress

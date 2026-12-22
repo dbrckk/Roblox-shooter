@@ -6,6 +6,10 @@
 local Sockets = {}
 
 local PBR = {
+    VectorSMG = {
+        Muzzle = {0, 0.065, -1.559},
+        EjectionPort = {0.191, 0.067, -0.27},
+    },
     Pistol = {
         -- Recessed bore (0, 1.048, 0.13), ejection/chamber on the slide.
         Muzzle = {0, 0.13, -1.048},

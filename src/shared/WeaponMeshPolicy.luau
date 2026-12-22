@@ -2,6 +2,7 @@
 -- Imported Roblox assets are optional. Never weaken the playable fallback.
 local P={}
 P.Required={
+    VectorSMG={"IRONYARD_VectorSMG_Static","IRONYARD_VectorSMG_Magazine","IRONYARD_VectorSMG_BoltInset"},
     Pistol={"IRONYARD_Pistol_Static","IRONYARD_Pistol_Slide"},
     Knife={"IRONYARD_Knife_Static"},
     AssaultRifle={"IRONYARD_AssaultRifle_Static",
@@ -25,6 +26,8 @@ end
 P.Maps={"ColorMap","NormalMap","RoughnessMap","MetalnessMap"}
 
 local RUNTIME_NAMES={
+    IRONYARD_VectorSMG_Magazine="Magazine",
+    IRONYARD_VectorSMG_BoltInset="BoltInset",
     IRONYARD_Pistol_Slide="Slide",
     IRONYARD_Pistol_Magazine="Magazine",
     IRONYARD_AssaultRifle_ChargingHandle="ChargingHandle",

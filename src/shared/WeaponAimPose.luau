@@ -22,6 +22,10 @@ local PROFILES = {
 -- Independent sources: tools/weaponforge/build_weapons.py / long_guns.py.
 -- In-engine Android/Studio visual QA is still required after this calculation.
 local IMPORTED_PROFILES = {
+    VectorSMG = {
+        sightX = 0, sightY = 0.3435, sightZ = -0.037,
+        frontY = 0.295, frontZ = -1.39, eyeRelief = 1.12,
+    },
     AssaultRifle = {
         sightX = 0, sightY = 0.36, sightZ = 0.40,
         frontY = 0.42, frontZ = -1.57, eyeRelief = 1.28,

@@ -71,6 +71,8 @@ return function(hud,equip,practice,visuals,nativeJump)
     local scale=Instance.new("UIScale")
     scale.Parent=panel
     local page
+    local pendingTraining
+    local trainingTimedOut
     local function deviceHint()
         local device = UIS:GetLastInputType().Name
         local gamepad = device:match("^Gamepad")
@@ -123,12 +125,19 @@ return function(hud,equip,practice,visuals,nativeJump)
             if view then view:Destroy() end
         end
         page=nil
+        pendingTraining=nil
+        trainingTimedOut=nil
         gui:SetAttribute("IronYardPreviewScene", nil)
         shade.Visible=false
         if GS.SelectedObject and GS.SelectedObject:IsDescendantOf(panel) then GS.SelectedObject=nil end
         gui:SetAttribute("IronYardHub",false)
     end
     local show
+    local function openTraining()
+        if not Range.active(player) then return end
+        show("training")
+        if page=="training" then remotes.LoadPracticeRecords:FireServer(Range.session(player)) end
+    end
     local function read(k) return player:GetAttribute(k) or 0 end
     local function inVote()
         return workspace:GetAttribute("IronYardDedicatedDuel") and workspace:GetAttribute("NeonMatchPhase")=="COUNTDOWN"
@@ -139,9 +148,10 @@ return function(hud,equip,practice,visuals,nativeJump)
     end
     show=function(which)
         if GS.MenuIsOpen or hud:isSettingsOpen() or gui:GetAttribute("IronYardDuelMenuOpen")
-            or workspace:GetAttribute("NeonMatchPhase")=="RESULTS" then return end
+            or (workspace:GetAttribute("NeonMatchPhase")=="RESULTS" and not Range.active(player)) then return end
         local ballot=inVote()
         if ballot then which="vote" elseif which=="vote" then close() return end
+        if which=="training" and not Range.active(player) then which="home" end
         local keep = page == which and GS.SelectedObject and GS.SelectedObject.Name
         releaseEditor()
         page=which
@@ -188,6 +198,8 @@ return function(hud,equip,practice,visuals,nativeJump)
                 if which=="home" then close() elseif which=="weekly" or which=="history" or which=="mastery" or which=="league" then show("career") elseif which=="preview" or which=="compare" then show("arsenal") else show("home") end
             end)
             back.Modal=true
+            back.Name="HubBack"
+            if keep==back.Name then first=back end
             local function cycle(i,label,k)
                 local value=Kit.read(player,k) or (player.LocaleId:sub(1,2)=="fr" and "FR" or "EN")
                 local translated={Copper="Cuivre",Standard="Standard",Right="Droite",Left="Gauche",Rookie="Débutant",Regular="Normal",Veteran="Vétéran",
@@ -239,8 +251,14 @@ return function(hud,equip,practice,visuals,nativeJump)
                         gui:SetAttribute("IronYardOpenDuels",os.clock())
                     end)
                 end
-                button(3,workspace:GetAttribute("IronYardDedicatedDuel") and t("MASTERY","MAÎTRISE") or Range.active(player) and t("BACK TO FFA","RETOUR FFA") or t("TRAINING","ENTRAÎNEMENT"),function()
-                    if workspace:GetAttribute("IronYardDedicatedDuel") then show("mastery") else practice() end
+                button(3,workspace:GetAttribute("IronYardDedicatedDuel") and t("MASTERY","MAÎTRISE") or t("TRAINING","ENTRAÎNEMENT"),function()
+                    if workspace:GetAttribute("IronYardDedicatedDuel") then
+                        show("mastery")
+                    elseif Range.active(player) then
+                        openTraining()
+                    else
+                        practice()
+                    end
                 end)
                 button(4,t("ARSENAL","ARSENAL"),function() show("arsenal") end)
                 button(5,t("CAREER","CARRIÈRE"),function() show("career") end)
@@ -248,6 +266,72 @@ return function(hud,equip,practice,visuals,nativeJump)
                 button(7,t("SETTINGS","PARAMÈTRES"),function() close() hud:setSettingsOpen(true) end)
                 cycle(8,"LANG","Language")
                 footer(deviceHint()).Name = "DeviceHint"
+            elseif which=="training" then
+                title.Text=t("30-SECOND DRILLS","DÉFIS DE 30 SECONDES")
+                local mode=Range.drillMode(player)
+                local drill=Range.drill(player)
+                local busy=player:GetAttribute("IronYardSpar") or (drill and not drill.finished)
+                local function request(start, id)
+                    if pendingTraining or not Range.active(player) or page~="training" then return end
+                    local current=Range.drill(player)
+                    if player:GetAttribute("IronYardSpar") or (current and not current.finished) then return end
+                    local session=Range.session(player)
+                    local previous=current and current.id or 0
+                    if start then id=Range.drillMode(player) end
+                    local token={session=session, mode=id, previous=previous, start=start}
+                    pendingTraining=token
+                    trainingTimedOut=nil
+                    show("training")
+                    if start then
+                        remotes.StartPracticeDrill:FireServer(session,previous,id)
+                    else
+                        remotes.SelectPracticeDrill:FireServer(session,id)
+                    end
+                    task.delay(3,function()
+                        if pendingTraining~=token then return end
+                        pendingTraining=nil
+                        trainingTimedOut=true
+                        if page=="training" then show(page) end
+                    end)
+                end
+                for index,id in ipairs(Range.DRILL_MODES) do
+                    local selected=id==mode
+                    local best,status=Range.drillBest(player,id)
+                    local summary=best and string.format(t("%d down · %d%%","%d cibles · %d %%"),
+                        best.targetsDown,Range.accuracy(best.shots,best.hits))
+                        or status=="LOAD_RETRY" and t("Record unavailable","Record indisponible")
+                        or (status=="READY" or status=="STUDIO") and t("No record","Aucun record")
+                        or t("Loading…","Chargement…")
+                    local action
+                    if not busy and not pendingTraining and not selected then
+                        action=function() request(false,id) end
+                    end
+                    local tile=text(panel,20+182*((index-1)%3),73+67*math.floor((index-1)/3),176,61,
+                        MatchLanguage.text(player,Range.drillLabel(id)).."\n"..summary,
+                        selected and ink or pale,selected and amber or slate,action)
+                    tile.Name="Drill"..id
+                    if action and (not first or keep==tile.Name) then first=tile end
+                end
+                local launchLabel=busy and t("RESUME","REPRENDRE")
+                    or pendingTraining and t("WAITING…","EN ATTENTE…")
+                    or t("START · ","LANCER · ")..MatchLanguage.text(player,Range.drillLabel(mode))
+                local launchAction
+                if busy then launchAction=close
+                elseif not pendingTraining then launchAction=function() request(true) end end
+                local startButton=text(panel,20,280,265,54,launchLabel,ink,amber,launchAction)
+                startButton.Name="StartTraining"
+                local exit=text(panel,295,280,265,54,t("BACK TO FFA","RETOUR FFA"),pale,slate,practice)
+                exit.Name="LeaveTraining"
+                if keep==exit.Name then first=exit
+                elseif launchAction and (not keep or keep==startButton.Name or keep=="Drill"..mode or not first) then
+                    first=startButton
+                elseif not first then first=exit end
+                local lastScore=drill and drill.finished and (
+                    t("Last · ","Dernier · ")..MatchLanguage.text(player,Range.drillLabel(drill.mode)).." · "
+                    ..Range.drillReadout(drill,function(key) return MatchLanguage.text(player,key) end))
+                footer(trainingTimedOut and t("Request unconfirmed · Try again","Demande non confirmée · Réessaie")
+                    or lastScore
+                    or t("Most targets wins · Accuracy breaks ties","Cibles détruites · La précision départage les égalités"))
             elseif which=="arsenal" then
                 local slot=Kit.read(player,"Slot")
                 cycle(1,t("KIT","ÉQUIPEMENT"),"Slot")
@@ -458,7 +542,7 @@ return function(hud,equip,practice,visuals,nativeJump)
                 cycle(7,t("IMPACTS / GRENADES %","IMPACTS / GRENADES %"),"Effects")
                 footer(t("Training range  ›  Hub  ›  Sparring","Stand  ›  Hub  ›  Duel IA"))
             end
-            if which~="home" then
+            if which~="home" and which~="training" then
                 local state=player:GetAttribute("KitStatus") or "…"
                 text(panel,350,18,95,34,state,cyan)
                 title.Size=UDim2.fromOffset(323,47)
@@ -514,12 +598,13 @@ return function(hud,equip,practice,visuals,nativeJump)
         updateUtility()
         local voting=inVote()
         launch.Visible=not voting and not page and not hud:isSettingsOpen() and not gui:GetAttribute("IronYardDuelMenuOpen")
-            and workspace:GetAttribute("NeonMatchPhase")~="RESULTS"
+            and (Range.active(player) or workspace:GetAttribute("NeonMatchPhase")~="RESULTS")
         if voting then show("vote")
-        elseif page=="vote" or workspace:GetAttribute("NeonMatchPhase")=="RESULTS" then close() end
+        elseif page=="vote" or (workspace:GetAttribute("NeonMatchPhase")=="RESULTS" and not Range.active(player)) then close() end
     end
     gui:GetAttributeChangedSignal("IronYardHub"):Connect(function() task.defer(refresh) end)
     gui:GetAttributeChangedSignal("IronYardDuelMenuOpen"):Connect(refresh)
+    gui:GetAttributeChangedSignal("IronYardOpenTraining"):Connect(openTraining)
     gui:GetAttributeChangedSignal("IronYardSettingsOpen"):Connect(refresh)
     workspace:GetAttributeChangedSignal("IronYardVote"):Connect(refresh)
     workspace:GetAttributeChangedSignal("NeonMatchPhase"):Connect(refresh)
@@ -527,6 +612,13 @@ return function(hud,equip,practice,visuals,nativeJump)
     player:GetAttributeChangedSignal(Range.ATTRIBUTE):Connect(close)
     local lastLock = Range.lockedDrillWeapon(player)
     player:GetAttributeChangedSignal(Range.DRILL_ATTRIBUTE):Connect(function()
+        local token=pendingTraining
+        local drill=Range.drill(player)
+        if token and token.start and token.session==Range.session(player) and drill
+            and drill.id==token.previous+1 and drill.mode==token.mode then
+            pendingTraining=nil
+            if page=="training" then close() end
+        end
         local locked = Range.lockedDrillWeapon(player)
         if lastLock ~= locked and page == "preview" then show("preview") end
         lastLock = locked
@@ -539,8 +631,15 @@ return function(hud,equip,practice,visuals,nativeJump)
         local appearance=page=="home" and (key=="IronYardProgressLevel" or key=="IronYardFinishPreference"
             or key=="IronYardObjectiveFinishUnlocked" or key=="KitFinish"
             or key=="RecordMaster"..(visuals.currentWeaponId or ""))
+        local training=page=="training" and (key==Range.DRILL_ATTRIBUTE or key==Range.DRILL_MODE_ATTRIBUTE
+            or key=="IronYardSpar" or key:sub(1,#Range.DRILL_BEST_ATTRIBUTE)==Range.DRILL_BEST_ATTRIBUTE)
+        local token=pendingTraining
+        if key==Range.DRILL_MODE_ATTRIBUTE and token and not token.start
+            and token.session==Range.session(player) and Range.drillMode(player)==token.mode then
+            pendingTraining=nil
+        end
         local rank=page=="league" and key:sub(1,6)=="League"
-        if page and page~="vote" and page~="editor" and (stats or rank or appearance or (key:sub(1,3)=="Kit" and (page~="home" or key=="KitLanguage" or key:sub(1,10)=="KitUtility" or key=="KitSlot")) or key=="IronYardPracticeNotice") then
+        if page and page~="vote" and page~="editor" and (stats or rank or appearance or training or (key:sub(1,3)=="Kit" and (page~="home" or key=="KitLanguage" or key:sub(1,10)=="KitUtility" or key=="KitSlot")) or key=="IronYardPracticeNotice") then
             if not redrawPending then
                 redrawPending=true
                 task.defer(function()

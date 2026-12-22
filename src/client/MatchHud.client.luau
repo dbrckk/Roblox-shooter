@@ -285,7 +285,7 @@ local function gamepadActive()
     return GamepadCombatPolicy.isGamepad(UserInputService:GetLastInputType().Name)
 end
 
-local pendingDrillRequest, pendingDrillMode
+local pendingDrillRequest
 local function updateDrillAction()
     local session = PracticeMode.session(player)
     local drill = PracticeMode.drill(player)
@@ -295,20 +295,17 @@ local function updateDrillAction()
         or (drill and drill.id > pendingDrillRequest.previousId)) then
         pendingDrillRequest = nil
     end
-    if pendingDrillMode and (pendingDrillMode.session ~= session or pendingDrillMode.mode == mode or drillActive) then
-        pendingDrillMode = nil
-    end
     drillAction.Visible = PracticeMode.active(player) and not drillActive and not player:GetAttribute("IronYardSpar")
         and playerGui:GetAttribute("IronYardSettingsOpen") ~= true
-        and not GuiService.MenuIsOpen
+        and playerGui:GetAttribute("IronYardHub") ~= true and not GuiService.MenuIsOpen
     drillModeAction.Visible = drillAction.Visible
-    drillAction.Interactable = drillAction.Visible and not pendingDrillRequest and not pendingDrillMode
+    drillAction.Interactable = drillAction.Visible and not pendingDrillRequest
     drillModeAction.Interactable = drillAction.Interactable
     if not drillAction.Visible then return end
 
     local touch = UserInputService.TouchEnabled
     local text = drill and drill.mode == mode and L("RETRY") or L("DRILL")
-    local modeText = L(PracticeMode.drillLabel(mode)) .. " ›"
+    local modeText = L("DRILLS") .. " ›"
     if gamepadActive() then
         text = touch and ("R3\n" .. text) or (text .. "  ·  R3")
         modeText = (touch and "LT+R3\n" or "LT+R3 · ") .. modeText
@@ -317,21 +314,13 @@ local function updateDrillAction()
         modeText = "B · " .. modeText
     end
     drillAction.Text = pendingDrillRequest and "…" or text
-    drillModeAction.Text = pendingDrillMode and "…" or modeText
+    drillModeAction.Text = modeText
 end
 
-local function requestPracticeDrillMode()
+local function openTrainingMenu()
     updateDrillAction()
     if not drillModeAction.Interactable then return end
-    local request = { session = PracticeMode.session(player), mode = PracticeMode.nextDrillMode(PracticeMode.drillMode(player)) }
-    pendingDrillMode = request
-    updateDrillAction()
-    remotes.SelectPracticeDrill:FireServer(request.session, request.mode)
-    task.delay(REQUEST_CONFIRMATION_SECONDS, function()
-        if pendingDrillMode ~= request then return end
-        pendingDrillMode = nil
-        updateDrillAction()
-    end)
+    playerGui:SetAttribute("IronYardOpenTraining", os.clock())
 end
 
 local function requestPracticeDrill()
@@ -784,7 +773,7 @@ end
 
 duelToggle.Activated:Connect(toggleDuel)
 drillAction.Activated:Connect(requestPracticeDrill)
-drillModeAction.Activated:Connect(requestPracticeDrillMode)
+drillModeAction.Activated:Connect(openTrainingMenu)
 quickCancel.Activated:Connect(function()
     updateQuickCancel()
     if quickCancel.Visible then sendReadyRequest({ enabled = false }) end
@@ -838,7 +827,7 @@ UserInputService.InputBegan:Connect(function(input, used)
     local practicing = PracticeMode.active(player)
     if practicing and (input.KeyCode == Enum.KeyCode.B
         or (gamepadShortcut and UserInputService:IsGamepadButtonDown(input.UserInputType, Enum.KeyCode.ButtonL2))) then
-        requestPracticeDrillMode()
+        openTrainingMenu()
     elseif input.KeyCode == Enum.KeyCode.V or gamepadShortcut then
         if practicing then requestPracticeDrill() else toggleDuel() end
     end
@@ -1171,6 +1160,7 @@ player:GetAttributeChangedSignal("KitLanguage"):Connect(update)
 player:GetAttributeChangedSignal("KitLanguage"):Connect(updateDrillAction)
 playerGui:GetAttributeChangedSignal("IronYardSpectating"):Connect(update)
 playerGui:GetAttributeChangedSignal(PracticeMode.IMPACT_ATTRIBUTE):Connect(update)
+playerGui:GetAttributeChangedSignal("IronYardHub"):Connect(updateDrillAction)
 for _,key in ipairs({"IronYardSpar","IronYardSparResult"}) do
     player:GetAttributeChangedSignal(key):Connect(function() updateDrillAction() update() end)
 end

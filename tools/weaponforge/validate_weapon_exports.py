@@ -15,6 +15,8 @@ REQUIRED={
  "shotgun":{"IRONYARD_Shotgun_Static","IRONYARD_Shotgun_PumpAction"},
  "sniper":{"IRONYARD_Sniper_Static","IRONYARD_Sniper_Bolt"},
 }
+VX9_COMPONENTS={"IRONYARD_VectorSMG_Static","IRONYARD_VectorSMG_Magazine","IRONYARD_VectorSMG_BoltInset"}
+
 def check(ok,message):
     if not ok: raise ValueError(message)
 
@@ -41,8 +43,9 @@ def inspect(path,weapon):
         check(start+view["byteLength"]<=len(binary),"Broken buffer view")
     mesh_nodes=[node for node in data.get("nodes",[]) if "mesh" in node]
     names=[node.get("name") for node in mesh_nodes]
-    check(len(names)==len(REQUIRED[weapon])+1
-          and set(names)==REQUIRED[weapon] | {ORIGIN_NAME},
+    components=VX9_COMPONENTS if weapon=="vector_smg" else REQUIRED[weapon]
+    check(len(names)==len(components)+1
+          and set(names)==components | {ORIGIN_NAME},
           "Wrong/duplicate source mesh nodes: "+str(names))
     # Authored Blender origin survives glTF Model wrappers, unlike the
     # bounding-box-based Roblox Model:GetPivot(). It must be a real

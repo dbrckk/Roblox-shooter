@@ -1,6 +1,7 @@
 -- IRON YARD / allocation-free, purely cosmetic B-8 reload choreography.
 -- The server refills the magazine atomically; these repeated visual insertions
 -- do not grant ammunition, delay fire or create per-frame objects.
+local Timeline = if script then require(script.Parent:WaitForChild("ReloadTimeline")) else require("./ReloadTimeline")
 local Visual = {}
 
 local function finite(v)
@@ -19,14 +20,14 @@ function Visual.phase(progress, missingRounds)
         return math.clamp((progress - 0.27) / 0.47, 0, 1)
     end
     if not finite(missingRounds) or missingRounds < 1 then return -1 end
-    if progress < 0.18 or progress >= 0.88 then return -1 end
+    if progress < Timeline.SHELL_START or progress >= Timeline.SHELL_START + Timeline.SHELL_SPAN then return -1 end
     local count = math.clamp(math.floor(missingRounds), 1, 6)
-    local beat = (progress - 0.18) / 0.70 * count
+    local beat = (progress - Timeline.SHELL_START) / Timeline.SHELL_SPAN * count
     local withinBeat = beat - math.floor(beat)
     -- Hidden return interval prevents a shell teleporting through the gun
     -- when the same render object is reused for the next cartridge.
-    if withinBeat < 0.10 or withinBeat > 0.88 then return -1 end
-    return (withinBeat - 0.10) / 0.78
+    if withinBeat < Timeline.SHELL_VISIBLE_FROM or withinBeat > Timeline.SHELL_SEATED then return -1 end
+    return (withinBeat - Timeline.SHELL_VISIBLE_FROM) / (Timeline.SHELL_SEATED - Timeline.SHELL_VISIBLE_FROM)
 end
 
 -- Returns four scalar offsets; NEVER creates a table every RenderStepped.

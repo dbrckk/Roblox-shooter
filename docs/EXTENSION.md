@@ -153,3 +153,25 @@ Ouvrir l’accueil ou Arsenal 3D, régler la rotation et le zoom puis lancer la 
 - Les défis hebdomadaires demandent 30 éliminations, 3 victoires ou 5 matchs à 50 % de précision minimum avec au moins 10 tirs par match. Les deux derniers excluent les forfaits. La semaine commence lundi à 00 h UTC. Les badges restent acquis.
 - Dans Maîtrise, chaque arme peut suivre le réglage automatique ou conserver une finition acquise. Contrôler après reconnexion les seuils de 25, 100, 250 et 500 éliminations. Dans Commandes, tester les volumes armes et effets séparément à 0, 50 et 100 % et vérifier que les pas restent audibles.
 - Les variantes H‑40, VX‑9 et DR‑12 utilisent des pièces Roblox. Dans Arsenal 3D puis au stand, contrôler le dégagement de la visée, la rotation du barillet au tir, sa sortie au rechargement et son retour lors d’une interruption. Les prototypes Blender restent séparés.
+
+### Précision au bilan
+
+La carte de résultats affiche la précision personnelle à côté du résultat FFA ou du score de duel. Elle compte uniquement les tirs d’arme à feu validés pendant la partie. Une cartouche du B‑8 donne au plus une touche confirmée, même si plusieurs adversaires subissent des dégâts. Le stand, les couteaux et les grenades sont exclus. Un participant FFA sans élimination voit son bilan comme les autres joueurs. Les conditions d’enregistrement dans Carrière restent les mêmes.
+
+Recette Roblox à effectuer sur ce build. Terminer un FFA sans élimination, puis vérifier un tir de B‑8 multicible, un tir raté et une partie sans tir. Enchaîner un 1v1 et un 2v2 à deux et quatre clients, avec un forfait puis une revanche, pour vérifier la réinitialisation de la précision et le retour groupé. Sur un écran tactile compact, contrôler la lisibilité de la carte en français et en anglais. À la manette, vérifier le passage de Revanche à Retour FFA quand un adversaire quitte.
+
+### Sélection des défis au stand
+
+Au stand, ouvrir le hub puis Entraînement pour choisir directement le défi libre ou l’une des huit armes. Chaque case affiche le record du défi dès qu’il est chargé. Sélectionner l’arme, puis lancer le défi de 30 secondes. Le menu se ferme à la confirmation du serveur et indique si la demande n’a pas été confirmée après trois secondes. Le dernier résultat est visible à la réouverture et le bouton Retour FFA reste accessible.
+
+Sur Roblox, vérifier le chargement des records après reconnexion, le lancement à la manette et en tactile, puis la reprise pendant un défi et le retour FFA. Garder la page ouverte pendant la fin d’une manche FFA pour vérifier que le stand reste utilisable.
+
+### Version candidate locale et pilote VX‑9
+
+Le bilan de précision et les défis du stand sont inclus. La jauge et le modèle d’arme suivent la même échéance serveur pendant le rechargement. Le clic du B‑8 suit la fin de chaque insertion simulée. La bascule de modèle conserve la progression et les sons déjà joués. Sorting Bay affiche les voies 01 et 02 aux deux approches, sur des plaques décoratives sans collision, avec un affichage limité à 88 studs.
+
+Le pack pilote VX‑9 contient deux GLB, la source Blender avec textures incorporées, les cartes PBR et le rapport de validation hors moteur. Dans une copie locale du build Studio, importer les deux GLB comme modèles et conserver les noms VectorSMG_LOD0 et VectorSMG_LOD1. Sélectionner les deux modèles racine, puis exécuter `tools/studio/install_weapon_meshes.lua` dans la barre de commande. Après le démarrage du test, équiper le VX‑9 et vérifier l’apparition du modèle PBR en vue subjective, la visée, la position du flash et le mouvement du chargeur sous QUALITY et ECO. Sans paire importée, le jeu utilise le modèle procédural. Le pilote PBR s’active uniquement dans Studio.
+
+Les relevés restent à effectuer en moteur. Comparer à 15, 50 et 100 studs, avec gel d’image au clic du B‑8 et au verrouillage de l’AR‑24 et du sniper. Sur Freight Yard et Sorting Bay, comparer les vues de départ et de couverts dans les trois profils. Garder les captures par appareil et le contexte PERF à 240 images. La recette de la version candidate ci-dessus couvre les transferts 1v1 et 2v2, la reconnexion et les entrées clavier, tactiles et manette.
+
+Le bouton Défis dans le HUD du stand ouvre directement cette page. Raccourcis B au clavier et LT + R3 à la manette. Le bouton de lancement rapide et ses raccourcis V et R3 relancent le défi sélectionné.

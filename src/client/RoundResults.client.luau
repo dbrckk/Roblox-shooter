@@ -31,7 +31,7 @@ local root = Instance.new("Frame")
 root.Name = "ResultsCard"
 root.AnchorPoint = Vector2.new(0.5, 0.5)
 root.Position = UDim2.fromScale(0.5, 0.49)
-root.Size = UDim2.fromOffset(434, 364)
+root.Size = UDim2.fromOffset(434, 392)
 root.BackgroundColor3 = Color3.fromRGB(30, 37, 37)
 root.BackgroundTransparency = 0.05
 root.BorderSizePixel = 0
@@ -89,21 +89,23 @@ local winnerLabel = label("Winner", 12, UDim2.fromOffset(16, 68),
     UDim2.new(1, -32, 0, 24), bone)
 local personalLabel = label("MyResults", 14, UDim2.fromOffset(16, 99),
     UDim2.new(1, -32, 0, 29), bone)
-local xpLabel = label("EarnedXP", 13, UDim2.fromOffset(16, 131),
+local accuracyLabel = label("MatchAccuracy", 12, UDim2.fromOffset(16, 125),
+    UDim2.new(1, -32, 0, 21), muted)
+local xpLabel = label("EarnedXP", 13, UDim2.fromOffset(16, 151),
     UDim2.new(1, -32, 0, 24), amber)
-local progressLabel = label("Rank", 11, UDim2.fromOffset(16, 157),
+local progressLabel = label("Rank", 11, UDim2.fromOffset(16, 177),
     UDim2.new(1, -32, 0, 18), muted)
-local saveLabel = label("CareerSaveState", 10, UDim2.fromOffset(16, 178),
+local saveLabel = label("CareerSaveState", 10, UDim2.fromOffset(16, 198),
     UDim2.new(1, -32, 0, 16), muted)
-local finishGoalLabel = label("CareerFinishGoal", 10, UDim2.fromOffset(16, 208),
+local finishGoalLabel = label("CareerFinishGoal", 10, UDim2.fromOffset(16, 228),
     UDim2.new(1, -32, 0, 16), amber)
 
-local objectiveLabel = label("SessionObjectives", 11, UDim2.fromOffset(16, 226),
+local objectiveLabel = label("SessionObjectives", 11, UDim2.fromOffset(16, 246),
     UDim2.new(1, -32, 0, 17), bone)
 
 local track = Instance.new("Frame")
 track.Name = "CareerProgressTrack"
-track.Position = UDim2.fromOffset(37, 200)
+track.Position = UDim2.fromOffset(37, 220)
 track.Size = UDim2.new(1, -74, 0, 7)
 track.BackgroundColor3 = Color3.fromRGB(68, 77, 74)
 track.BorderSizePixel = 0
@@ -124,18 +126,18 @@ fillCorner.Parent = fill
 local leaderboard = {}
 for rank = 1, 3 do
     leaderboard[rank] = label("Leaderboard" .. rank, 12,
-        UDim2.fromOffset(27, 219 + rank * 25), UDim2.new(1, -54, 0, 23),
+        UDim2.fromOffset(27, 239 + rank * 25), UDim2.new(1, -54, 0, 23),
         rank == 1 and amber or muted)
 end
 local countdown = label("NextRound", 11,
-    UDim2.fromOffset(16, 341), UDim2.new(1, -32, 0, 16), muted)
+    UDim2.fromOffset(16, 369), UDim2.new(1, -32, 0, 16), muted)
 
 local function resultAction(name, text, offset)
     local button = Instance.new("TextButton")
     button.Name = name
     button.Text = text
-    button.Size = UDim2.fromOffset(164, 36)
-    button.Position = UDim2.fromOffset(offset, 297)
+    button.Size = UDim2.fromOffset(164, 44)
+    button.Position = UDim2.fromOffset(offset, 317)
     button.BackgroundColor3 = Color3.fromRGB(61, 72, 65)
     button.TextColor3 = bone
     button.Font = Enum.Font.GothamBold
@@ -152,6 +154,8 @@ end
 local rematch = resultAction("Rematch", L("REMATCH"), 44)
 local back = resultAction("BackToFFA", L("BACK TO FFA"), 226)
 back.Modal = true
+rematch.NextSelectionRight = back
+back.NextSelectionLeft = rematch
 local displayedResultsRound
 local rematchRequest
 local render
@@ -246,7 +250,7 @@ local function updateLayout()
     local camera = Workspace.CurrentCamera
     if not camera then return end
     local viewport = camera.ViewportSize
-    scale.Scale = math.clamp(math.min(viewport.X / 470, viewport.Y / 395), 0.54, 1)
+    scale.Scale = math.clamp(math.min(viewport.X / 470, viewport.Y / 416), 0.54, 1)
 end
 
 render = function()
@@ -277,6 +281,7 @@ render = function()
         or not teams and owner ~= 0 and owner == player.UserId
     local winner = snapshot and snapshot.winner
         or Workspace:GetAttribute("NeonMatchWinner") or "DRAW"
+    if teams and winner ~= "DRAW" then winner = L(winner) end
     local round = snapshot and snapshot.round
         or Workspace:GetAttribute("NeonMatchRound") or 0
     displayedResultsRound = round
@@ -287,7 +292,7 @@ render = function()
     local level = math.max(1, safeCount("IronYardProgressLevel"))
     local rankInfo = CareerReadout.rank(xp, level)
     local careerStatus = player:GetAttribute("IronYardProgressStatus")
-    local saveInfo = CareerReadout.save(careerStatus, xp, safeCount("IronYardSavedXP"))
+    local saveInfo = CareerReadout.save(careerStatus, xp, safeCount("IronYardSavedXP"), L)
 
     title.Text = isDuel and (isWinner and L("DUEL VICTORY") or L("DUEL COMPLETE"))
         or (isWinner and L("VICTORY") or (L("ROUND ") .. tostring(round) .. L(" COMPLETE")))
@@ -328,36 +333,42 @@ render = function()
                 myStanding.rank or 0, participants,
                 myStanding.eliminations or 0, myStanding.deaths or 0)
     elseif snapshot then
-        personalLabel.Text = "YOU  /  JOINED BETWEEN ROUNDS"
+        personalLabel.Text = L("YOU  /  JOINED BETWEEN ROUNDS")
     else
-        personalLabel.Text = string.format("YOU   /   %d ELIMS   ·   %d DEATHS",
+        personalLabel.Text = string.format(L("YOU   /   %d ELIMS   ·   %d DEATHS"),
             scoreValue("Eliminations"), scoreValue("Deaths"))
     end
-    xpLabel.Text = string.format("+%d ROUND XP     /     %d CAREER XP",
+    local accuracy = snapshot and myStanding and snapshot.round == Workspace:GetAttribute("NeonMatchRound")
+        and CareerReadout.matchAccuracy(
+        player:GetAttribute("IronYardMatchAccuracy"), snapshot.round)
+    accuracyLabel.Visible = not not accuracy
+    accuracyLabel.Text = accuracy and (accuracy.shots == 0 and L("NO SHOTS FIRED")
+        or string.format(L("%d%% ACCURACY · %d/%d HITS"), accuracy.percent, accuracy.hits, accuracy.shots)) or ""
+    xpLabel.Text = string.format(L("+%d ROUND XP     /     %d CAREER XP"),
         safeCount("IronYardRoundXP"), xp)
-    progressLabel.Text = rankInfo.maxed and "RANK 1000  |  MAX RANK"
-        or string.format("RANK %d  |  %d XP TO NEXT", rankInfo.rank, rankInfo.toNext)
+    progressLabel.Text = rankInfo.maxed and L("RANK 1000  |  MAX RANK")
+        or string.format(L("RANK %d  |  %d XP TO NEXT"), rankInfo.rank, rankInfo.toNext)
     local unlockedLevel = safeCount("IronYardRoundFinishUnlocked")
     if unlockedLevel > 1 and unlockedLevel <= level then
         local unlocked = OperatorFinishes.forLevel(unlockedLevel)
         if unlocked.level == unlockedLevel then
-            progressLabel.Text = string.format("RANK %d  |  %s UNLOCKED", rankInfo.rank, unlocked.name)
+            progressLabel.Text = string.format(L("RANK %d  |  %s UNLOCKED"), rankInfo.rank, unlocked.name)
         end
     end
     saveLabel.Text = saveInfo.label
     saveLabel.TextColor3 = saveInfo.tone == "saved" and green
         or (saveInfo.tone == "pending" and amber or Color3.fromRGB(244, 154, 104))
-    finishGoalLabel.Text = CareerReadout.finishGoal(careerStatus, xp, OperatorFinishes.nextUnlock(level))
+    finishGoalLabel.Text = CareerReadout.finishGoal(careerStatus, xp, OperatorFinishes.nextUnlock(level), L)
     fill.Size = UDim2.fromScale(rankInfo.fraction, 1)
     local objectives = Objectives.decode(player:GetAttribute(Objectives.ATTRIBUTE))
     local savedObjectives = Objectives.decode(player:GetAttribute(Objectives.SAVED_ATTRIBUTE))
-    objectiveLabel.Text = Objectives.readout(objectives)
+    objectiveLabel.Text = Objectives.readout(objectives, L)
     if objectives and Objectives.completed(objectives) == 3 then
         objectiveLabel.Text ..= "   ·   SHIFT LEAD"
         if careerStatus == "STUDIO" then
-            objectiveLabel.Text ..= " (SESSION)"
+            objectiveLabel.Text ..= L(" (SESSION)")
         elseif not (savedObjectives and savedObjectives.unlocked) then
-            objectiveLabel.Text ..= " (PENDING)"
+            objectiveLabel.Text ..= L(" (PENDING)")
         end
     end
 
@@ -365,11 +376,14 @@ render = function()
     for i = 1, 3 do
         local row = top[i]
         if typeof(row) == "table" then
-            local name = string.sub(tostring(row.name or "Operator"), 1, 23)
+            local name = tostring(row.name or L("Operator"))
+            if teams then name = L(name) end
+            local limit = utf8.offset(name, 24)
+            if limit then name = string.sub(name, 1, limit - 1) end
             local score = math.max(0, math.floor(tonumber(row.eliminations) or 0))
             local placement = math.max(1, math.floor(tonumber(row.rank) or i))
             leaderboard[i].Text = string.format("%d     %s     ·     %d %s",
-                placement, name, score, isDuel and "ROUNDS" or "ELIMS")
+                placement, name, score, isDuel and L("ROUNDS") or L("ELIMS"))
             leaderboard[i].TextColor3 = not row.bot and row.userId == (teamCaptain or player.UserId)
                 and green or (i == 1 and amber or muted)
         else
@@ -446,7 +460,7 @@ end
 for _, attr in ipairs({
     "KitLanguage", "IronYardLifetimeXP", "IronYardProgressLevel", "IronYardRoundXP", "IronYardRoundFinishUnlocked",
     "IronYardSavedXP", "IronYardProgressStatus", "IronYardDuelReady", "IronYardDuelTravel", PracticeMode.ATTRIBUTE,
-    Objectives.ATTRIBUTE, Objectives.SAVED_ATTRIBUTE,
+    Objectives.ATTRIBUTE, Objectives.SAVED_ATTRIBUTE, "IronYardMatchAccuracy",
 }) do
     table.insert(attributeConnections,
         player:GetAttributeChangedSignal(attr):Connect(render))

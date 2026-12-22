@@ -350,6 +350,7 @@ local function endDuel(reason, winningSide)
             if p.Parent~=Players then continue end
             local side=(i-1)%2+1
             local outcome=not winningIndex and "D" or side==winningIndex and "W" or "L"
+            Profile.publishMatchAccuracy(p, round)
             Profile.recordMatch(p,teams and "2v2" or "1v1",duel.arena,
                 rows[side].eliminations,rows[3-side].eliminations,outcome,reason)
         end
@@ -554,6 +555,9 @@ local function endRound()
     -- Require a verified elimination in this completed FFA. Late arrivals
     -- without play and operators in the practice range cannot complete it.
     for _, player in ipairs(DuelRoom.players()) do
+        if not PracticeMode.active(player) then
+            Profile.publishMatchAccuracy(player, round)
+        end
         if not PracticeMode.active(player) and scoreFor(player) > 0 then
             CombatAwards.recordFfaCompletion(player)
             for _,row in ipairs(finalResult.standings) do

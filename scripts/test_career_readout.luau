@@ -52,3 +52,19 @@ end
 eq(R.finishGoal("ONLINE", 49000, Finishes.nextUnlock(15)), "ALL RANK FINISHES UNLOCKED",
     "Last finish reached")
 print("IRON YARD career save status, podium and rank readout regression: OK")
+
+local Language = require("../src/shared/MatchLanguage")
+local french = {GetAttribute = function() return "FR" end}
+local function translate(key) return Language.text(french, key) end
+eq(R.save("ONLINE", 5, 0, translate).label, "CARRIÈRE / 5 XP EN ATTENTE", "Translate before formatting")
+local accuracy = R.matchAccuracy("9,2,3", 9)
+eq(accuracy.hits, 2, "Confirmed hits")
+eq(accuracy.shots, 3, "Accepted shots")
+eq(accuracy.percent, 67, "Rounded precision")
+eq(R.matchAccuracy("9,0,3", 9).percent, 0, "Missed shots count")
+eq(R.matchAccuracy("9,0,0", 9).shots, 0, "No shots fired")
+eq(R.matchAccuracy("9,2,3", 10), nil, "Ignore previous match on rematch")
+eq(R.matchAccuracy("10,1,1", 9), nil, "Ignore next result arriving before snapshot")
+eq(R.matchAccuracy("9,2,1", 9), nil, "Reject impossible precision")
+eq(R.matchAccuracy("9,1,invalid", 9), nil, "Reject malformed summary")
+eq(R.matchAccuracy(nil, 9), nil, "Late arrivals and cancelled games have no summary")

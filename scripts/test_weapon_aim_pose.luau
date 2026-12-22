@@ -32,6 +32,7 @@ assert(select(2, Pose.damping(math.huge)) == 1)
 -- The real weaponforge rear sights differ from the procedural Part sights.
 -- Camera-space ADS must center the authored optic independently of LOD.
 local importedSights = {
+    VectorSMG = {0, 0.3435, -0.037, 1.12},
     AssaultRifle = {0, 0.36, 0.40, 1.28},
     Pistol = {0, 0.35, 0.30, 1.00},
     Shotgun = {0, 0.33, 0.31, 1.34},
@@ -62,6 +63,7 @@ print("IRON YARD: fallback/PBR sight alignment and ADS damping verified")
 -- Check both points on the camera's (0, 0, -Z) optical axis, without
 -- instantiating Roblox CFrame in an offline Luau test runner.
 local sightEnds = {
+    VectorSMG = { frontY = 0.295, frontZ = -1.39 },
     AssaultRifle = { frontY = 0.42, frontZ = -1.57 },
     Pistol = { frontY = 0.36, frontZ = -0.50 },
     Shotgun = { frontY = 0.36, frontZ = -2.20 },
@@ -78,7 +80,7 @@ for id, front in pairs(sightEnds) do
     assert(math.abs(frontY) < 1e-9,
         "Both PBR sight centers must align vertically with the camera")
     assert(math.abs(rearZ + p.eyeRelief) < 1e-9)
-    assert(frontZ < rearZ and p.pitch < 0 and p.pitch > -0.05,
+    assert(frontZ < rearZ and math.abs(p.pitch) < 0.05,
         "Front sight must point forward with restrained model-only pitch")
     local fallback = Pose.get(id, false)
     assert(fallback.pitch == 0 and fallback.frontY == nil,

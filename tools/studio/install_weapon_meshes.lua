@@ -1,23 +1,16 @@
 -- IRON YARD / Roblox Studio Command Bar: install owner-imported original GLBs.
--- Select matching LOD0 + LOD1 models for any subset of the five weapons.
+-- Select matching LOD0 + LOD1 models for any supported weapon.
 -- Existing approved categories are preserved through a sanitized clone.
 -- Never copy scripts, attachments, unknown objects, or unvalidated meshes.
 local Selection=game:GetService("Selection")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local WeaponMeshLayout=require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponMeshLayout"))
 local WeaponMeshPolicy=require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponMeshPolicy"))
-local expected={
-    Pistol={"IRONYARD_Pistol_Static","IRONYARD_Pistol_Slide"},
-    Knife={"IRONYARD_Knife_Static"},
-    AssaultRifle={"IRONYARD_AssaultRifle_Static",
-        "IRONYARD_AssaultRifle_ChargingHandle","IRONYARD_AssaultRifle_Magazine"},
-    Shotgun={"IRONYARD_Shotgun_Static","IRONYARD_Shotgun_PumpAction"},
-    Sniper={"IRONYARD_Sniper_Static","IRONYARD_Sniper_Bolt"},
-}
+local expected=WeaponMeshPolicy.Required
 local requiredMaps={"ColorMap","NormalMap","RoughnessMap","MetalnessMap"}
 local selected=Selection:Get()
-assert(#selected>=2 and #selected<=10 and #selected%2==0,
-    "Select matched LOD0 + LOD1 original GLBs (2, 4, 6, 8 or 10 models)")
+assert(#selected>=2 and #selected<=12 and #selected%2==0,
+    "Select matched LOD0 + LOD1 original GLBs (2 to 12 models)")
 
 local function validAppearance(mesh)
     local a=mesh:FindFirstChildOfClass("SurfaceAppearance")
@@ -32,7 +25,8 @@ end
 
 local function identify(model)
     local n=string.lower(model.Name):gsub("[^a-z0-9]","")
-    local weapon=n:find("assaultrifle",1,true) and "AssaultRifle"
+    local weapon=n:find("vectorsmg",1,true) and "VectorSMG"
+        or n:find("assaultrifle",1,true) and "AssaultRifle"
         or n:find("shotgun",1,true) and "Shotgun"
         or n:find("sniper",1,true) and "Sniper"
         or n:find("pistol",1,true) and "Pistol"

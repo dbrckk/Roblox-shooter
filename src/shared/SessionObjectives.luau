@@ -79,9 +79,10 @@ function Objectives.decode(value)
         weapons = tonumber(weapons), ffa = ffa == "1", unlocked = unlocked == "1" })
 end
 
-function Objectives.readout(state)
-    if not state then return "FFA OBJECTIVES · LOADING" end
-    return string.format("FFA %d/1   ·   ELIMS %d/%d   ·   ARMS %d/%d",
+function Objectives.readout(state, translate)
+    local text = translate or function(key) return key end
+    if not state then return text("FFA OBJECTIVES · LOADING") end
+    return string.format(text("FFA %d/1   ·   ELIMS %d/%d   ·   ARMS %d/%d"),
         state.ffa and 1 or 0, state.kills, Objectives.ELIMINATIONS,
         math.min(Objectives.WEAPONS, Objectives.weaponCount(state.weapons)), Objectives.WEAPONS)
 end

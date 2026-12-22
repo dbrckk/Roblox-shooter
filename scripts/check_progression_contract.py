@@ -214,7 +214,7 @@ def main():
         contains(client, ('Shared:WaitForChild("CareerReadout")',
                           'CareerReadout.save(', "IronYardSavedXP",
                           "IronYardProgressStatus"), scope + " save-status wiring")
-    contains(readout, ("function Readout.save(status, xp, savedXP)",
+    contains(readout, ("function Readout.save(status, xp, savedXP, translate)",
                        "function Readout.rank(xp, level)",
                        "acknowledged == earned", "acknowledged < earned",
                        "CAREER / SAVED", "XP SAVE PENDING",

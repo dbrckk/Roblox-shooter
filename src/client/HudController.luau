@@ -4,6 +4,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ReloadTimeline = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ReloadTimeline"))
 local MatchLanguage = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MatchLanguage"))
 local TouchLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TouchLayout"))
 local CombatVfxProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatVfxProfile"))
@@ -704,8 +705,7 @@ end
 
 function HudController:updateReloadProgress()
     if not self.reloadEndsAt or self.lastReloadPixels == RELOAD_BAR_WIDTH then return end
-    local remaining = self.reloadEndsAt - workspace:GetServerTimeNow()
-    local ratio = math.clamp(1 - remaining / self.reloadDuration, 0, 1)
+    local ratio = ReloadTimeline.progress(self.reloadDuration, self.reloadEndsAt, workspace:GetServerTimeNow())
     local pixels = math.max(self.lastReloadPixels or 0, math.floor(ratio * RELOAD_BAR_WIDTH))
     if pixels == self.lastReloadPixels then return end
     self.lastReloadPixels = pixels
@@ -746,7 +746,8 @@ function HudController:setAmmo(weaponId, loaded, capacity, reloading, reloadEnds
     end
 
     if tone == "RELOADING" and self.reloadDuration and self.reloadDuration > 0
-        and type(reloadEndsAt) == "number" and reloadEndsAt > 0 and reloadEndsAt < math.huge then
+        and ReloadTimeline.hasDeadline(reloadEndsAt) then
+        if self.reloadEndsAt ~= reloadEndsAt then self.lastReloadPixels = nil end
         self.reloadEndsAt = reloadEndsAt
         self:updateReloadProgress()
         if not self.reloadTrack.Visible then self.reloadTrack.Visible = true end
