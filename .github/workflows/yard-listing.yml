@@ -1,0 +1,16 @@
+name: IRON YARD public description
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  listing:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the owner and update only the root place description
+        env:
+          ROBLOX_OPEN_CLOUD_API_KEY: ${{ secrets.ROBLOX_OPEN_CLOUD_API_KEY }}
+        run: python3 scripts/yard_listing.py
