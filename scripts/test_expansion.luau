@@ -201,3 +201,13 @@ assert(not Practice.impactLabel(reader, sample, localize))
 shot.rangeDrill = 2
 assert(Practice.impactLabel(reader, Practice.packImpact(shot), localize))
 reader[Practice.DRILL_ATTRIBUTE] = nil
+
+local weekTime=9*86400
+local progress={Recordweek=Kit.week(weekTime),RecordweekKills=14,RecordweekWins=1,RecordweekAccurate=4}
+local weeklyPlayer={GetAttribute=function(_, key) return progress[key] end}
+local upcoming,count=Kit.nextWeeklyGoal(weeklyPlayer,weekTime)
+assert(upcoming.key=="weekAccurate" and count==4)
+progress.Recordsharpshooter=true
+assert(Kit.nextWeeklyGoal(weeklyPlayer,weekTime).key=="weekKills")
+local expired,reset=Kit.nextWeeklyGoal(weeklyPlayer,weekTime+604800)
+assert(expired.key=="weekKills" and reset==0)

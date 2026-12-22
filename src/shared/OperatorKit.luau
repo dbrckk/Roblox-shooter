@@ -56,6 +56,24 @@ function Kit.slot(player,id)
     return id
 end
 function Kit.week(now) return math.floor((now + 3*86400)/604800) end
+Kit.WeeklyGoals = table.freeze({
+    table.freeze({key="weekKills", target=30, badge="badge", label="YARD ACE", description="WEEKLY ELIMINATIONS"}),
+    table.freeze({key="weekWins", target=3, badge="champion", label="CHAMPION", description="WEEKLY WINS"}),
+    table.freeze({key="weekAccurate", target=5, badge="sharpshooter", label="SHARPSHOOTER", description="WEEKLY ACCURATE MATCHES"}),
+})
+function Kit.nextWeeklyGoal(player, now)
+    local current = player:GetAttribute("Recordweek") == Kit.week(now)
+    local best, count
+    for _, goal in ipairs(Kit.WeeklyGoals) do
+        local progress = current and player:GetAttribute("Record"..goal.key) or 0
+        if not player:GetAttribute("Record"..goal.badge) and progress < goal.target
+            and (not best or progress * best.target > count * goal.target) then
+            best, count = goal, progress
+        end
+    end
+    return best, count
+end
+
 function Kit.credit(record,delta,week)
     if (record.week or -1) < week then
         record.week, record.weekKills, record.weekWins, record.weekAccurate = week, 0, 0, 0
@@ -64,9 +82,9 @@ function Kit.credit(record,delta,week)
         if key == "Best" then record.Best = math.max(record.Best or 0,n)
         elseif key:sub(1,4) ~= "week" or record.week == week then record[key] = (record[key] or 0)+n end
     end
-    if (record.weekKills or 0) >= 30 then record.badge = true end
-    if (record.weekWins or 0) >= 3 then record.champion = true end
-    if (record.weekAccurate or 0) >= 5 then record.sharpshooter = true end
+    for _, goal in ipairs(Kit.WeeklyGoals) do
+        if (record[goal.key] or 0) >= goal.target then record[goal.badge] = true end
+    end
     return record
 end
 return Kit

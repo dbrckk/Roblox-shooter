@@ -29,7 +29,7 @@ for needle in ("DuelIntroPolicy.DURATION = 1.8",
     require(needle in policy, f"DuelIntroPolicy contract missing: {needle}")
 
 require('WaitForChild("DuelIntroPolicy")' in client)
-require("DuelIntroPolicy.shouldShow(phase, mode, practice, menuOpen, aId, bId)" in client)
+require("DuelIntroPolicy.shouldShow(phase, mode, practice, menuOpen, aId, bId, bout)" in client)
 require('GetAttribute("IronYardDuelPlayerA")' in client)
 require('GetAttribute("IronYardDuelPlayerB")' in client)
 require('GetAttribute("IronYardDuelScoreA")' in client)

@@ -637,7 +637,7 @@ assert(captain.menu.Visible and captain.status.Text == "SENDING 2v2 INVITE…\n"
 captain.row(4).Activated:fire()
 assert(#captain.sent == 1 and captain.sent[1][5] == true)
 advance(0.81)
-assert(captain.status.Text:find("2v2 INVITE", 1, true)
+assert(captain.status.Text:find("2v2 · WAITING FOR TEAMMATE", 1, true)
     and captain.status.Text:find(c.DisplayName, 1, true) and not captain.row(3).Interactable)
 Room.match()
 Room.request(c, true, a.UserId, token)
@@ -971,13 +971,29 @@ assert(Workspace:GetAttribute("NeonMatchPhase") == "LIVE", "A single teammate de
 b.Character:FindFirstChildOfClass().Health = 0
 reachPhase("DUEL_BREAK")
 assert(Workspace:GetAttribute("IronYardDuelScoreA") == 1)
+local breakTime = now
+assert(Workspace:GetAttribute("NeonMatchTimeLeft") == 2)
+advance(1.8)
+assert(Workspace:GetAttribute("NeonMatchPhase") == "DUEL_BREAK")
 spawnCharacter(b)
 for bout = 2, 5 do
     reachPhase("LIVE")
+    if bout == 2 then
+        assert(now - breakTime >= 4 and now - breakTime <= 4.5,
+            "A ready 2v2 must preserve two score seconds and two prep seconds")
+    end
     assert(Workspace:GetAttribute("IronYardDuelBout") == bout)
     b.Character:FindFirstChildOfClass().Health = 0
     d.Character:FindFirstChildOfClass().Health = 0
     reachPhase(bout < 5 and "DUEL_BREAK" or "RESULTS")
+    if bout == 2 then
+        local roundNumber = Workspace:GetAttribute("NeonMatchRound")
+        remotes.ReturnToFfa.OnServerEvent:fire(b, "DUEL_BREAK", roundNumber, bout - 1)
+        assert(#transfers == 0, "A stale forfeit cannot end a different bout")
+        advance(2.4)
+        assert(Workspace:GetAttribute("IronYardDuelWaitingForSpawn") == true)
+        assert(Workspace:GetAttribute("NeonMatchPhase") == "DUEL_BREAK")
+    end
     spawnCharacter(b)
     spawnCharacter(d)
 end
@@ -1398,6 +1414,26 @@ print("Exchange cancellation, peer confirmation, outage recovery and transfer pa
         "team-lobby": SERVER_FIXTURE + mode + queue + room + readouts + touch_layout + lobby_client + TEAM_LOBBY_CHECKS,
         "team-match": dedicated_server.replace("rosters.reserved = {1, 2}", "rosters.reserved = {1, 2, 3, 4}")
         + touch_layout + lobby_client + TEAM_MATCH_CHECKS,
+        "team-forfeit-button": dedicated_server.replace("rosters.reserved = {1, 2}", "rosters.reserved = {1, 2, 3, 4}")
+        + touch_layout + lobby_client + TEAM_MATCH_CHECKS.split("local breakTime = now", 1)[0] + r"""
+local roundNumber = Workspace:GetAttribute("NeonMatchRound")
+remotes.ReturnToFfa.OnServerEvent:fire(b, "DUEL_BREAK", roundNumber, 0)
+assert(#transfers == 0 and not Room.isClosing(), "An older bout cannot forfeit")
+local hud = newHud(b, b, function(...)
+    remotes.ReturnToFfa.OnServerEvent:fire(...)
+end)
+hud.delay(0.05)
+assert(hud.matchDetail():find("NEXT ROUND IN 2s", 1, true))
+hud.open()
+assert(#hud.returns == 0 and hud.toggle.Text == "CONFIRM?")
+hud.open()
+assert(#hud.returns == 1 and hud.returns[1][3] == 1)
+advance(0.21)
+assert(Workspace:GetAttribute("NeonMatchPhase") == "RESULTS")
+assert(Workspace.lastDuelResult.reason == "FORFEIT" and Workspace.lastDuelResult.winnerTeam == 1)
+assert(#transfers == 1 and transfers[1].group[1] == b)
+assert(#victories == 0, "Forfeit must not grant a normal victory")
+""",
         "dedicated-sorting-first": dedicated,
         "dedicated-yard-first": dedicated.replace(
             'game.PrivateServerId = "reserved"',

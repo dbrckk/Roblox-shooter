@@ -10,10 +10,12 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PracticeMode = require(Shared:WaitForChild("PracticeMode"))
 local DuelIntroPolicy = require(Shared:WaitForChild("DuelIntroPolicy"))
+local MatchLanguage = require(Shared:WaitForChild("MatchLanguage"))
 local DuelSpawnPlan = require(Shared:WaitForChild("DuelSpawnPlan"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+local function L(key) return MatchLanguage.text(player, key) end
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "IronYardDuelIntro"
@@ -189,11 +191,12 @@ local function present()
     local phase = Workspace:GetAttribute("NeonMatchPhase")
     local mode = Workspace:GetAttribute("IronYardMatchMode")
     local settingsOpen = playerGui:GetAttribute("IronYardSettingsOpen") == true
-    local menuOpen = GuiService.MenuIsOpen or settingsOpen
+    local menuOpen = GuiService.MenuIsOpen or settingsOpen or playerGui:GetAttribute("IronYardHub") == true
     local practice = PracticeMode.active(player)
     local aId = Workspace:GetAttribute("IronYardDuelPlayerA")
     local bId = Workspace:GetAttribute("IronYardDuelPlayerB")
-    if not DuelIntroPolicy.shouldShow(phase, mode, practice, menuOpen, aId, bId) then
+    local bout = Workspace:GetAttribute("IronYardDuelBout") or 0
+    if not DuelIntroPolicy.shouldShow(phase, mode, practice, menuOpen, aId, bId, bout) then
         if content.Visible then hideNow() end
         if phase ~= "DUEL_PREP" then lastSignature = nil end
         return
@@ -204,7 +207,6 @@ local function present()
     local teamSize = Workspace:GetAttribute("IronYardDuelSize") or 2
     local scoreA = Workspace:GetAttribute("IronYardDuelScoreA") or 0
     local scoreB = Workspace:GetAttribute("IronYardDuelScoreB") or 0
-    local bout = Workspace:GetAttribute("IronYardDuelBout") or 0
     local limit = 5
     local arena = DuelSpawnPlan.arenaLabel(Workspace:GetAttribute("IronYardDuelArena"))
     local signature = signatureFor(phase, bout, aId, bId, a2, b2, scoreA, scoreB)
@@ -215,16 +217,16 @@ local function present()
     local current = token
     cancelTweens()
 
-    kicker.Text = "DUEL  /  PREPARE"
-    title.Text = teamSize == 4 and "2V2 DUEL" or "1V1 DUEL"
-    subtitle.Text = DuelIntroPolicy.subtitle(teamSize, bout, limit)
+    kicker.Text = L("DUEL  /  PREPARE")
+    title.Text = teamSize == 4 and L("2V2 DUEL") or L("1V1 DUEL")
+    subtitle.Text = DuelIntroPolicy.subtitle(teamSize, bout, limit, L)
         .. (arena and ("  /  " .. arena) or "")
     leftName.Text = teamLabel(aId, a2, "OPERATOR A")
     rightName.Text = teamLabel(bId, b2, "OPERATOR B")
-    leftRole.Text = "TEAM A"
-    rightRole.Text = "TEAM B"
+    leftRole.Text = L("TEAM A")
+    rightRole.Text = L("TEAM B")
     score.Text = DuelIntroPolicy.scoreLabel(scoreA, scoreB)
-    matchPoint.Text = "MATCH POINT"
+    matchPoint.Text = L("MATCH POINT")
     matchPoint.Visible = DuelIntroPolicy.matchPoint(scoreA, scoreB, limit)
 
     kicker.Visible = true
@@ -282,6 +284,7 @@ for _, attribute in ipairs({
 end
 connect(playerGui:GetAttributeChangedSignal("IronYardSettingsOpen"), present)
 connect(player:GetAttributeChangedSignal(PracticeMode.ATTRIBUTE), present)
+connect(playerGui:GetAttributeChangedSignal("IronYardHub"), present)
 connect(GuiService.MenuOpened, present)
 connect(GuiService.MenuClosed, present)
 

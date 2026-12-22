@@ -175,3 +175,13 @@ Le pack pilote VX‑9 contient deux GLB, la source Blender avec textures incorpo
 Les relevés restent à effectuer en moteur. Comparer à 15, 50 et 100 studs, avec gel d’image au clic du B‑8 et au verrouillage de l’AR‑24 et du sniper. Sur Freight Yard et Sorting Bay, comparer les vues de départ et de couverts dans les trois profils. Garder les captures par appareil et le contexte PERF à 240 images. La recette de la version candidate ci-dessus couvre les transferts 1v1 et 2v2, la reconnexion et les entrées clavier, tactiles et manette.
 
 Le bouton Défis dans le HUD du stand ouvre directement cette page. Raccourcis B au clavier et LT + R3 à la manette. Le bouton de lancement rapide et ses raccourcis V et R3 relancent le défi sélectionné.
+
+### Duels rapides et progression visible
+
+En salle réservée, le serveur prévoit 1,65 s avant la réapparition. La première préparation dure trois secondes. Entre les manches, le score reste affiché deux secondes, puis le compte à rebours dure deux secondes si tous les personnages sont prêts. Un retard de réapparition affiche son propre état et conserve la limite de récupération de vingt secondes. Le bouton Forfait pendant la pause termine la série avec le verdict correspondant et renvoie le joueur en FFA. Une demande d’une manche ou d’une série précédente est ignorée.
+
+Le bilan met en avant le défi hebdomadaire non acquis le plus avancé lorsque Carrière indique une sauvegarde ou une session Studio. La prochaine finition de rang reste visible tant que ce résumé hebdomadaire est indisponible. L’Arsenal donne accès au choix des finitions. La carte versus ne couvre plus la préparation des manches suivantes. Les grands marquages de Freight Yard cessent de s’afficher à 110 studs.
+
+La simulation contrôle la transition prête entre quatre et quatre secondes et demie avec quatre clients, ainsi que l’attente d’un personnage, la revanche, le forfait et le retour. Les mesures comparatives Roblox restent ouvertes. Sur les appareils de référence, consigner le temps du dernier impact à la reprise du contrôle et capturer les repères de Freight Yard et Sorting Bay aux positions fixes. Vérifier AR‑24, B‑8 et sniper à 15, 50 et 100 studs, puis les six captures PERF par scène et appareil retenu pour la comparaison avant/après.
+
+Pendant la pause d’un duel, le verdict reste en haut du HUD avec le score et le compte à rebours ou l’état de réapparition. Le forfait demande deux pressions dans la même pause. La confirmation expire après trois secondes, à l’ouverture du menu Roblox ou si la manche change.

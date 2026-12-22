@@ -552,7 +552,7 @@ def main():
         'local function startLiveDuelBout()',
         'elseif phase == "DUEL_PREP" then',
         'if duelPrepState() ~= "READY" then',
-        'transition("DUEL_PREP", DuelRules.PREP_SECONDS)',
+        'transition("DUEL_PREP", duel.bouts == 0 and DuelRules.PREP_SECONDS or DuelRules.REPEAT_PREP_SECONDS)',
         'SpawnService.clearProtection(character)',
         'duel.liveCharacters[index] = character',
         'DuelRules.healthForBout(',

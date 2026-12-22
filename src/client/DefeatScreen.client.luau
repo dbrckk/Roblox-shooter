@@ -10,6 +10,7 @@ local DefeatPresentation = require(ReplicatedStorage:WaitForChild("Shared")
     :WaitForChild("DefeatPresentation"))
 local DuelReadout = require(ReplicatedStorage:WaitForChild("Shared")
     :WaitForChild("DuelReadout"))
+local MatchLanguage = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MatchLanguage"))
 local WeaponConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponConfig"))
 
 local gui = Instance.new("ScreenGui")
@@ -122,8 +123,10 @@ local function update()
     local heading, countdownText, hintText = DefeatPresentation.labels(
         mode, phase, Workspace:GetAttribute("NeonMatchTimeLeft"),
         Players.RespawnTime - elapsed, verdict)
-    title.Text = heading
-    countdown.Text = countdownText
+    title.Text = MatchLanguage.text(player, heading)
+    local waiting = mode == "DUEL" and phase == "DUEL_BREAK"
+        and Workspace:GetAttribute("IronYardDuelWaitingForSpawn")
+    countdown.Text = waiting and MatchLanguage.text(player, "WAITING FOR RESPAWN") or countdownText
     hint.Text = hintText
 end
 

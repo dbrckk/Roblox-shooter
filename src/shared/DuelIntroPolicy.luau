@@ -28,9 +28,9 @@ end
 
 -- The intro belongs to the short DUEL_PREP window only. Menus, practice and
 -- missing participants keep the existing preparation HUD unobstructed.
-function DuelIntroPolicy.shouldShow(phase, mode, practiceActive, menuOpen, idA, idB)
+function DuelIntroPolicy.shouldShow(phase, mode, practiceActive, menuOpen, idA, idB, resolvedBouts)
     if phase ~= "DUEL_PREP" or mode ~= "DUEL" then return false end
-    if practiceActive == true or menuOpen == true then return false end
+    if practiceActive == true or menuOpen == true or (resolvedBouts or 0) > 0 then return false end
     return validId(idA) and validId(idB) and idA ~= idB
 end
 
@@ -54,11 +54,12 @@ function DuelIntroPolicy.matchPoint(scoreA, scoreB, limit)
     return a == target - 1 or b == target - 1
 end
 
-function DuelIntroPolicy.subtitle(teamSize, bout, limit)
+function DuelIntroPolicy.subtitle(teamSize, bout, limit, translate)
     local teams = teamSize == 4 and "2V2" or "1V1"
     local round = finite(bout) and math.max(0, math.floor(bout)) or 0
     local target = finite(limit) and math.max(1, math.floor(limit)) or 5
-    return string.format("%s  /  BOUT %d  /  FIRST TO %d", teams, round, target)
+    local template = "%s  /  BOUT %d  /  FIRST TO %d"
+    return string.format(translate and translate(template) or template, teams, round, target)
 end
 
 return DuelIntroPolicy

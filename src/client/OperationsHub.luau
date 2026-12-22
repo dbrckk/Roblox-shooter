@@ -71,6 +71,7 @@ return function(hud,equip,practice,visuals,nativeJump)
     local scale=Instance.new("UIScale")
     scale.Parent=panel
     local page
+    local masteryFrom = "career"
     local pendingTraining
     local trainingTimedOut
     local function deviceHint()
@@ -195,7 +196,7 @@ return function(hud,equip,practice,visuals,nativeJump)
             footer(t("One vote per player  ·  Change until launch","Un vote par joueur  ·  Modifiable avant le départ"))
         else
             local back=text(panel,451,16,108,38,which=="home" and "×" or t("BACK","RETOUR"),pale,slate,function()
-                if which=="home" then close() elseif which=="weekly" or which=="history" or which=="mastery" or which=="league" then show("career") elseif which=="preview" or which=="compare" then show("arsenal") else show("home") end
+                if which=="home" then close() elseif which=="mastery" then show(masteryFrom) elseif which=="weekly" or which=="history" or which=="league" then show("career") elseif which=="preview" or which=="compare" then show("arsenal") else show("home") end
             end)
             back.Modal=true
             back.Name="HubBack"
@@ -220,6 +221,7 @@ return function(hud,equip,practice,visuals,nativeJump)
                 local caption = name(weaponId).."   ›   "..t(reward[2],reward[3])
                 local progress = goal and (count.." / "..goal) or "★ MAX"
                 local mastery = text(panel,214,13,222,39,caption.."   "..progress,cyan,slate,function()
+                    masteryFrom="home"
                     show("mastery")
                 end)
                 mastery.Name = "NextFinish"
@@ -235,7 +237,8 @@ return function(hud,equip,practice,visuals,nativeJump)
                 left.Name,right.Name="TurnLeft","TurnRight"
                 if keep==left.Name then first=left elseif keep==right.Name then first=right end
                 text(panel,63,287,98,42,t("LV ","NIV ")..level.."\n"..finish,cyan)
-                button(1,t("PLAY","JOUER"),close,true)
+                local resume = Range.active(player) or workspace:GetAttribute("IronYardMatchMode")=="DUEL"
+                button(1,resume and t("RESUME","REPRENDRE") or t("PLAY FFA","JOUER EN FFA"),close,true)
                 if Range.active(player) then
                     local drill=Range.drill(player)
                     local busy=player:GetAttribute("IronYardSpar") or (drill and not drill.finished)
@@ -253,6 +256,7 @@ return function(hud,equip,practice,visuals,nativeJump)
                 end
                 button(3,workspace:GetAttribute("IronYardDedicatedDuel") and t("MASTERY","MAÎTRISE") or t("TRAINING","ENTRAÎNEMENT"),function()
                     if workspace:GetAttribute("IronYardDedicatedDuel") then
+                        masteryFrom="home"
                         show("mastery")
                     elseif Range.active(player) then
                         openTraining()
@@ -346,7 +350,13 @@ return function(hud,equip,practice,visuals,nativeJump)
                     show("preview")
                 end)
                 button(8,t("COMPARE","COMPARER"),function() show("compare") end)
-                footer(deviceHint()).Name = "DeviceHint"
+                local finishes=text(panel,374,343,186,32,t("FINISHES","FINITIONS"),ink,amber,function()
+                    masteryFrom="arsenal"
+                    show("mastery")
+                end)
+                finishes.Name="ArsenalFinishes"
+                if keep==finishes.Name then first=finishes end
+                text(panel,20,343,345,29,deviceHint(),cyan).Name="DeviceHint"
             elseif which=="compare" then
                 title.Text=t("MAX DAMAGE","DÉGÂTS MAX.")
                 local distance=distances[rangeIndex]
@@ -435,7 +445,7 @@ return function(hud,equip,practice,visuals,nativeJump)
                 for i,row in ipairs(lines) do
                     text(panel,20+275*((i-1)%2),76+66*math.floor((i-1)/2),265,55,row[1].."   "..row[2],pale,slate)
                 end
-                button(7,t("MASTERY","MAÎTRISE"),function() show("mastery") end,true)
+                button(7,t("MASTERY","MAÎTRISE"),function() masteryFrom="career" show("mastery") end,true)
                 button(8,t("HISTORY","HISTORIQUE"),function() show("history") end)
                 local weekly = text(panel,20,338,265,36,t("WEEKLY GOALS","DÉFIS HEBDO"),amber,slate,function()
                     show("weekly")
@@ -450,18 +460,18 @@ return function(hud,equip,practice,visuals,nativeJump)
                 title.Text = t("WEEKLY GOALS","DÉFIS HEBDO")
                 first = back
                 local current = read("Recordweek") == Kit.week(os.time())
-                local goals = {
-                    {"weekKills",30,"badge","YARD ACE",t("Eliminations","Éliminations")},
-                    {"weekWins",3,"champion","CHAMPION",t("Wins excluding forfeits","Victoires hors forfaits")},
-                    {"weekAccurate",5,"sharpshooter","SHARPSHOOTER",t("Matches at 50%+ · 10 shots min.","Matchs à 50 % ou plus · 10 tirs min.")},
+                local descriptions = {
+                    t("Eliminations","Éliminations"),
+                    t("Wins excluding forfeits","Victoires hors forfaits"),
+                    t("Matches at 50%+ · 10 shots min.","Matchs à 50 % ou plus · 10 tirs min."),
                 }
-                for i,goal in ipairs(goals) do
-                    local count = current and read("Record"..goal[1]) or 0
+                for i,goal in ipairs(Kit.WeeklyGoals) do
+                    local count = current and read("Record"..goal.key) or 0
                     local y = 77 + (i-1)*86
-                    local badge = player:GetAttribute("Record"..goal[3]) and "★ " or "☆ "
-                    text(panel,20,y,202,68,badge..goal[4],amber,slate)
-                    text(panel,226,y,334,68,goal[5].."\n"..math.min(count,goal[2]).." / "..goal[2],pale,slate)
-                    rect(panel,"Frame",20,y+69,math.round(540*math.min(count/goal[2],1)),4,cyan)
+                    local badge = player:GetAttribute("Record"..goal.badge) and "★ " or "☆ "
+                    text(panel,20,y,202,68,badge..goal.label,amber,slate)
+                    text(panel,226,y,334,68,descriptions[i].."\n"..math.min(count,goal.target).." / "..goal.target,pale,slate)
+                    rect(panel,"Frame",20,y+69,math.round(540*math.min(count/goal.target,1)),4,cyan)
                 end
                 footer(t("Monday UTC reset · Earned badges stay","Lundi UTC · Badges acquis conservés"))
             elseif which=="history" then

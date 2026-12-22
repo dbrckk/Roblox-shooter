@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildInfo = require(Shared:WaitForChild("BuildInfo"))
+local OperatorKit = require(Shared:WaitForChild("OperatorKit"))
 local CareerReadout = require(Shared:WaitForChild("CareerReadout"))
 local Objectives = require(Shared:WaitForChild("SessionObjectives"))
 local OperatorFinishes = require(Shared:WaitForChild("OperatorFinishes"))
@@ -360,6 +361,14 @@ render = function()
         or (saveInfo.tone == "pending" and amber or Color3.fromRGB(244, 154, 104))
     finishGoalLabel.Text = CareerReadout.finishGoal(careerStatus, xp, OperatorFinishes.nextUnlock(level), L)
     fill.Size = UDim2.fromScale(rankInfo.fraction, 1)
+    local weekly, weeklyCount
+    local kitStatus = player:GetAttribute("KitStatus")
+    if kitStatus == "SAVED" or kitStatus == "STUDIO" then
+        weekly, weeklyCount = OperatorKit.nextWeeklyGoal(player, os.time())
+    end
+    if weekly then
+        finishGoalLabel.Text = string.format("%s · %d/%d", L(weekly.description), weeklyCount, weekly.target)
+    end
     local objectives = Objectives.decode(player:GetAttribute(Objectives.ATTRIBUTE))
     local savedObjectives = Objectives.decode(player:GetAttribute(Objectives.SAVED_ATTRIBUTE))
     objectiveLabel.Text = Objectives.readout(objectives, L)
@@ -461,6 +470,8 @@ for _, attr in ipairs({
     "KitLanguage", "IronYardLifetimeXP", "IronYardProgressLevel", "IronYardRoundXP", "IronYardRoundFinishUnlocked",
     "IronYardSavedXP", "IronYardProgressStatus", "IronYardDuelReady", "IronYardDuelTravel", PracticeMode.ATTRIBUTE,
     Objectives.ATTRIBUTE, Objectives.SAVED_ATTRIBUTE, "IronYardMatchAccuracy",
+    "KitStatus", "Recordweek", "RecordweekKills", "RecordweekWins", "RecordweekAccurate",
+    "Recordbadge", "Recordchampion", "Recordsharpshooter",
 }) do
     table.insert(attributeConnections,
         player:GetAttributeChangedSignal(attr):Connect(render))

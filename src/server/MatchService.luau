@@ -33,7 +33,7 @@ local RESULTS_SECONDS = 12
 local REMATCH_SECONDS = 3
 local ELIMINATIONS_TO_WIN = 15
 local DUEL_BOUT_SECONDS = 80
-local DUEL_BREAK_SECONDS = 7
+local DUEL_BREAK_SECONDS = DuelRules.BREAK_SECONDS
 local duel = nil
 local lastDuelArena = nil
 local lobbyMode = DuelRoom.isDedicated and "DUEL" or "FFA"
@@ -258,6 +258,8 @@ local function publishRoster()
 end
 
 local function publish(remaining)
+    Workspace:SetAttribute("IronYardDuelWaitingForSpawn",
+        phase == "DUEL_BREAK" and duel ~= nil and duel.waitingForSpawn == true)
     Workspace:SetAttribute("NeonMatchPhase", phase)
     Workspace:SetAttribute("NeonMatchRound", round)
     Workspace:SetAttribute("NeonMatchWinner", winner)
@@ -397,7 +399,8 @@ local function startDuelBout()
         entry.root.Anchored = true
     end
     -- Retain the recovery deadline over repeated failed preparations.
-    transition("DUEL_PREP", DuelRules.PREP_SECONDS)
+    duel.waitingForSpawn = nil
+    transition("DUEL_PREP", duel.bouts == 0 and DuelRules.PREP_SECONDS or DuelRules.REPEAT_PREP_SECONDS)
     return true
 end
 
@@ -432,7 +435,8 @@ local function retryInterruptedDuelPrep()
     -- Keep the original 20-second recovery budget, including repeated
     -- interrupted preparations; never start a new deadline on each retry.
     duel.waitSince = duel.waitSince or os.clock()
-    transition("DUEL_BREAK", DUEL_BREAK_SECONDS)
+    duel.waitingForSpawn = true
+    transition("DUEL_BREAK", DuelRules.SPAWN_RETRY_SECONDS)
     return false
 end
 
@@ -488,7 +492,7 @@ local function startDuelSeries(players)
     CombatAwards.resetRound()
     SupplyService.resetRound()
     round += 1
-    if not startDuelBout() then transition("DUEL_BREAK", 2) end
+    if not startDuelBout() then retryInterruptedDuelPrep() end
 end
 
 local function finishDuelBout(result)
@@ -715,7 +719,8 @@ local function tick()
         if DuelRules.recoveryExpired(duel and duel.waitSince, os.clock()) then
             endDuel("SPAWN_TIMEOUT", nil)
         elseif not startDuelBout() then
-            transition("DUEL_BREAK", 1)
+            duel.waitingForSpawn = true
+            transition("DUEL_BREAK", DuelRules.SPAWN_RETRY_SECONDS)
         end
     elseif phase == "RESULTS" and remaining <= 0 then
         if DuelRoom.isDedicated then
@@ -787,6 +792,8 @@ function MatchService.start()
     started = true
     DuelCombatState.clear()
     DuelRoom.start()
+    -- Reserved duel rounds can recover defeated rigs while the score is shown.
+    if DuelRoom.isDedicated then Players.RespawnTime = 1.65 end
     local remotes = PrecisionNet.getRemotes(true)
     remotes.SetPracticeRange.OnServerEvent:Connect(setPractice)
     remotes.ResetPracticeStats.OnServerEvent:Connect(function(player, session, revision)
@@ -830,7 +837,7 @@ function MatchService.start()
             DuelRoom.request(player, enabled, target, invitation, teamInvite)
         end
     end)
-    remotes.ReturnToFfa.OnServerEvent:Connect(function(player, requestedPhase, requestedRound)
+    remotes.ReturnToFfa.OnServerEvent:Connect(function(player, requestedPhase, requestedRound, requestedBout)
         if not RemoteGuard.allow(player, "ReturnToFfa") then return end
         if not DuelRoom.isDedicated or requestedRound ~= round then return end
         -- Opponent arrival can advance the lobby while the button press is in flight.
@@ -839,6 +846,12 @@ function MatchService.start()
         local inLobby = not duel and (phase == "WAITING" or phase == "COUNTDOWN")
         local fromCurrentResults = requestedPhase == "RESULTS" and phase == "RESULTS"
         if (fromLobby and inLobby) or fromCurrentResults then
+            DuelRoom.returnToFfa(player, true)
+        elseif requestedPhase == "DUEL_BREAK" and phase == "DUEL_BREAK" and duel
+            and requestedBout == duel.bouts and duelPlayersIntact() then
+            local index = table.find(duel.players, player)
+            if not index then return end
+            endDuel("FORFEIT", index % 2 == 1 and "B" or "A")
             DuelRoom.returnToFfa(player, true)
         end
     end)

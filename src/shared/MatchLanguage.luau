@@ -1,6 +1,19 @@
 -- Only translate authored phrases before interpolating player names.
 local Language = {}
 local french = {
+    ["CONFIRM?"] = "CONFIRMER ?",
+    ["NEXT ROUND"] = "MANCHE SUIVANTE",
+    ["%s  /  BOUT %d  /  FIRST TO %d"] = "%s  /  MANCHE %d  /  PREMIER À %d",
+    ["1V1 DUEL"] = "DUEL 1V1",
+    ["2V2 DUEL"] = "DUEL 2V2",
+    ["DUEL  /  PREPARE"] = "DUEL  /  PRÉPARE-TOI",
+    ["ELIMINATED"] = "ÉLIMINÉ",
+    ["WEEKLY ELIMINATIONS"] = "ÉLIMINATIONS HEBDO",
+    ["WEEKLY WINS"] = "VICTOIRES HEBDO",
+    ["WEEKLY ACCURATE MATCHES"] = "MATCHS À 50 % OU PLUS",
+    ["FORFEIT"] = "FORFAIT",
+    ["WAITING FOR RESPAWN"] = "RÉAPPARITION EN COURS",
+    ["2v2 · WAITING FOR TEAMMATE"] = "2v2 · ATTENTE DU COÉQUIPIER",
     ["DRILLS"] = "DÉFIS",
     ["TEAM A"] = "ÉQUIPE A",
     ["TEAM B"] = "ÉQUIPE B",

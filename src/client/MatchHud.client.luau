@@ -68,7 +68,10 @@ local function label(name, textSize, size, pos, color)
     return t
 end
 
-local header = label("Status", 16, UDim2.new(1, -12, 0, 28), UDim2.fromOffset(6, 5), Color3.fromRGB(244, 217, 170))
+local HEADER_COLOR = Color3.fromRGB(244, 217, 170)
+local ROUND_WON_COLOR = Color3.fromRGB(163, 226, 190)
+local ROUND_LOST_COLOR = Color3.fromRGB(247, 179, 163)
+local header = label("Status", 16, UDim2.new(1, -12, 0, 28), UDim2.fromOffset(6, 5), HEADER_COLOR)
 header.TextTruncate = Enum.TextTruncate.AtEnd
 local detail = label("Score", 12, UDim2.new(1, -12, 0, 27), UDim2.fromOffset(6, 34), Color3.fromRGB(248, 248, 241))
 
@@ -463,8 +466,9 @@ local displayedInviteExpiry
 local SEARCH_STARTED_ATTRIBUTE = "IronYardDuelSearchStartedAt"
 local OUTGOING_INVITE_ATTRIBUTE = "IronYardDuelOutgoingInvite"
 local duelClockTask
-local returnPhase, returnRound
+local returnPhase, returnRound, returnBout
 local pendingReturn
+local forfeitConfirmation
 local function duelLabel()
     if duelClockTask then
         task.cancel(duelClockTask)
@@ -478,9 +482,10 @@ local function duelLabel()
     local invitation = player:GetAttribute("IronYardDuelInvitation")
     local canQueue = not dedicated and not PracticeMode.active(player)
         and Workspace:GetAttribute("IronYardMatchMode") ~= "DUEL" and phase ~= "RESULTS"
-    local returnAvailable = dedicated and (phase == "WAITING" or phase == "COUNTDOWN")
+    local returnAvailable = dedicated and (phase == "WAITING" or phase == "COUNTDOWN" or phase == "DUEL_BREAK")
     returnPhase = returnAvailable and phase or nil
     returnRound = returnAvailable and Workspace:GetAttribute("NeonMatchRound") or nil
+    returnBout = phase == "DUEL_BREAK" and Workspace:GetAttribute("IronYardDuelBout") or nil
     local shown = (canQueue or returnAvailable)
         and playerGui:GetAttribute("IronYardSettingsOpen") ~= true
     local teamSearching = state == "TEAM_SEARCHING"
@@ -505,11 +510,21 @@ local function duelLabel()
     local nextRefresh = math.huge
     if pendingReturn then
         local left = pendingReturn.deadline - Workspace:GetServerTimeNow()
-        if not returnAvailable or pendingReturn.phase ~= returnPhase or pendingReturn.round ~= returnRound or left <= 0
+        if not returnAvailable or pendingReturn.phase ~= returnPhase or pendingReturn.round ~= returnRound
+            or pendingReturn.bout ~= returnBout or left <= 0
             or state ~= pendingReturn.travel then
             pendingReturn = nil
         else
             nextRefresh = left
+        end
+    end
+    if forfeitConfirmation then
+        local left = forfeitConfirmation.deadline - Workspace:GetServerTimeNow()
+        if phase ~= "DUEL_BREAK" or not shown or GuiService.MenuIsOpen
+            or forfeitConfirmation.round ~= returnRound or forfeitConfirmation.bout ~= returnBout or left <= 0 then
+            forfeitConfirmation = nil
+        else
+            nextRefresh = math.min(nextRefresh, left)
         end
     end
     if rangeRequest then
@@ -608,6 +623,7 @@ local function duelLabel()
         duelToggle.Text = touch and "…" or L("RANGE…")
     elseif returnAvailable then
         duelToggle.Text = (pendingReturn or state == "RETURNING") and (touch and "…" or L("RETURNING…"))
+            or (phase == "DUEL_BREAK" and (controller and "R3 · " or "") .. L(forfeitConfirmation and "CONFIRM?" or "FORFEIT"))
             or (controller and (touch and "R3\nFFA" or "R3 · FFA") or (touch and "FFA" or L("BACK TO FFA")))
     elseif busy then
         duelToggle.Text = touch and "…" or L("CONNECTING…")
@@ -635,7 +651,7 @@ local function duelLabel()
         end
     end
     local currentStatus = outgoingSeconds and string.format("%s · %ds · %s",
-        teamOutgoing and L("2v2 INVITE") or L("1v1 INVITE"), outgoingSeconds,
+        teamOutgoing and L("2v2 · WAITING FOR TEAMMATE") or L("1v1 INVITE"), outgoingSeconds,
         outgoingRecipient and outgoingRecipient.DisplayName or L("SENT"))
         or (elapsedText and not teamSearching and (format..L(" SEARCH  ·  ") .. elapsedText))
         or (L(states[state]) or (selectedTeamFormat and L("INVITE A TEAMMATE\nSearch together across servers") or L("1v1 DUEL  ·  AUTO SEARCH")))
@@ -751,10 +767,22 @@ local function toggleDuel()
     if not duelToggle.Visible or not duelToggle.Interactable or GuiService.MenuIsOpen then return end
     if Workspace:GetAttribute("IronYardDedicatedDuel") then
         if returnPhase and returnRound then
-            pendingReturn = {phase = returnPhase, round = returnRound, travel = player:GetAttribute("IronYardDuelTravel"),
+            if returnPhase == "DUEL_BREAK" then
+                local now = Workspace:GetServerTimeNow()
+                local confirmation = forfeitConfirmation
+                if not confirmation or confirmation.round ~= returnRound or confirmation.bout ~= returnBout
+                    or now >= confirmation.deadline then
+                    forfeitConfirmation = {round = returnRound, bout = returnBout,
+                        deadline = now + REQUEST_CONFIRMATION_SECONDS}
+                    duelLabel()
+                    return
+                end
+                forfeitConfirmation = nil
+            end
+            pendingReturn = {phase = returnPhase, round = returnRound, bout = returnBout, travel = player:GetAttribute("IronYardDuelTravel"),
                 deadline = Workspace:GetServerTimeNow() + REQUEST_CONFIRMATION_SECONDS}
             duelLabel()
-            remotes.ReturnToFfa:FireServer(returnPhase, returnRound)
+            remotes.ReturnToFfa:FireServer(returnPhase, returnRound, returnBout)
         end
         return
     end
@@ -834,7 +862,11 @@ UserInputService.InputBegan:Connect(function(input, used)
 end)
 UserInputService.LastInputTypeChanged:Connect(duelLabel)
 UserInputService.LastInputTypeChanged:Connect(updateDrillAction)
-GuiService.MenuOpened:Connect(syncMenuSelection)
+GuiService.MenuOpened:Connect(function()
+    forfeitConfirmation = nil
+    duelLabel()
+    syncMenuSelection()
+end)
 GuiService.MenuClosed:Connect(syncMenuSelection)
 GuiService.MenuOpened:Connect(updateDrillAction)
 GuiService.MenuClosed:Connect(updateDrillAction)
@@ -1012,6 +1044,7 @@ local function update()
     local clock = string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
 
     local headerText, detailText, noteText
+    local headerColor = HEADER_COLOR
     if PracticeMode.active(player) then
         local nextRefresh
         headerText, detailText, nextRefresh, noteText = practiceReadout()
@@ -1045,9 +1078,12 @@ local function update()
                 end
             end
         elseif phase == "DUEL_BREAK" then
-            headerText = string.format(L("%s  |  NEXT IN %ds"),
-                L(boutLabel) or "DUEL", seconds)
-            detailText = score
+            headerText = L(boutLabel or "NEXT ROUND")
+            if boutLabel == "ROUND WON" then headerColor = ROUND_WON_COLOR end
+            if boutLabel == "ROUND LOST" then headerColor = ROUND_LOST_COLOR end
+            local nextRound = Workspace:GetAttribute("IronYardDuelWaitingForSpawn")
+                and L("WAITING FOR RESPAWN") or string.format(L("NEXT ROUND IN %ds"), seconds)
+            detailText = score .. "   ·   " .. nextRound
         else
             headerText = L("DUEL FINISHED")
             local winner = Workspace:GetAttribute("NeonMatchWinner") or "DRAW"
@@ -1092,6 +1128,7 @@ local function update()
     -- Server attributes may replicate redundantly. Only dirty text
     -- reaches Roblox UI properties; score/time changes remain immediate.
     if header.Text ~= headerText then header.Text = headerText end
+    if header.TextColor3 ~= headerColor then header.TextColor3 = headerColor end
     if detail.Text ~= detailText then detail.Text = detailText end
     if drillNote.Text ~= (noteText or "") then drillNote.Text = noteText or "" end
     local showDrillNote = noteText ~= nil
@@ -1138,7 +1175,7 @@ for _, name in ipairs({
     "NeonMatchPhase", "NeonMatchRound", "NeonMatchTimeLeft",
     "NeonMatchWinner", "NeonMatchScoreLimit", "NeonBotCount",
     "IronYardMatchMode", "IronYardDuelReadyCount", "IronYardDedicatedDuel", "IronYardDuelLocal",
-    "IronYardDuelBout", "IronYardDuelScoreA", "IronYardDuelScoreB",
+    "IronYardDuelWaitingForSpawn", "IronYardDuelBout", "IronYardDuelScoreA", "IronYardDuelScoreB",
     "IronYardDuelPlayerA", "IronYardDuelPlayerB", "IronYardDuelLastResult", "IronYardDuelArena",
     "IronYardDuelPlayerA2", "IronYardDuelPlayerB2", "IronYardDuelSize", "IronYardDuelArrivedCount",
 }) do

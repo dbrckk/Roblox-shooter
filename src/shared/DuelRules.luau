@@ -4,6 +4,9 @@ Duel.WIN_LIMIT = 5
 Duel.MAX_BOUTS = 24
 Duel.RECOVERY_TIMEOUT_SECONDS = 20
 Duel.PREP_SECONDS = 3
+Duel.REPEAT_PREP_SECONDS = 2
+Duel.BREAK_SECONDS = 2
+Duel.SPAWN_RETRY_SECONDS = 0.4
 
 local function finite(n)
     return type(n) == "number" and n == n and n >= 0 and n < math.huge

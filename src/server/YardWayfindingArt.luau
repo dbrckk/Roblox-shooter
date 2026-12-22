@@ -47,6 +47,8 @@ local function stamp(folder, info)
     surface.Name = "YardSectorStamp"
     surface.Face = Enum.NormalId.Top
     surface.CanvasSize = Vector2.new(720, 210)
+    surface.MaxDistance = 110
+    surface.AlwaysOnTop = false
     surface.LightInfluence = 0.32
     surface.Parent = part
 

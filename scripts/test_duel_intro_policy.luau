@@ -42,3 +42,6 @@ assert(Policy.subtitle(nil, 0 / 0, nil) == "1V1  /  BOUT 0  /  FIRST TO 5")
 
 assert(Instance == nil and game == nil, "DuelIntroPolicy must stay pure")
 print("IRON YARD duel intro policy: gating, names, score and match point OK")
+
+assert(Policy.shouldShow("DUEL_PREP", "DUEL", false, false, 1, 2, 0))
+assert(not Policy.shouldShow("DUEL_PREP", "DUEL", false, false, 1, 2, 1))

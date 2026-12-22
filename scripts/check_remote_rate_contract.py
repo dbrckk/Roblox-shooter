@@ -108,7 +108,7 @@ in_handler(match, "remotes.SetDuelReady.OnServerEvent:Connect(",
                'typeof(enabled) ~= "boolean"',
                'player:SetAttribute("IronYardDuelReady", enabled)',
            ))
-in_handler(match, "remotes.ReturnToFfa.OnServerEvent:Connect(function(player, requestedPhase, requestedRound)",
+in_handler(match, "remotes.ReturnToFfa.OnServerEvent:Connect(function(player, requestedPhase, requestedRound, requestedBout)",
            '\n    Workspace:SetAttribute("IronYardDedicatedDuel"', (
                'RemoteGuard.allow(player, "ReturnToFfa")',
                'not DuelRoom.isDedicated or requestedRound ~= round',

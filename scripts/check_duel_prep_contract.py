@@ -39,7 +39,7 @@ for needle in (
     'releaseDuelPrep()',
     'duel.liveCharacters = nil',
     'duel.waitSince = duel.waitSince or os.clock()',
-    'transition("DUEL_BREAK", DUEL_BREAK_SECONDS)',
+    'transition("DUEL_BREAK", DuelRules.SPAWN_RETRY_SECONDS)',
     'return false',
 ):
     assert needle in retry, f"Interrupted duel cleanup missing: {needle}"
