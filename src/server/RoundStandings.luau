@@ -2,6 +2,23 @@
 -- No Roblox services; can be tested with the standalone Luau interpreter.
 local RoundStandings = {}
 
+-- Bounded 2v2 team membership. The reactor publishes one row per team, so
+-- both teammates must survive the standings normalization to keep their own
+-- row highlighted, including in the frozen RESULTS snapshot.
+local function copyMembers(value, isBot)
+    if isBot or type(value) ~= "table" then return nil end
+    local members = {}
+    for _, raw in ipairs(value) do
+        local id = tonumber(raw)
+        if type(id) == "number" and id == id and id ~= 0
+            and math.abs(id) < math.huge and id % 1 == 0
+            and not table.find(members, id) and #members < 2 then
+            table.insert(members, id)
+        end
+    end
+    return #members > 0 and members or nil
+end
+
 -- championUserId is an optional, verified duel-forfeit survivor.
 -- It is never passed for normal FFA or score-limit rounds. Keep the actual
 -- bout scores visible, but show the surviving champion first, with rank 1.
@@ -22,6 +39,7 @@ function RoundStandings.build(rawEntries, roundNumber, championUserId)
             deaths = deaths,
             bot = isBot,
             userId = userId,
+            members = copyMembers(entry.members, isBot),
             sortKey = tonumber(entry.sortKey) or 0,
         })
     end

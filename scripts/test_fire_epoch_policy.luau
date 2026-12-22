@@ -27,6 +27,24 @@ assert(not P.acceptFeedback(1, 2, 1), "The newer replicated epoch supersedes a d
 assert(not P.acceptFeedback(1, 1, 2), "New Ammo or a fresh cue supersedes a delayed cue")
 assert(not P.acceptFeedback(0, 0, 0), "Lobby Ammo cannot authorize a combat cue")
 assert(not P.acceptFeedback(nil, 1, 1) and not P.acceptFeedback("2", 1, 1))
+local PracticeMode = require("../src/shared/PracticeMode")
+local session = 0
+local player = {
+    GetAttribute = function(_, attribute)
+        assert(attribute == PracticeMode.ATTRIBUTE)
+        return session
+    end,
+}
+assert(PracticeMode.matches(player, nil), "Initial FFA accepts legacy feedback without a session")
+session = 1
+assert(PracticeMode.matches(player, 1) and not PracticeMode.matches(player, 0),
+    "Delayed FFA feedback cannot enter the range")
+session = 2
+assert(PracticeMode.matches(player, 2) and not PracticeMode.matches(player, 1),
+    "Delayed range feedback cannot return to FFA")
+session = 3
+assert(PracticeMode.matches(player, 3) and not PracticeMode.matches(player, 1),
+    "Feedback from a previous range visit cannot appear in the next visit")
 -- Once a new duel bout begins, ignore all combat messages from earlier bouts.
 local current = 1
 for bout = 1, 24 do

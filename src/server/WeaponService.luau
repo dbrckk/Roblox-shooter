@@ -302,7 +302,9 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
     if killed and not PracticeMode.active(attacker) then
         local stats = attacker:FindFirstChild("leaderstats")
         local kills = stats and stats:FindFirstChild("Eliminations")
-        DeathNotice.record(targetCharacter, attacker.DisplayName, weaponId, headshot)
+        DeathNotice.record(targetCharacter, attacker.DisplayName, weaponId, headshot,
+            attacker.Character and attacker.Character:FindFirstChild("HumanoidRootPart")
+                and attacker.Character.HumanoidRootPart.Position or nil)
         if kills then kills.Value += 1 end
         CombatAwards.recordElimination(attacker, headshot, weaponId)
         remotes.KillFeed:FireAllClients({
@@ -311,6 +313,10 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
             target = targetPlayer and targetPlayer.DisplayName or targetCharacter.Name,
             weapon = weaponId,
             headshot = headshot,
+            attackerUserId = attacker.UserId,
+            targetUserId = targetPlayer and targetPlayer.UserId or 0,
+            attackerIsBot = false,
+            targetIsBot = targetPlayer == nil,
         })
     end
     return true, killed
@@ -616,7 +622,9 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
                 end
             end
             if killed and not PracticeMode.active(player) then
-                DeathNotice.record(entry.model, player.DisplayName, weaponId, entry.headshots > 0)
+                DeathNotice.record(entry.model, player.DisplayName, weaponId, entry.headshots > 0,
+                    player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                        and player.Character.HumanoidRootPart.Position or nil)
                 local stats = player:FindFirstChild("leaderstats")
                 local score = stats and stats:FindFirstChild("Eliminations")
                 if score then score.Value += 1 end
@@ -626,6 +634,10 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
                     targetId = entry.player and entry.player.UserId,
                     target = entry.player and entry.player.DisplayName or entry.model.Name,
                     weapon = weaponId, headshot = entry.headshots > 0,
+                    attackerUserId = player.UserId,
+                    targetUserId = entry.player and entry.player.UserId or 0,
+                    attackerIsBot = false,
+                    targetIsBot = entry.player == nil,
                 })
             end
         end

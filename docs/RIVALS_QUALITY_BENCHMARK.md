@@ -747,3 +747,139 @@ remote, dégâts ou mécanique de recharge n'est ajouté. Un test Luau
 vérifie le début/fin, les limites, l'identité PBR/fallback et le modèle
 hérité ; le contrat Python vérifie le branchement. Les effets visuels
 réels et le FPS restent à mesurer dans Roblox Android/Studio.
+
+## Build interne v131 — lisibilité compétitive et identité de visée (9 décembre 2026)
+
+Quatre lots locaux, sans toucher aux dégâts, à la cadence, aux collisions, aux
+spawns ou à l'autorité serveur. Aucun nouvel asset : uniquement la géométrie
+Roblox native et les attributs déjà répliqués.
+
+- **Tableau des scores complet.** Le serveur publie un roster séparé
+  `IronYardRoster` (jusqu'à 20 lignes, noms UTF-8 bornés, entiers nettoyés,
+  classement figé pendant RESULTS) tout en conservant le top 3 existant de
+  `IronYardStandings`. Le client affiche un panneau centré avec rang,
+  opérateur, éliminations et morts, ligne du joueur surlignée, top 3 accentué
+  et bots grisés. Ouverture en **maintien TAB**, **maintien ButtonSelect** à la
+  manette ou bouton tactile **SCORE** (≥ 480 px de large). Les vingt lignes
+  sont créées une fois puis mutées ; aucun `RenderStepped`, aucun remote.
+  Le 2v2 transmet les identifiants des deux coéquipiers pour que chacun
+  reconnaisse sa ligne.
+- **Réticule personnalisable.** `SET → CROSSHAIR` propose cinq couleurs
+  (BONE, AMBER, MINT, CYAN, CRIMSON), trois écarts (TIGHT, STANDARD, WIDE) et
+  un point central optionnel, avec aperçu et bouton BACK. La géométrie vient
+  de `CrosshairStylePolicy`, pure et bornée ; le point ADS reprend la couleur
+  choisie. Les attributs joueur survivent au respawn ; aucun réglage ne touche
+  la dispersion, les tirs ou le serveur.
+- **Fil d'éliminations enrichi.** `KillFeedPolicy` valide chaque payload,
+  borne les noms, remplace les armes inconnues par `WEAPON` et distingue le
+  kill local (vert), la mort locale (rouge) et le headshot (badge HS ambre).
+  Le serveur ajoute les identifiants attaquant/cible et les drapeaux bot ;
+  un bot ne peut jamais revendiquer un identifiant joueur. Les lignes restent
+  limitées à 2 (mobile) ou 4 (PC) et se contentent de muter les textes.
+- **Inspection d'arme (F).** Une enveloppe de 1,15 s fait pivoter l'arme en
+  première personne sans masquer le réticule. `WeaponInspectPolicy` est pure,
+  démarre uniquement au repos (pas de rechargement, visée, sprint ou menu) et
+  annule immédiatement l'animation au tir, rechargement, visée, changement
+  d'arme, sprint, mort ou fermeture du menu. Aucun recul, dégât ou munition
+  n'est modifié.
+
+**État honnête :** compilation Luau de toute la source, suites exécutables,
+contrats statiques et build Rojo verts. Le lot n'est **pas publié** sur
+Roblox et **n'est pas vérifié en moteur** : le rendu réel du panneau, la
+lisibilité du réticule sur Android, le cadrage du fil, la vitesse perçue de
+l'inspection et le FPS restent à observer en Studio et sur l'appareil du
+joueur.
+
+## Build interne v132 — podium de fin de manche et premier sang (9 décembre 2026)
+
+Deux lots de mise en scène, sans modification des scores, dégâts, cadences,
+collisions ou autorité serveur.
+
+- **Podium FFA de fin de match.** Après une manche FFA terminée, un podium
+  plein écran présente le top trois depuis le snapshot serveur figé
+  `IronYardFinalStandings` : vainqueur au centre, deuxième et troisième sur
+  les côtés, hauteurs et couleurs distinctes, nom, éliminations, badge **YOU**
+  et mise en avant du joueur local ; le 2v2 conserve sa carte de duel dédiée.
+  Les égalités de rang partagent la même
+  hauteur, les bots restent grisés et la carte de résultats attend la fin du
+  podium avant de s'afficher. Durée 3,4 s, respect de la réduction des
+  animations, aucune écriture de score ni remote. `PodiumPolicy` est pure et
+  bornée.
+- **Premier sang.** La première élimination d'une manche affiche
+  **FIRST BLOOD** dans la médaille de combat, avant les libellés de série.
+  `CombatMedalPolicy` centralise désormais les paliers (élimination, headshot,
+  DOUBLE / TRIPLE / MULTI-KILL, ON A ROLL, RAMPAGE, DOMINATING, UNSTOPPABLE) ;
+  les paliers de série restent actifs au-delà du seuil au lieu de retomber sur
+  le libellé générique. Aucun XP, dégât ou score supplémentaire n'est accordé :
+  le premier sang est purement présentationnel et se réinitialise à chaque
+  manche.
+
+**État honnête :** compilation Luau, suites exécutables, contrats statiques et
+build Rojo verts. Le lot n'est **pas publié** et **n'est pas vérifié en
+moteur** : cadrage du podium sur Android, lisibilité des noms, chevauchement
+avec les résultats et FPS restent à observer dans Studio et sur l'appareil.
+
+## Build interne v133 — caméra d'élimination locale (9 décembre 2026)
+
+- **Killcam court et autoritaire sur la source.** Quand le joueur local meurt,
+  le serveur publie sur son personnage un instantané validé de la position de
+  l'attaquant (`IronYardDefeatPosition`). Le client cadre brièvement l'attaquant
+  depuis l'épaule de la victime, puis rend la main à la caméra Roblox.
+- **Bornes et sorties propres.** Distance 1–300 studs, position finie et
+  magnitude bornée, durée 1,6 s, approche lissée sur le premier tiers, respect
+  de la réduction des animations, aucun démarrage en spectateur ou en practice.
+  Toute réapparition, sortie de phase, entrée en spectateur ou destruction du
+  script débinde le render step et restaure le type de caméra d'origine.
+- **Aucune autorité ajoutée.** Pas de remote, pas d'écriture de score, de
+  dégât, de spawn ou de collision. Le snapshot sert uniquement la présentation
+  locale ; un attaquant éloigné ou corrompu est ignoré.
+
+**État honnête :** compilation, suite Luau, contrat statique et build Rojo
+verts. Le lot n'est **pas publié** et **n'est pas vérifié en moteur** : cadrage
+perçu, transitions de caméra, spectateur 2v2 et FPS restent à observer en
+Studio et sur Android.
+
+## Build interne v134 — introduction versus des duels (9 décembre 2026)
+
+- **Carte versus pendant DUEL_PREP.** Pendant la préparation d'un duel, une
+  carte plein écran introduit les deux camps : noms réels (ou libellés TEAM A /
+  TEAM B en 2v2), format 1v1/2v2, numéro de manche, arène, score courant et
+  badge **MATCH POINT** lorsqu'un camp est à une manche du seuil.
+- **Aucune donnée inventée.** Les identifiants, scores, manche et arène
+  proviennent des attributs serveur déjà répliqués. Les noms introuvables
+  retombent sur un libellé stable ; la politique pure `DuelIntroPolicy` borne
+  les identifiants, les noms, les scores et le seuil.
+- **Sortie propre.** La carte ne vit que pendant DUEL_PREP, dure au plus
+  1,8 s (bornée par le temps restant), s'efface en LIVE, à l'ouverture d'un
+  menu ou des réglages, et se nettoie à la destruction. Aucun remote, aucune
+  écriture de score, aucun render step. Respect de la réduction des animations.
+- **Empilement maîtrisé.** `DisplayOrder = 29`, sous la carte de résultats (30)
+  et au-dessus du HUD de match, pour ne jamais masquer les résultats.
+
+**État honnête :** compilation, suite Luau, contrat statique et build Rojo
+verts. Le lot n'est **pas publié** et **n'est pas vérifié en moteur** :
+lisibilité des noms sur Android, chevauchement avec la préparation, cadence
+des transitions et FPS restent à observer en Studio et sur l'appareil.
+
+## Build interne v135 — bandeau d'arsenal et série de kills (10 décembre 2026)
+
+- **Bandeau d'arsenal sur PC.** Cinq cases compactes reprennent l'ordre
+  autoritaire de `WeaponConfig.Order` avec la touche réelle (1–5) et un
+  libellé court (AR, PISTOL, B-8, SNIP, KNIFE). L'arme équipée est accentuée
+  en ambre, les autres restent discrètes. Construit une seule fois, mis à jour
+  uniquement lors d'un changement d'arme, masqué en visée et absent sur
+  tactile où la bande d'armes existante reste prioritaire.
+- **Badge de série.** À partir de trois éliminations consécutives, le HUD
+  affiche le palier de série (`ON A ROLL`, `RAMPAGE`, `DOMINATING`,
+  `UNSTOPPABLE`) et le compteur exact, uniquement en LIVE. Il disparaît à la
+  mort puisque le serveur remet la série à zéro. Aucun son, aucun remote,
+  aucune écriture de gameplay.
+- **Politiques pures.** `LoadoutBarPolicy` valide l'ordre, les libellés, les
+  touches et les données hostiles ; `CombatMedalPolicy` fournit déjà les
+  paliers de série. Les deux bandeaux sont construits une fois et ne créent
+  aucun travail par image.
+
+**État honnête :** compilation, suites Luau, contrats statiques et build Rojo
+verts. Le lot n'est **pas publié** et **n'est pas vérifié en moteur** :
+lisibilité du bandeau sur PC, chevauchement avec le nom d'arme et les
+commandes, contraste du badge de série et FPS restent à observer en Studio.

@@ -834,6 +834,7 @@ cancelAimForMobility = function()
 end
 
 local function refreshTouchSelection()
+    hud:_updateLoadoutActive(currentWeaponId)
     for id, button in pairs(touchWeaponButtons) do
         if button.Parent then
             local mapped = Kit.slot(player,id)
@@ -1281,6 +1282,7 @@ clearHeldCombatInput = function()
     releaseControllerInputs()
     setScoped(false)
     setSprinting(false)
+    if visuals and visuals.cancelInspect then visuals:cancelInspect() end
 end
 
 UserInputService.WindowFocusReleased:Connect(clearHeldCombatInput)
@@ -1380,6 +1382,8 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
         requestReload()
     elseif input.KeyCode == Enum.KeyCode.Q then
 		quickThrowKnife()
+    elseif input.KeyCode == Enum.KeyCode.F then
+        visuals:inspect()
 	end
 end)
 

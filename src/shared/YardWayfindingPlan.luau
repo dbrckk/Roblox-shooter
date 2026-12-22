@@ -67,4 +67,59 @@ function Plan.transferRoutes()
     }
 end
 
+-- Three static, non-physical panels bolted to the transfer deck already in
+-- the map. No masts and no new floor geometry: each panel is one thin part
+-- with a SurfaceGui, exactly like the existing stencilled deck signage.
+-- yaw 0 faces -Z (north); pi faces +Z (south); pi/2 faces -X (west).
+function Plan.transferSigns()
+    local ramp = LoadingDeck.ramp()
+    local rampLeft = ramp.x - ramp.width / 2
+    local deckWest = LoadingDeck.x - LoadingDeck.width / 2
+    local deckSouth = LoadingDeck.z + LoadingDeck.depth / 2
+    local deckNorth = LoadingDeck.z - LoadingDeck.depth / 2
+    local deckBottom = LoadingDeck.top - LoadingDeck.height
+    local underpassX = LoadingDeck.x - 3.4
+    return {
+        {
+            id = "RAMP",
+            label = "RAMP / UP",
+            -- South fascia, just left of the ramp sweep, filling the band
+            -- above the bay stencil so it reads from the uphill approach.
+            x = rampLeft - 2.15,
+            y = 7.95,
+            z = deckSouth + 0.16,
+            width = 4.2,
+            height = 0.95,
+            yaw = math.pi,
+            maxDistance = 64,
+        },
+        {
+            id = "UNDERPASS",
+            label = "UNDERPASS",
+            -- West deck face above the five-and-a-half-stud passage mouth,
+            -- square to the eastbound turn at z = 89.5.
+            x = deckWest - 0.06,
+            y = 6.9,
+            z = 89.3,
+            width = 3.2,
+            height = 0.9,
+            yaw = math.pi / 2,
+            maxDistance = 68,
+        },
+        {
+            id = "YARD_EXIT",
+            label = "YARD EXIT",
+            -- Small plate in contact with the north deck underside, beside
+            -- the exit line and above standing eye height.
+            x = underpassX + 1.75,
+            y = deckBottom - 0.21,
+            z = deckNorth + 1.15,
+            width = 2.6,
+            height = 0.42,
+            yaw = math.pi,
+            maxDistance = 52,
+        },
+    }
+end
+
 return Plan

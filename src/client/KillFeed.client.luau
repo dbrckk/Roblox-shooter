@@ -6,9 +6,11 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
-local PracticeMode = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PracticeMode"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PracticeMode = require(Shared:WaitForChild("PracticeMode"))
+local KillFeedPolicy = require(Shared:WaitForChild("KillFeedPolicy"))
 local player = Players.LocalPlayer
-local remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PrecisionNet")).getRemotes(false)
+local remotes = require(Shared:WaitForChild("PrecisionNet")).getRemotes(false)
 local gui = Instance.new("ScreenGui")
 gui.Name = "NeonStrikeKillFeed"
 gui.DisplayOrder = 17
@@ -17,6 +19,15 @@ gui.IgnoreGuiInset = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local TouchLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TouchLayout"))
+local COLOR = {
+    charcoal = Color3.fromRGB(43, 48, 47),
+    bone = Color3.fromRGB(255, 251, 236),
+    muted = Color3.fromRGB(185, 181, 156),
+    amber = Color3.fromRGB(255, 178, 92),
+    mint = Color3.fromRGB(126, 174, 131),
+    crimson = Color3.fromRGB(224, 126, 112),
+}
+
 local touch = UserInputService.TouchEnabled
 local frame = Instance.new("Frame")
 frame.Name = "Feed"
@@ -76,68 +87,128 @@ local currentCameraConnection = Workspace:GetPropertyChangedSignal(
 reconnectCamera()
 player:GetAttributeChangedSignal(PracticeMode.ATTRIBUTE):Connect(updateFeedLayout)
 
+local function textLabel(parent, name, position, size, alignment, sizePx, color)
+    local label = Instance.new("TextLabel")
+    label.Name = name
+    label.Position = position
+    label.Size = size
+    label.BackgroundTransparency = 1
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = sizePx
+    label.TextColor3 = color
+    label.TextXAlignment = alignment
+    label.TextYAlignment = Enum.TextYAlignment.Center
+    label.TextTruncate = Enum.TextTruncate.AtEnd
+    label.Text = ""
+    label.Parent = parent
+    return label
+end
+
 local function addEntry(info)
     if PracticeMode.active(player) then return end
-    if typeof(info) ~= "table" or typeof(info.attacker) ~= "string" or typeof(info.target) ~= "string" then
-        return
-    end
+    local row = KillFeedPolicy.describe(info, player.UserId)
+    if not row then return end
+
     serial += 1
-    local row = Instance.new("Frame")
-    row.Name = "Elimination"
-    row.LayoutOrder = -serial
-    row.Size = touch and UDim2.new(1, -4, 0, 31)
+    local accent = Color3.fromRGB(table.unpack(row.accent))
+    local highlight = row.headshot and COLOR.amber or accent
+    local fading = {}
+    local entry = Instance.new("Frame")
+    entry.Name = "Elimination"
+    entry.LayoutOrder = -serial
+    entry.Size = touch and UDim2.new(1, -4, 0, 31)
         or UDim2.fromOffset(270, 31)
-    local mine = info.attackerId == player.UserId
-    local lost = info.targetId == player.UserId
-    row.BackgroundColor3 = mine and Color3.fromRGB(24, 81, 69)
-        or lost and Color3.fromRGB(103, 45, 37) or Color3.fromRGB(43, 48, 47)
-    row.BackgroundTransparency = 0.15
-    row.BorderSizePixel = 0
-    row.Parent = frame
+    entry.BackgroundColor3 = Color3.fromRGB(table.unpack(KillFeedPolicy.background(row.role)))
+    entry.BackgroundTransparency = 0.15
+    entry.BorderSizePixel = 0
+    entry.Parent = frame
 
     local corner = Instance.new("UICorner")
     corner.CornerRadius = UDim.new(0, 7)
-    corner.Parent = row
+    corner.Parent = entry
     local stroke = Instance.new("UIStroke")
-    stroke.Color = info.headshot and Color3.fromRGB(255, 178, 92) or Color3.fromRGB(185, 181, 156)
+    stroke.Color = highlight
     stroke.Thickness = 1
     stroke.Transparency = 0.35
-    stroke.Parent = row
+    stroke.Parent = entry
 
-    local text = Instance.new("TextLabel")
-    text.BackgroundTransparency = 1
-    text.Size = UDim2.new(1, -14, 1, 0)
-    text.Position = UDim2.fromOffset(7, 0)
-    text.Font = Enum.Font.GothamBold
-    text.TextColor3 = Color3.fromRGB(255, 251, 236)
-    text.TextSize = 11
-    text.TextXAlignment = Enum.TextXAlignment.Left
-    text.TextTruncate = Enum.TextTruncate.AtEnd
-    local function short(name)
-        local boundary = utf8.offset(name, touch and 8 or 16)
-        return boundary and boundary <= #name and name:sub(1, boundary - 1) .. "…" or name
+    -- A two-pixel side marker keeps the row readable without a large badge.
+    local stripe = Instance.new("Frame")
+    stripe.Name = "RoleStripe"
+    stripe.Position = UDim2.fromScale(0, 0.16)
+    stripe.Size = UDim2.new(0, 3, 0, 21)
+    stripe.BackgroundColor3 = accent
+    stripe.BackgroundTransparency = row.role == "NEUTRAL" and 0.35 or 0
+    stripe.BorderSizePixel = 0
+    stripe.Parent = entry
+    table.insert(fading, stripe)
+
+    local attacker = textLabel(entry, "Attacker", UDim2.fromScale(0.03, 0),
+        UDim2.fromScale(0.29, 1), Enum.TextXAlignment.Right, touch and 10 or 11,
+        row.role == "KILL" and COLOR.mint or COLOR.bone)
+    attacker.Text = row.attacker
+    table.insert(fading, attacker)
+
+    local weapon = textLabel(entry, "Weapon", UDim2.fromScale(0.33, 0),
+        UDim2.fromScale(0.18, 1), Enum.TextXAlignment.Center, touch and 9 or 10,
+        row.headshot and COLOR.amber or COLOR.muted)
+    weapon.Text = row.weapon
+    weapon.TextScaled = true
+    local weaponSize = Instance.new("UITextSizeConstraint")
+    weaponSize.MaxTextSize = touch and 9 or 10
+    weaponSize.MinTextSize = 6
+    weaponSize.Parent = weapon
+    table.insert(fading, weapon)
+
+    local target = textLabel(entry, "Target", UDim2.fromScale(0.52, 0),
+        UDim2.fromScale(0.32, 1), Enum.TextXAlignment.Left, touch and 10 or 11,
+        row.role == "DEATH" and COLOR.crimson or COLOR.bone)
+    target.Text = row.target
+    table.insert(fading, target)
+
+    if row.headshot then
+        local badge = Instance.new("Frame")
+        badge.Name = "HeadshotBadge"
+        badge.AnchorPoint = Vector2.new(0, 0.5)
+        badge.Position = UDim2.new(0.85, 0, 0.5, 0)
+        badge.Size = UDim2.fromOffset(touch and 18 or 22, 14)
+        badge.BackgroundColor3 = Color3.fromRGB(64, 48, 30)
+        badge.BorderSizePixel = 0
+        badge.Parent = entry
+        local badgeCorner = Instance.new("UICorner")
+        badgeCorner.CornerRadius = UDim.new(0, 3)
+        badgeCorner.Parent = badge
+        local badgeText = Instance.new("TextLabel")
+        badgeText.Size = UDim2.fromScale(1, 1)
+        badgeText.BackgroundTransparency = 1
+        badgeText.Font = Enum.Font.GothamBold
+        badgeText.Text = "HS"
+        badgeText.TextSize = touch and 8 or 9
+        badgeText.TextColor3 = COLOR.amber
+        badgeText.Parent = badge
+        table.insert(fading, badge)
+        table.insert(fading, badgeText)
     end
-    local tag = info.headshot and (touch and "HS  " or "HEADSHOT  ") or ""
-    text.Text = tag .. (mine and "YOU" or short(info.attacker)) .. "  >  "
-        .. (lost and "YOU" or short(info.target))
-    text.Parent = row
 
-    table.insert(entries, 1, row)
+    table.insert(entries, 1, entry)
     while #entries > MAX_ENTRIES do
         local removed = table.remove(entries)
         if removed then removed:Destroy() end
     end
 
     task.delay(5, function()
-        if not row.Parent then return end
-        local tween = TweenService:Create(row, TweenInfo.new(0.28), { BackgroundTransparency = 1 })
-        local fade = TweenService:Create(text, TweenInfo.new(0.28), { TextTransparency = 1 })
+        if not entry.Parent then return end
+        local tween = TweenService:Create(entry, TweenInfo.new(0.28), { BackgroundTransparency = 1 })
         tween:Play()
-        fade:Play()
+        for _, item in ipairs(fading) do
+            local property = item:IsA("TextLabel") and "TextTransparency" or "BackgroundTransparency"
+            local fade = TweenService:Create(item, TweenInfo.new(0.28), { [property] = 1 })
+            fade:Play()
+        end
         tween.Completed:Wait()
-        local index = table.find(entries, row)
+        local index = table.find(entries, entry)
         if index then table.remove(entries, index) end
-        row:Destroy()
+        entry:Destroy()
     end)
 end
 

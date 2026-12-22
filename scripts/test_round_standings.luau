@@ -83,4 +83,28 @@ assert(tiedForfeit.standings[2].rank == 2)
 
 local empty = R.build({}, 5)
 assert(empty.winner == "DRAW" and #empty.standings == 0, "Empty lobby")
-print("IRON YARD final scoreboard ranking, ties, rewards and snapshot isolation: OK")
+
+-- 2v2 rows keep their bounded, verified team membership through the same
+-- normalization used by the frozen RESULTS snapshot. Bots never carry it.
+local teams = R.build({
+    {name="ALPHA", eliminations=4, deaths=0, bot=false, userId=500, sortKey=500,
+        members={500, 501}},
+    {name="BRAVO", eliminations=2, deaths=0, bot=false, userId=600, sortKey=600,
+        members={600, 601, 602, 0/0, 600}},
+    {name="[BOT] VX", eliminations=0, deaths=1, bot=true, userId=0, sortKey=1,
+        members={700}},
+}, 8)
+local alphaRow, bravoRow, botRow
+for _, entry in ipairs(teams.standings) do
+    if entry.name == "ALPHA" then alphaRow = entry
+    elseif entry.name == "BRAVO" then bravoRow = entry
+    elseif entry.name == "[BOT] VX" then botRow = entry end
+end
+assert(alphaRow.members[1] == 500 and alphaRow.members[2] == 501,
+    "2v2 team membership must survive standings normalization")
+assert(#bravoRow.members == 2 and bravoRow.members[2] == 601,
+    "Team membership is bounded, deduplicated and ignores invalid ids")
+assert(botRow.members == nil, "Bots never publish team membership")
+assert(alphaRow.members ~= bravoRow.members, "Each team owns its member list")
+
+print("IRON YARD final scoreboard ranking, ties, rewards, team membership and snapshot isolation: OK")

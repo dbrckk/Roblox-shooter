@@ -60,6 +60,16 @@ Depuis la version 125, le HUD affiche pendant le compte à rebours le record du 
 
 Depuis la version 126, le bouton sous **DRILL / RETRY** dans le stand indique le mode et permet de passer au suivant. Raccourcis de sélection **B** au clavier et **LT + R3** à la manette. Le lancement attend la confirmation du serveur et le mode reste verrouillé pendant le compte à rebours et l’exercice.
 
+**Build interne suivant (non publié).** Le tableau des scores complet s'ouvre en maintien **TAB** ou **ButtonSelect**, et par un bouton tactile **SCORE**. Le réticule se personnalise dans **SET → CROSSHAIR** (couleur, écart, point central). Le fil d'éliminations affiche l'arme, le badge headshot et la ligne du joueur. **F** inspecte l'arme au repos et s'annule au tir, rechargement, visée, changement d'arme, sprint ou menu. Ces quatre lots sont compilés, testés et construits par Rojo, **pas encore publiés ni vérifiés en moteur**.
+
+**Build interne suivant.** Le podium FFA de fin de match présente le top trois depuis le snapshot serveur figé, puis laisse la carte de résultats apparaître. La première élimination d'une manche affiche **FIRST BLOOD** via `CombatMedalPolicy`, sans XP supplémentaire. Compilé, testé et construit par Rojo, **pas encore publié ni vérifié en moteur** : vérifier le cadrage du podium sur Android, le chevauchement avec les résultats, la lisibilité des noms et le FPS.
+
+**Build interne suivant.** Une caméra d'élimination locale de 1,6 s cadre l'attaquant depuis l'épaule de la victime à partir d'un instantané serveur validé, puis restaure la caméra Roblox. Elle est ignorée en practice, en spectateur et hors LIVE. Compilé, testé et construit par Rojo, **pas encore publié ni vérifié en moteur** : vérifier le cadrage perçu, les transitions, le spectateur 2v2 et le FPS sur Android.
+
+**Build interne suivant.** Une carte versus de 1,8 s introduit les deux camps pendant DUEL_PREP : noms, format, manche, arène, score et badge MATCH POINT, puis s'efface en LIVE ou à l'ouverture d'un menu. Compilé, testé et construit par Rojo, **pas encore publié ni vérifié en moteur** : vérifier la lisibilité des noms, le chevauchement avec la préparation et le FPS sur Android.
+
+**Build interne suivant.** Le HUD PC gagne un bandeau d'arsenal à cinq cases (touches 1–5, arme active accentuée, masqué en visée) et un badge de série dès trois éliminations consécutives. Aucun remote ni écriture de gameplay. Compilé, testé et construit par Rojo, **pas encore publié ni vérifié en moteur** : vérifier la lisibilité, les chevauchements et le FPS en Studio/Android. Vérifier sur PC et Android : lisibilité du panneau, ouverture tactile, rendu du réticule sur sol clair, cadrage du fil, vitesse de l'inspection, absence de chevauchement avec les commandes tactiles, et FPS.
+
 ### Vérifier le tir sur Android à la demande du joueur
 
 Depuis la version 114, le B‑8 affiche une seule confirmation par cartouche, avec le total des dégâts retirés et le nombre de plombs validés sur huit. Le son des impacts du B‑8 sur le décor est ramené à 45 % de son niveau précédent. Comparer un tir sur le butoir seul et un tir qui touche à la fois une cible et le butoir.

@@ -65,13 +65,18 @@ feedback_handler = client.split("remotes.WeaponFeedback.OnClientEvent:Connect", 
     "remotes.WeaponFx.OnClientEvent:Connect", 1
 )[0]
 combat = feedback_handler.split('elseif message.kind == "Ammo"', 1)[0]
+session_guard = combat.index("PracticeMode.matches(player, message.rangeSession)")
 guard = combat.index("FireEpochPolicy.acceptFeedback(message.epoch,")
+assert session_guard < guard, "Previous practice visits must be rejected before combat feedback"
 for effect in ("hud:showHitFeedback", "visuals:drawConfirmedHit", "hud:showProtectedFeedback"):
     assert guard < combat.index(effect), "Old combat packets must be rejected before any cue"
 assert feedback_handler.count("advanceFeedbackEpoch(message.epoch)") == 2
 assert "advanceFeedbackEpoch(epoch)" in client.split(
     'workspace:GetAttributeChangedSignal("IronYardFireEpoch"):Connect(function()', 1
 )[1].split("end)", 1)[0]
+assert "hud:resetCombatFeedback()" in client.split(
+    'player:GetAttributeChangedSignal(PracticeMode.ATTRIBUTE):Connect(function()', 1
+)[1].split("end)", 1)[0], "Entering or leaving the range must clear any visible cue"
 reset = hud.split("function HudController:resetCombatFeedback()", 1)[1].split(
     "function HudController:showProtectedFeedback()", 1
 )[0]
@@ -111,6 +116,16 @@ requires(hud, (
 ), "Public HUD")
 
 hit_cue = hud.split("function HudController:showHitFeedback(message)", 1)[1]
+marker_gate = hit_cue.index("if not CombatVfxProfile.shouldDisplayHit(now,")
+assert hit_cue.index("showDamageReadout(self, readoutText, color,") < marker_gate, (
+    "Every validated Hit must refresh the damage text before the marker gate"
+)
+assert hit_cue.index("if killed then") < marker_gate, (
+    "The elimination announcement is independent from the marker gate"
+)
+assert hit_cue.index("self.hitToken += 1") > marker_gate, (
+    "Marker/pulse/sound must stay behind the original priority and cadence gate"
+)
 assert hit_cue.index("self.hitMarker.Visible = true") < hit_cue.index("if not GuiService.ReducedMotionEnabled then")
 assert hit_cue.index("if not GuiService.ReducedMotionEnabled then") < hit_cue.index("self.hitMarkerPulse:Play()")
 assert "\n    end\n\n    local volume = FeedbackPolicy.soundVolume" in hit_cue
