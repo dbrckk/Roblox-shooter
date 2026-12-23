@@ -666,6 +666,9 @@ local function duelLabel()
         currentStatus = string.format("%s · %ds\n%s", teamIncoming and L("2v2 INVITE") or L("1v1 INVITE"),
             inviteSeconds, incoming.DisplayName)
     end
+    if searching and not teamSearching and #Players:GetPlayers() <= 1 then
+        currentStatus = L("SEARCHING · NO OTHER PLAYER") .. "\n" .. L("PRESS H THEN B FOR SOLO VS AI")
+    end
     local replying = requestPending and readyRequest.invitation ~= nil
     local sendingInvite = requestPending and not replying and readyRequest.targetId ~= nil
     local pendingStatus = sendingInvite
@@ -1139,6 +1142,10 @@ local function update()
         headerText = L("ROUND FINISHED")
         local who = Workspace:GetAttribute("NeonMatchWinner") or "DRAW"
         detailText = (who == "DRAW" and L("DRAW") or L("WINNER: ") .. who) .. "  |  " .. clock
+    end
+    if phase == "LIVE" and matchMode ~= "DUEL"
+        and Workspace:GetAttribute("IronYardSoloActive") == true then
+        headerText ..= "  ·  " .. L("SOLO VS AI")
     end
     -- Server attributes may replicate redundantly. Only dirty text
     -- reaches Roblox UI properties; score/time changes remain immediate.
