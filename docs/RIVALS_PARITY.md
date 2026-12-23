@@ -41,11 +41,23 @@ Objectif : couvrir les systèmes de jeu qui font la complétude de RIVALS (modes
 ./luau scripts/test_gun_game.luau
 ./luau scripts/test_league.luau
 ./luau scripts/test_leaderboard_policy.luau
+./luau scripts/test_scrap_rewards.luau
+python3 scripts/test_operator_hub.py ./luau
 python3 scripts/check_profile_contract.py
 python3 scripts/check_gun_game_contract.py
 python3 scripts/check_leaderboard_contract.py
 python3 scripts/check_parity_contract.py
 ```
+
+## Journal des lots — 23 décembre 2026
+
+- **Visibilité de la boucle économique** : `ScrapRewards` centralise les montants (5 par élimination, 40 par victoire, 10 par manche terminée). Les résultats affichent `+X SCRAP` et le solde total ; le hub affiche le solde et le nombre de contrats prêts à réclamer. `IronYardRoundScrap` est remis à zéro à chaque manche.
+- **Boutique et collection** : aperçu 3D de l'AR-24 équipé (wrap et charme visibles) et nuanciers de couleurs par article, y compris avant achat.
+- **Contrats** : noms localisés FR/EN (`Contracts.label`) avec période QUOTIDIEN/HEBDO affichée.
+- **Fiabilité DataStore** : en cas d'échec de chargement temporaire, `ProfileService` réessaie jusqu'à trois fois (2 s puis 4 s) sans écraser un état plus récent déjà écrit.
+- **Contrats statiques** : les contrats réticule et inspection d'arme, devenus obsolètes, sont réalignés sur le code actuel (seul le remote de préférences Kit est autorisé dans le HUD ; touche F vérifiée par expression exacte).
+
+Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_contracts`, `test_profile_ledger`, simulation hub, contrats `check_profile_contract`, `check_match_language`, `check_remote_rate_contract` et compilation complète. Aucune de ces preuves ne remplace la recette Roblox ci-dessous.
 
 ## Recette Roblox (non exécutée dans l'environnement de développement)
 
@@ -57,6 +69,8 @@ python3 scripts/check_parity_contract.py
 4. **Gun Game** : 2 joueurs minimum dans une manche publique, choisir « NEXT MODE · GUN GAME » au hub, vérifier l'arme imposée à chaque élimination, le HUD `STAGE x/7` et la victoire au couteau.
 5. **Classé** : activer `workspace:SetAttribute("IronYardRankedEnabled", true)` uniquement en environnement de test multi-clients, jouer un duel classé, vérifier `IronYardLeaderboard` et `IronYardScrap`/titres.
 6. **Performance / mobile** : P95 cible 16,7 ms sur PC (GTX 1650) et 33,3 ms sur Galaxy A52 ; vérifier que le hub et les cosmétiques n'ajoutent pas de chute de FPS.
+7. **Boucle visible** : après une manche, vérifier sur l'écran de résultats `+X SCRAP` et le solde ; ouvrir le hub et vérifier le solde et le compteur de contrats prêts ; acheter un wrap en boutique, vérifier le nuancier et l'aperçu 3D après équipement ; en collection, changer de slot et vérifier le texte français des contrats.
+8. **Reprise DataStore** : couper temporairement l'accès API ou simuler un échec `GetAsync` ; vérifier le statut REESSAI puis le retour EN LIGNE sans perte de SCRAP.
 
 ## Différé (hors périmètre de cette passe)
 

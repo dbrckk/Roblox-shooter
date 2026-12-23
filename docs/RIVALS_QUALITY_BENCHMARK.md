@@ -883,3 +883,11 @@ des transitions et FPS restent à observer en Studio et sur l'appareil.
 verts. Le lot n'est **pas publié** et **n'est pas vérifié en moteur** :
 lisibilité du bandeau sur PC, chevauchement avec le nom d'arme et les
 commandes, contraste du badge de série et FPS restent à observer en Studio.
+
+## Build interne suivant — boucle SCRAP visible, aperçus et fiabilité (23 décembre 2026)
+
+- **Récompense lisible.** `ScrapRewards` (pur, testé) fixe 5 SCRAP par élimination, 40 par victoire et 10 par manche terminée. `CombatAwards` crédite toujours via `ProfileService` et publie `IronYardRoundScrap`, remis à zéro à chaque manche. Les résultats affichent le gain et le solde total ; le hub affiche le solde et le nombre de contrats prêts à réclamer.
+- **Boutique et collection.** L'aperçu 3D de l'AR-24 équipé montre le wrap et le charme actifs ; chaque article expose un nuancier de ses couleurs avant achat. `ArsenalPreview` accepte une taille optionnelle sans changer le gabarit de l'arsenal.
+- **Contrats.** Noms FR/EN via `Contracts.label`, période QUOTIDIEN/HEBDO visible ; le hub ne montre plus les libellés anglais en français.
+- **Fiabilité.** `ProfileService` réessaie le chargement (3 tentatives, 2 s puis 4 s) et refuse d'écraser un enregistrement plus récent déjà écrit. Les contrats statiques réticule et inspection d'arme sont réalignés.
+- **État honnête.** Suites Luau, simulation hub, contrats statiques et compilation OK. Non vérifié en moteur Roblox : cadrage réel du ViewportFrame 540×130, lisibilité des nuanciers sur Android, affichage des résultats en 360 px de large, comportement DataStore réel en cas de panne.
