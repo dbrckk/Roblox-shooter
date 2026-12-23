@@ -919,3 +919,9 @@ commandes, contraste du badge de série et FPS restent à observer en Studio.
 
 - **Zone sûre mobile.** L'écran de résultats de manche utilise désormais `CoreUISafeInsets` comme les autres HUD interactifs ; son `UIScale` existant (`min(viewport.X/470, viewport.Y/416)`, borné 0,54–1) et celui du podium (0,5–1) sont verrouillés par le contrat HUD mobile, ainsi que le plafond 340×80, le `UIScale` du panneau de score, ses trois troncatures `AtEnd` et sa réaction aux changements de taille.
 - **Portée honnête.** Ces vérifications sont statiques et locales : elles garantissent la présence des mécanismes de mise à l'échelle et de troncature, pas leur rendu perçu. La lecture réelle à 1080p et sur Galaxy A52 reste dans la recette Roblox.
+
+## Build interne suivant — politique HUD pure et testée (23 décembre 2026)
+
+- **Module pur `HudFit`** : regroupe les trois calculs de mise à l'échelle (panneau de score, résultats de manche, podium), consommé par `MatchHud`, `RoundResults` et `Podium`. Le plancher du panneau de score passe de 0,45 à 0,6 pour garder un texte lisible sur écran étroit.
+- **Test `test_hud_layout.luau`** : exécuté pour 7 largeurs (320 à 1920) et 5 viewports (360×780, 780×360, 844×390, 1280×720, 1920×1080). Vérifie que le panneau de score tient dans la largeur, que son titre reste ≥ 9,6 px et son détail ≥ 7,2 px, que les résultats (434×392) et le podium (700×430) mis à l'échelle tiennent dans chaque viewport, et que l'échelle vaut 1 en 1920×1080.
+- **Portée honnête.** Il s'agit de géométrie calculée localement, pas d'une capture d'écran en moteur : le rendu perçu à 1080p et sur Galaxy A52 reste dans la recette Roblox.
