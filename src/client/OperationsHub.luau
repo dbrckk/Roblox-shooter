@@ -592,7 +592,9 @@ return function(hud,equip,practice,visuals,nativeJump)
                         local progress=player:GetAttribute("IronYardMission_"..id) or 0
                         local claimed=player:GetAttribute("IronYardMissionClaimed_"..id)==true
                         local done=progress>=def.target
-                        local label=def.label.en.."  "..math.min(progress,def.target).."/"..def.target
+                        local tag=period=="daily" and t("DAILY","QUOTIDIEN") or t("WEEKLY","HEBDO")
+                        local defLabel=t(def.label.en,def.label.fr)
+                        local label=tag.."  ·  "..defLabel.."  "..math.min(progress,def.target).."/"..def.target
                             .."   ·   +"..def.reward.." SCRAP"
                             ..(claimed and ("   ·   "..t("CLAIMED","RÉCLAMÉ")) or "")
                         local b=button(row,label,function()

@@ -33,6 +33,13 @@ function Contracts.day(unix) return math.floor(unix / 86400) end
 function Contracts.week(unix) return math.floor((unix + 3 * 86400) / 604800) end
 function Contracts.get(id) return type(id) == "string" and Contracts.ById[id] or nil end
 
+function Contracts.label(id, language)
+    local def = Contracts.get(id)
+    if not def then return nil end
+    if language == "FR" then return def.label.fr end
+    return def.label.en
+end
+
 local function rotate(pool, index, count)
     local picked, used = {}, {}
     for step = 0, count - 1 do

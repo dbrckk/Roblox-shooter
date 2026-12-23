@@ -11,6 +11,13 @@ for id, def in pairs(K.ById) do
     assert(type(def.label.en) == "string" and type(def.label.fr) == "string", "labels " .. id)
 end
 eq(K.get("nope"), nil, "inconnu")
+eq(K.label("daily_kills", "FR"), "ÉLIMINATIONS", "label FR")
+eq(K.label("daily_kills", "EN"), "ELIMINATIONS", "label EN")
+eq(K.label("daily_kills", nil), "ELIMINATIONS", "label par défaut")
+eq(K.label("nope", "FR"), nil, "label inconnu")
+for id, def in pairs(K.ById) do
+    assert(#def.label.en > 0 and #def.label.fr > 0, "libellé vide " .. id)
+end
 eq(unique(K.forDay(20000)), 3, "3 contrats du jour")
 eq(unique(K.forWeek(3000)), 3, "3 contrats de semaine")
 local variants = {}
