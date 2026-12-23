@@ -60,6 +60,8 @@ python3 scripts/check_parity_contract.py
 - **Contrats statiques** : les contrats réticule et inspection d'arme, devenus obsolètes, sont réalignés sur le code actuel (seul le remote de préférences Kit est autorisé dans le HUD ; touche F vérifiée par expression exacte).
 - **Première session** : en plus du briefing de première manche, le hub affiche au nouveau joueur (XP carrière à 0) un rappel « joue une manche, gagne du SCRAP, dépense-le dans BASE » adapté au clavier, au tactile et à la manette.
 - **Inventaire de contenu testé** : `test_content_catalog.luau` prouve 8 armes aux statistiques distinctes et 5 arènes aux libellés et rotations distincts (FREIGHT YARD, SORTING BAY, FOUNDRY, SKY DEPOT, DRY DOCK).
+- **Résultats Gun Game** : titre VICTOIRE/TERMINÉ GUN GAME, colonne PALIER x/7 et ligne personnelle avec palier atteint ; le vainqueur reste imposé par le serveur.
+- **Identité audio des arènes** : `YardStyle.reverb` associe une réverbération ambiante locale à chaque arène (ParkingLot, StoneRoom, Hangar, Mountains, Quarry), appliquée par `EnvironmentLighting` sans asset ni réseau.
 
 Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_contracts`, `test_profile_ledger`, simulation hub, contrats `check_profile_contract`, `check_match_language`, `check_remote_rate_contract` et compilation complète. Aucune de ces preuves ne remplace la recette Roblox ci-dessous.
 
@@ -70,7 +72,7 @@ Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_cont
 1. **Profil** : jouer une manche FFA, vérifier `IronYardScrap` qui augmente, acheter un wrap dans la boutique, l'équiper, le voir sur le viewmodel ; relancer le client et vérifier que SCRAP et cosmétiques sont conservés.
 2. **Caisses** : ouvrir `MENU → BASE → CAISSES`, ouvrir les deux caisses, vérifier le nom du dernier objet, le tirage serveur et le remboursement en cas de doublon.
 3. **Contrats et passe** : jouer une manche avec au moins 2 joueurs, vérifier la progression `IronYardMission_*`, réclamer un contrat, réclamer un palier de passe.
-4. **Gun Game** : 2 joueurs minimum dans une manche publique, choisir « NEXT MODE · GUN GAME » au hub, vérifier l'arme imposée à chaque élimination, le HUD `STAGE x/7` et la victoire au couteau.
+4. **Gun Game** : 2 joueurs minimum dans une manche publique, choisir « NEXT MODE · GUN GAME » au hub, vérifier l'arme imposée à chaque élimination, le HUD `STAGE x/7`, l'écran de résultats avec palier et la victoire au couteau. Vérifier aussi que la réverbération change entre deux arènes (écoute casque).
 5. **Classé** : activer `workspace:SetAttribute("IronYardRankedEnabled", true)` uniquement en environnement de test multi-clients, jouer un duel classé, vérifier `IronYardLeaderboard` et `IronYardScrap`/titres.
 6. **Performance / mobile** : P95 cible 16,7 ms sur PC (GTX 1650) et 33,3 ms sur Galaxy A52 ; vérifier que le hub et les cosmétiques n'ajoutent pas de chute de FPS.
 7. **Boucle visible** : après une manche, vérifier sur l'écran de résultats `+X SCRAP` et le solde ; ouvrir le hub et vérifier le solde et le compteur de contrats prêts ; acheter un wrap en boutique, vérifier le nuancier et l'aperçu 3D après équipement ; en collection, changer de slot et vérifier le texte français des contrats.

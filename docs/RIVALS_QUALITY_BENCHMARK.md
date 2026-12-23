@@ -898,3 +898,9 @@ commandes, contraste du badge de série et FPS restent à observer en Studio.
 - **Accueil première session.** Le pied du hub, à l'ouverture pour un joueur dont l'XP carrière est à 0, affiche un rappel court : « NOUVEAU : joue une manche, gagne du SCRAP, dépense-le dans BASE ». Il s'efface dès la première XP gagnée et reste compatible des trois périphériques.
 - **Inventaire prouvé.** Nouveau test `test_content_catalog.luau` : 8 armes avec types, dégâts, têtes, cadences, portées et chargeurs tous distincts ; 5 arènes (FREIGHT YARD, SORTING BAY, FOUNDRY, SKY DEPOT, DRY DOCK) avec libellés uniques et rotations `DuelSpawnPlan.options` valides.
 - **État honnête.** Suites Luau, simulation hub, contrats et compilation OK. La lisibilité réelle du rappel d'accueil sur mobile et la navigation manette complète du hub restent à vérifier dans Roblox.
+
+## Build interne suivant — résultats Gun Game et signature sonore des arènes (23 décembre 2026)
+
+- **Résultats Gun Game.** Le snapshot final porte `mode = "GUN_GAME"` et le palier atteint par chaque humain (`GunGameService.stageOf`). L'écran de résultats affiche le titre dédié, la colonne `PALIER x/7` et la ligne personnelle avec le palier ; le vainqueur reste celui du serveur.
+- **Réverbération par arène.** `YardStyle.reverb` mappe YARD, SORTING, FOUNDRY, SKY et DOCK vers cinq réverbérations Roblox natives (`ParkingLot`, `StoneRoom`, `Hangar`, `Mountains`, `Quarry`), appliquées localement par `EnvironmentLighting` sur changement d'arène. Aucun asset, remote, raycast ou travail par frame.
+- **État honnête.** Compilation, `test_yard_style`, `test_gun_game`, contrats et identité visuelle OK. À écouter/voir en Roblox : rendu du titre et des colonnes sur mobile, perception de la réverbération entre arènes (et absence de gêne sur les tirs).
