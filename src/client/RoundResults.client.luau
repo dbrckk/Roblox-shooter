@@ -303,6 +303,9 @@ render = function()
     title.Text = isDuel and (isWinner and L("DUEL VICTORY") or L("DUEL COMPLETE"))
         or isGunGame and (isWinner and L("GUN GAME VICTORY") or L("GUN GAME COMPLETE"))
         or (isWinner and L("VICTORY") or (L("ROUND ") .. tostring(round) .. L(" COMPLETE")))
+    if not isDuel and Workspace:GetAttribute("IronYardSoloActive") == true then
+        title.Text ..= "  ·  " .. L("SOLO VS AI")
+    end
     title.TextColor3 = isWinner and green or amber
     if isDuel and snapshot and snapshot.reason == "SPAWN_TIMEOUT" then
         winnerLabel.Text = L("DUEL CANCELLED / RESPAWN UNAVAILABLE")
