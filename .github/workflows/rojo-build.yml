@@ -314,6 +314,7 @@ jobs:
           python3 scripts/check_profile_contract.py
           python3 scripts/check_gun_game_contract.py
           python3 scripts/check_solo_contract.py
+          python3 scripts/check_render_pipeline_contract.py
           python3 scripts/check_leaderboard_contract.py
           python3 scripts/check_parity_contract.py
 
