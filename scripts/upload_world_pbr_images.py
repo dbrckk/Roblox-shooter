@@ -151,6 +151,8 @@ def render_registry(owner, source_commit, assets):
         "    materials = {",
     ]
     for material in MATERIALS:
+        if material not in assets:
+            continue
         lines.append("        " + material + " = {")
         for channel in CHANNELS:
             lines.append(f"            {channel} = {int(assets[material][channel]['assetId'])},")
