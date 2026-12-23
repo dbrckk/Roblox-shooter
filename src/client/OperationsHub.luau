@@ -218,7 +218,7 @@ return function(hud,equip,practice,visuals,nativeJump)
             footer(t("One vote per player  ·  Change until launch","Un vote par joueur  ·  Modifiable avant le départ"))
         else
             local back=text(panel,451,16,108,38,which=="home" and "×" or t("BACK","RETOUR"),pale,slate,function()
-                if which=="home" then close() elseif which=="mastery" then show(masteryFrom) elseif which=="weekly" or which=="history" or which=="league" then show("career") elseif which=="preview" or which=="compare" then show("arsenal") elseif which=="base" then show("home") elseif which=="shop" or which=="collection" or which=="contracts" or which=="pass" then show("base") else show("home") end
+                if which=="home" then close() elseif which=="mastery" then show(masteryFrom) elseif which=="weekly" or which=="history" or which=="league" then show("career") elseif which=="preview" or which=="compare" then show("arsenal") elseif which=="base" then show("home") elseif which=="shop" or which=="collection" or which=="contracts" or which=="pass" or which=="leaderboard" then show("base") else show("home") end
             end)
             back.Modal=true
             back.Name="HubBack"
@@ -545,6 +545,7 @@ return function(hud,equip,practice,visuals,nativeJump)
                 button(6,t("NEXT MODE  ·  GUN GAME","PROCHAIN MODE  ·  GUN GAME"),function()
                     requestMode("GUN_GAME")
                 end)
+                button(7,t("RANKED LEADERBOARD","CLASSEMENT CLASSÉ"),function() show("leaderboard") end)
                 footer(MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice")
                     or player:GetAttribute("IronYardProfileStatus") or "")
                     .. (modeNotice ~= "" and ("   ·   "..MatchLanguage.text(player, modeNotice)) or ""))
@@ -626,6 +627,25 @@ return function(hud,equip,practice,visuals,nativeJump)
                 end
                 footer(MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice") or "")
                     .."   ·   "..t("Tiers come from contracts and matches","Paliers gagnés par contrats et parties"))
+            elseif which=="leaderboard" then
+                first=back
+                title.Text=t("RANKED TOP 10","TOP 10 CLASSÉ")
+                local remote=RS:FindFirstChild("IronYardLeaderboard")
+                local rows={}
+                if remote then
+                    local ok,entries=pcall(function() return remote:InvokeServer(10) end)
+                    if ok and type(entries)=="table" then rows=entries end
+                end
+                if #rows==0 then
+                    text(panel,20,76,540,55,t("No ranked results yet","Aucun résultat classé"),pale,slate)
+                else
+                    for i,row in ipairs(rows) do
+                        if i>8 then break end
+                        text(panel,20,68+(i-1)*34,540,30,
+                            string.format("#%d   %s   ·   %d",row.rank,tostring(row.name),row.elo),pale,slate)
+                    end
+                end
+                footer(t("Refreshes with ranked matches","Mis à jour avec les matchs classés"))
             elseif which=="mastery" then
                 title.Text=t("WEAPON MASTERY","MAÎTRISE DES ARMES")
                 for i,id in ipairs(Weapons.All) do

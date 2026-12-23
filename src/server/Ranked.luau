@@ -3,6 +3,7 @@ local RS=game:GetService("ReplicatedStorage")
 local Players=game:GetService("Players")
 local League=require(RS.Shared.League)
 local Room=require(script.Parent.DuelRoom)
+local LeaderboardService=require(script.Parent.LeaderboardService)
 local Http=game:GetService("HttpService")
 local Ranked={}
 local store
@@ -41,7 +42,7 @@ function Ranked.finish(group,winner,reason)
                 local ok,data=pcall(function()
                     return store:UpdateAsync(tostring(p.UserId),function(old) return League.apply(old,match) end)
                 end)
-                if ok then expose(p,data) pending-=1 return end
+                if ok then expose(p,data) LeaderboardService.publish(p.UserId,data) pending-=1 return end
                 task.wait(attempt)
             end
             pending-=1
@@ -52,6 +53,7 @@ end
 function Ranked.start()
     if Room.isLocal or workspace:GetAttribute("IronYardRankedEnabled")~=true then return end
     store=game:GetService("DataStoreService"):GetDataStore("IronYardLeagueV1")
+    LeaderboardService.start()
     Players.PlayerAdded:Connect(load)
     for _,p in ipairs(Players:GetPlayers()) do task.spawn(load,p) end
     Room.finishRated=Ranked.finish

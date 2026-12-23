@@ -1,0 +1,18 @@
+local L = require("../src/shared/League")
+local function eq(a, e, n) assert(a == e, (n or "value") .. ": attendu " .. tostring(e) .. ", reçu " .. tostring(a)) end
+eq(L.season(0), 0); eq(L.season(90 * 86400 - 1), 0); eq(L.season(90 * 86400), 1)
+eq(L.division(1000, 3), "PLACEMENT 3/10")
+eq(L.division(800, 10), "FER"); eq(L.division(2500, 10), "VANGUARD"); eq(L.division(99999, 10), "VANGUARD")
+assert(L.change(1000, 1000, 1) > 0); assert(L.change(1000, 1000, 0) < 0)
+eq(L.change(1000, 1000, 0.5), 0, "égalité neutre")
+assert(L.change(1000, 1000, 1) == -L.change(1000, 1000, 0))
+local match = { id = "m1", season = 1, delta = 15, reason = "SCORE_LIMIT" }
+local data = L.apply(nil, match)
+eq(data.elo, 1015); eq(data.games, 1); eq(data.season, 1)
+local again = L.apply(data, match)
+eq(again.elo, 1015, "rejeu idempotent"); eq(again.games, 1)
+local nextSeason = L.apply(data, { id = "m2", season = 2, delta = 5 })
+eq(nextSeason.season, 2); eq(nextSeason.elo, 1005); eq(nextSeason.games, 1)
+local old = L.apply({ season = 5, elo = 1500, history = {}, games = 20 }, { id = "m3", season = 4, delta = 10 })
+eq(old.elo, 1500, "saison antérieure ignorée")
+print("IRON YARD league rules: OK")
