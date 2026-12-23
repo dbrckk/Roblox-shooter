@@ -71,14 +71,14 @@ local function outcomeMessage(outcome, label)
     end
     if label == "equip" then return "EQUIPPED" end
     if label == "case" then
-        if outcome.duplicate then return string.format("DUPLICATE · REFUND +%d", outcome.refund or 0) end
+        if outcome.duplicate then return "DUPLICATE · REFUND" end
         return "CASE OPENED"
     end
-    if label == "claim" then return string.format("CONTRACT CLAIMED · +%d SCRAP", outcome.reward or 0) end
+    if label == "claim" then return "CONTRACT CLAIMED" end
     if label == "pass" then
-        if outcome.duplicate then return string.format("DUPLICATE · REFUND +%d", outcome.scrap or 0) end
-        if outcome.scrap then return string.format("PASS REWARD CLAIMED · +%d SCRAP", outcome.scrap) end
-        return "CASE OPENED"
+        if outcome.duplicate then return "DUPLICATE · REFUND" end
+        if outcome.scrap then return "PASS REWARD CLAIMED" end
+        return "PASS REWARD CLAIMED"
     end
     return "PURCHASED"
 end

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local YardStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("YardStyle"))
 local Objectives = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SessionObjectives"))
 local OperatorFinishes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OperatorFinishes"))
+local Cosmetics = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Cosmetics"))
 local CombatVfxProfile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatVfxProfile"))
 local TransientFxPool = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TransientFxPool"))
 local AdaptiveCombatFxPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AdaptiveCombatFxPolicy"))
@@ -220,6 +221,12 @@ function WeaponVisuals.new(WeaponConfig)
     Players.LocalPlayer:GetAttributeChangedSignal(Objectives.UNLOCKED_ATTRIBUTE):Connect(function()
         self:_applyCareerFinish()
     end)
+    Players.LocalPlayer:GetAttributeChangedSignal("IronYardWrap"):Connect(function()
+        self:_applyCareerFinish()
+    end)
+    Players.LocalPlayer:GetAttributeChangedSignal("IronYardCharm"):Connect(function()
+        self:_applyCareerFinish()
+    end)
 	-- Draw after the native camera AND our local camera tilt/FOV pass.
     -- A naked RenderStepped connection has no guaranteed order vs Camera.
     RunService:BindToRenderStep("IronYardWeaponViewmodel",
@@ -331,6 +338,12 @@ function WeaponVisuals:_applyCareerFinish()
     if tier and (choice > 0 or player:GetAttribute("KitFinish") ~= "Standard") then
         accent = Color3.fromRGB(tier[4],tier[5],tier[6])
     end
+    local wrap = Cosmetics.get(player:GetAttribute("IronYardWrap"))
+    if wrap and wrap.slot == "Wrap" and not Cosmetics.isDefault(wrap.id) and wrap.colors then
+        local c = wrap.colors
+        metal = Color3.fromRGB(c[2][1], c[2][2], c[2][3])
+        accent = Color3.fromRGB(c[3][1], c[3][2], c[3][3])
+    end
     local fabric, glove = rgb(finish.fabric), rgb(finish.glove)
     local armColors = {
         fabric = fabric,
@@ -354,7 +367,7 @@ function WeaponVisuals:_applyCareerFinish()
         GasBlock=true, ScopeRingFront=true, ScopeRingRear=true,
     }
     for _, entry in ipairs(self.parts) do
-        if WeaponMeshPolicy.canRetint(entry) then
+        if not entry.charm and WeaponMeshPolicy.canRetint(entry) then
             local name = entry.part.Name
             local color = entry.baseColor
             if entry.armFinish then
@@ -373,7 +386,25 @@ function WeaponVisuals:_applyCareerFinish()
             entry.part.Color = color
         end
     end
+    self:_applyCharm()
     self.model:SetAttribute("IronYardCareerFinish", finish.name)
+end
+
+function WeaponVisuals:_applyCharm()
+    if not self.model then return end
+    for i = #self.parts, 1, -1 do
+        local entry = self.parts[i]
+        if entry.charm then
+            entry.part:Destroy()
+            table.remove(self.parts, i)
+        end
+    end
+    local item = Cosmetics.get(Players.LocalPlayer:GetAttribute("IronYardCharm"))
+    if not item or item.slot ~= "Charm" or Cosmetics.isDefault(item.id) then return end
+    local c = item.colors
+    local part = self:_addPart(self.model, "Part", "Charm", Vector3.new(0.10, 0.16, 0.05),
+        Color3.fromRGB(c[1], c[2], c[3]), CFrame.new(0.10, -0.24, 0.10), MATERIAL_METAL)
+    self.parts[#self.parts].charm = true
 end
 
 local ARM_MATERIALS = {

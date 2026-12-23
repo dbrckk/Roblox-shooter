@@ -9,6 +9,10 @@ local showcase = require(script.Parent:WaitForChild("OperatorShowcase"))
 local preview = require(script.Parent:WaitForChild("ArsenalPreview"))
 local YardStyle = require(RS.Shared.YardStyle)
 local Weapons = require(RS.Shared.WeaponConfig)
+local Shop = require(RS.Shared.Shop)
+local Cosmetics = require(RS.Shared.Cosmetics)
+local Contracts = require(RS.Shared.Contracts)
+local SeasonPass = require(RS.Shared.SeasonPass)
 local Range = require(RS.Shared.PracticeMode)
 local Maps = require(RS.Shared.DuelSpawnPlan)
 local player = game.Players.LocalPlayer
@@ -56,6 +60,16 @@ return function(hud,equip,practice,visuals,nativeJump)
     local kit = RS:WaitForChild("IronYardKit")
     local vote = RS:WaitForChild("IronYardArenaVote")
     local spar = RS:WaitForChild("IronYardSpar")
+    local profileRemote = RS:WaitForChild("IronYardProfileAction")
+    local collectionSlot = 1
+    local function owned(id)
+        if Cosmetics.isDefault(id) then return true end
+        local list = "," .. (player:GetAttribute("IronYardOwned") or "") .. ","
+        return string.find(list, "," .. id .. ",", 1, true) ~= nil
+    end
+    local function equipped(slot)
+        return Cosmetics.get(player:GetAttribute("IronYard" .. slot)) or Cosmetics.get(Cosmetics.Defaults[slot])
+    end
     local layer = Instance.new("ScreenGui")
     layer.Name,layer.DisplayOrder,layer.ResetOnSpawn="Operations",55,false
     layer.ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
@@ -196,7 +210,7 @@ return function(hud,equip,practice,visuals,nativeJump)
             footer(t("One vote per player  ·  Change until launch","Un vote par joueur  ·  Modifiable avant le départ"))
         else
             local back=text(panel,451,16,108,38,which=="home" and "×" or t("BACK","RETOUR"),pale,slate,function()
-                if which=="home" then close() elseif which=="mastery" then show(masteryFrom) elseif which=="weekly" or which=="history" or which=="league" then show("career") elseif which=="preview" or which=="compare" then show("arsenal") else show("home") end
+                if which=="home" then close() elseif which=="mastery" then show(masteryFrom) elseif which=="weekly" or which=="history" or which=="league" then show("career") elseif which=="preview" or which=="compare" then show("arsenal") elseif which=="base" then show("home") elseif which=="shop" or which=="collection" or which=="contracts" or which=="pass" then show("base") else show("home") end
             end)
             back.Modal=true
             back.Name="HubBack"
@@ -269,6 +283,10 @@ return function(hud,equip,practice,visuals,nativeJump)
                 button(6,t("CONTROLS","COMMANDES"),function() show("controls") end)
                 button(7,t("SETTINGS","PARAMÈTRES"),function() close() hud:setSettingsOpen(true) end)
                 cycle(8,"LANG","Language")
+                local baseButton = text(panel,20,343,540,32,
+                    t("STORE  ·  COLLECTION  ·  CONTRACTS  ·  PASS","BOUTIQUE  ·  COLLECTION  ·  CONTRATS  ·  PASSE"),
+                    pale,slate,function() show("base") end)
+                baseButton.Name = "HubBase"
                 footer(deviceHint()).Name = "DeviceHint"
             elseif which=="training" then
                 title.Text=t("30-SECOND DRILLS","DÉFIS DE 30 SECONDES")
@@ -507,6 +525,92 @@ return function(hud,equip,practice,visuals,nativeJump)
                     button(5,t("JOIN RANKED","JOUER CLASSÉ"),function() close() RS.IronYardRanked:FireServer() end,true)
                 end
                 footer(player:GetAttribute("LeagueTitle") or t("10 placement matches","10 matchs de placement"))
+            elseif which=="base" then
+                title.Text=t("YARD BASE","BASE YARD").."   /   "..read("IronYardScrap").." SCRAP"
+                button(1,t("CONTRACTS","CONTRATS"),function() show("contracts") end,true)
+                button(2,t("YARD PASS","PASSE YARD"),function() show("pass") end)
+                button(3,t("SHOP","BOUTIQUE"),function() show("shop") end)
+                button(4,t("COLLECTION","COLLECTION"),function() show("collection") end)
+                footer(MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice")
+                    or player:GetAttribute("IronYardProfileStatus") or ""))
+            elseif which=="shop" then
+                first=back
+                title.Text=t("DAILY SHOP","BOUTIQUE DU JOUR").."   /   "..read("IronYardScrap").." SCRAP"
+                for i,offer in ipairs(Shop.offers(os.time())) do
+                    local item=Cosmetics.get(offer.itemId)
+                    local label=owned(item.id) and t("OWNED","ACQUIS") or (offer.price.." SCRAP")
+                    button(i,item.name.."   /   "..label,function()
+                        if not owned(item.id) then profileRemote:FireServer("buy",item.id) end
+                    end,i==1 and not owned(item.id))
+                end
+                footer(MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice") or "").."   ·   "
+                    ..t("Resets 00:00 UTC","Renouvelé à 00:00 UTC"))
+            elseif which=="collection" then
+                local slot=Cosmetics.Slots[collectionSlot]
+                title.Text=t("COLLECTION","COLLECTION").."   /   "..slot:upper()
+                for i,item in ipairs(Cosmetics.forSlot(slot)) do
+                    if i>8 then break end
+                    local active=equipped(slot).id==item.id
+                    local label=item.name.."   /   "..(active and t("EQUIPPED","ÉQUIPÉ")
+                        or owned(item.id) and t("EQUIP","ÉQUIPER") or (item.price.." SCRAP"))
+                    button(i,label,function()
+                        if owned(item.id) then profileRemote:FireServer("equip",slot,item.id) end
+                    end,active)
+                end
+                local more=text(panel,20,343,540,27,t("CHANGE SLOT  ›","CHANGER D’EMPLACEMENT  ›"),pale,slate,function()
+                    collectionSlot=collectionSlot%#Cosmetics.Slots+1
+                    show("collection")
+                end)
+                more.Name="CollectionSlot"
+                if keep==more.Name then first=more end
+            elseif which=="contracts" then
+                title.Text=t("CONTRACTS","CONTRATS").."   /   "..read("IronYardScrap").." SCRAP"
+                local now=os.time()
+                first=back
+                local row=0
+                local function list(period,ids)
+                    for _,id in ipairs(ids) do
+                        row+=1
+                        if row>8 then break end
+                        local def=Contracts.get(id)
+                        local progress=player:GetAttribute("IronYardMission_"..id) or 0
+                        local claimed=player:GetAttribute("IronYardMissionClaimed_"..id)==true
+                        local done=progress>=def.target
+                        local label=def.label.en.."  "..math.min(progress,def.target).."/"..def.target
+                            .."   ·   +"..def.reward.." SCRAP"
+                            ..(claimed and ("   ·   "..t("CLAIMED","RÉCLAMÉ")) or "")
+                        local b=button(row,label,function()
+                            if done and not claimed then profileRemote:FireServer("claim",period,id) end
+                        end,done and not claimed)
+                        b.Name="Contract_"..id
+                    end
+                end
+                list("daily",Contracts.forDay(Contracts.day(now)))
+                list("weekly",Contracts.forWeek(Contracts.week(now)))
+                footer(MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice") or "")
+                    .."   ·   "..t("Daily resets 00:00 UTC · Weekly Monday UTC","Quotidiens 00:00 UTC · Hebdo lundi UTC"))
+            elseif which=="pass" then
+                local tier=read("IronYardPassTier")
+                local xp=read("IronYardPassXP")
+                title.Text=t("YARD PASS","PASSE YARD").."   /   "..t("TIER","PALIER").." "..tier.." · "..xp.." XP"
+                local claimed=(","..(player:GetAttribute("IronYardPassClaimed") or "")..",")
+                local start=math.clamp(tier-3,1,math.max(1,SeasonPass.MAX_TIER-7))
+                for i=1,8 do
+                    local tNo=start+i-1
+                    if tNo>SeasonPass.MAX_TIER then break end
+                    local reward=SeasonPass.reward(tNo)
+                    local unlocked=tier>=tNo
+                    local isClaimed=string.find(claimed,","..tNo..",",1,true)~=nil
+                    local textReward=reward.kind=="scrap" and ("+"..reward.amount.." SCRAP")
+                        or (Cosmetics.get(reward.itemId) and Cosmetics.get(reward.itemId).name or "?")
+                    local b=button(i,t("TIER","PALIER").." "..tNo.."   /   "..textReward
+                        ..(isClaimed and ("   ·   "..t("CLAIMED","RÉCLAMÉ")) or ""),function()
+                        if unlocked and not isClaimed then profileRemote:FireServer("pass",tNo) end
+                    end,unlocked and not isClaimed)
+                    b.Name="PassTier"..tNo
+                end
+                footer(MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice") or "")
+                    .."   ·   "..t("Tiers come from contracts and matches","Paliers gagnés par contrats et parties"))
             elseif which=="mastery" then
                 title.Text=t("WEAPON MASTERY","MAÎTRISE DES ARMES")
                 for i,id in ipairs(Weapons.All) do
@@ -649,7 +753,9 @@ return function(hud,equip,practice,visuals,nativeJump)
             pendingTraining=nil
         end
         local rank=page=="league" and key:sub(1,6)=="League"
-        if page and page~="vote" and page~="editor" and (stats or rank or appearance or training or (key:sub(1,3)=="Kit" and (page~="home" or key=="KitLanguage" or key:sub(1,10)=="KitUtility" or key=="KitSlot")) or key=="IronYardPracticeNotice") then
+        local profile=(page=="base" or page=="shop" or page=="collection" or page=="contracts" or page=="pass")
+            and key:sub(1,8)=="IronYard"
+        if page and page~="vote" and page~="editor" and (stats or rank or appearance or training or profile or (key:sub(1,3)=="Kit" and (page~="home" or key=="KitLanguage" or key:sub(1,10)=="KitUtility" or key=="KitSlot")) or key=="IronYardPracticeNotice") then
             if not redrawPending then
                 redrawPending=true
                 task.defer(function()
