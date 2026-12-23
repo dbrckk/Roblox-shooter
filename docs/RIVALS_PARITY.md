@@ -77,6 +77,8 @@ Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_cont
 
 - **Sonde de performance locale** : `FrameTimeStats` calcule P50/P95/P99/max/avg dans un anneau fixe de 120 échantillons ; `PerfProbe.client.luau` affiche la mesure sur `F3` (une étiquette réutilisée, mise à jour deux fois par seconde, aucun remote ni accès serveur), avec cibles 16,7 ms bureau / 33,3 ms tactile. Preuves : `test_frame_time_stats.luau`, `check_perf_probe_contract.py`. Recette Roblox : `F3` en 1080p PC et Galaxy A52, 60 s de manche en ECO/BALANCED/QUALITY, relever P95/P99/max et comparer aux cibles. Aucune mesure réelle n'a été exécutée dans cet environnement.
 
+- **VFX surfaces polymère, tissu/cuir et verre/glace** : `CombatVfxProfile` couvre désormais `Plastic`, `SmoothPlastic`, `Rubber` (POLYMER sans poussière de béton), `Fabric`/`Leather` (SOFT, éclats souples, pas de poussière dure), `Neon`/`Ice` (GLASS). `WeaponVisuals.drawImpact` respecte `surface.dust` et les sons de pas/glissade locaux (`MovementContactAudio`, `MovementAudio`) ont des profils POLYMER/SOFT bornés. Preuves : `test_combat_vfx_profile.luau`, `check_surface_vfx_contract.py`, `check_combat_feedback_contract.py`, `check_weapon_presentation_contract.py`, compilation OK. Aucun nouvel asset ni remote ; recette Roblox : impacts sur caisses/bots/props plastiques et tissu, pas de nuage de poussière grise sur polymère, pas de son manquant.
+
 ## Preuves locales par pilier (23 décembre 2026)
 
 | Pilier | État local | Preuves | Reste à valider en Roblox |

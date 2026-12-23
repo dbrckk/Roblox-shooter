@@ -1967,7 +1967,8 @@ function WeaponVisuals:drawImpact(position, normal, materialName)
     end
 
     -- One short diffuse puff only at higher settings, never on ECO.
-    if fragments >= 2 and not surface.sparks and not surface.glimmer then
+    if fragments >= 2 and not surface.sparks and not surface.glimmer
+        and surface.dust ~= false then
         local start = CFrame.new(position + n * 0.13)
         self:_spawnTransient({
             name = "IronYardImpactDust",

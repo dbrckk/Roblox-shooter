@@ -9,6 +9,8 @@ local CONTACTS = {
     EARTH = { id = "rbxasset://sounds/plasticgrass.mp3", speed = 1.06, gain = 0.92, high = -8 },
     WOOD = { id = "rbxasset://sounds/woodplastic.mp3", speed = 1.18, gain = 0.96, high = -4 },
     GLASS = { id = "rbxasset://sounds/plasticice.mp3", speed = 1.21, gain = 0.82, high = -2 },
+    POLYMER = { id = "rbxasset://sounds/plasticstone.mp3", speed = 1.34, gain = 0.86, high = 0 },
+    SOFT = { id = "rbxasset://sounds/plasticgrass.mp3", speed = 0.92, gain = 0.72, high = -7 },
 }
 
 function Audio.createVoice(name, parent, group)

@@ -6,7 +6,9 @@ local MATERIALS = {
     Metal = "METAL", DiamondPlate = "METAL", CorrodedMetal = "METAL",
     Foil = "METAL",
     Wood = "WOOD", WoodPlanks = "WOOD",
-    Glass = "GLASS",
+    Fabric = "SOFT", Leather = "SOFT",
+    Glass = "GLASS", Neon = "GLASS", Ice = "GLASS",
+    Plastic = "POLYMER", SmoothPlastic = "POLYMER", Rubber = "POLYMER",
     Grass = "EARTH", Ground = "EARTH", Sand = "EARTH",
     Mud = "EARTH", Snow = "EARTH", LeafyGrass = "EARTH",
     Slate = "STONE", Concrete = "STONE", Rock = "STONE",
@@ -40,6 +42,16 @@ local SURFACES = {
         impactSound = { soundId = "rbxasset://sounds/metalstone.mp3", playbackSpeed = 1.20, volume = 0.28 },
         markStyle = {widthMin = 0.15, widthMax = 0.26, aspectMin = 0.86,
             aspectMax = 1.14, depth = 0.019, surfaceOffset = 0.032, metallic = false} },
+    POLYMER = { debris = { 208, 211, 204 }, mark = { 42, 46, 44 },
+        sparks = false, glimmer = false, spread = 0.46, dust = false,
+        impactSound = { soundId = "rbxasset://sounds/metalstone.mp3", playbackSpeed = 1.42, volume = 0.24 },
+        markStyle = {widthMin = 0.11, widthMax = 0.18, aspectMin = 0.90,
+            aspectMax = 1.12, depth = 0.012, surfaceOffset = 0.025, metallic = false} },
+    SOFT = { debris = { 172, 158, 140 }, mark = { 62, 54, 46 },
+        sparks = false, glimmer = false, spread = 0.34, dust = false,
+        impactSound = { soundId = "rbxasset://sounds/metalgrass.mp3", playbackSpeed = 0.94, volume = 0.18 },
+        markStyle = {widthMin = 0.12, widthMax = 0.20, aspectMin = 0.96,
+            aspectMax = 1.18, depth = 0.010, surfaceOffset = 0.021, metallic = false} },
 }
 
 -- Material-specific trajectories stay procedural and share the existing
@@ -50,6 +62,8 @@ local MOTION = {
     GLASS = { gravity = 0.37, spin = 1.85, flicker = 0.12 },
     EARTH = { gravity = 0.84, spin = 1.10, flicker = 0 },
     STONE = { gravity = 0.68, spin = 0.95, flicker = 0 },
+    POLYMER = { gravity = 0.46, spin = 1.45, flicker = 0 },
+    SOFT = { gravity = 0.32, spin = 0.72, flicker = 0 },
 }
 
 function Profile.surfaceKind(materialName)

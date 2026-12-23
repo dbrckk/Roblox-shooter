@@ -141,4 +141,20 @@ for _, id in ipairs({"Pistol", "AssaultRifle", "Shotgun", "Sniper"}) do
     assert(signature.duration >= 0.05 and signature.duration <= 0.1)
     assert(signature.finAlpha >= 0 and signature.finAlpha <= 0.5)
 end
+assert(Vfx.surface("Plastic").sparks == false, "polymer does not spark")
+assert(Vfx.surface("SmoothPlastic").sparks == false, "smooth plastic is polymer")
+assert(Vfx.surface("Plastic").dust == false, "polymer chips do not raise concrete dust")
+assert(Vfx.surface("SmoothPlastic") == Vfx.surface("Plastic"), "polymer aliases share identity")
+assert(Vfx.surface("Fabric").dust == false and Vfx.surface("Leather").dust == false,
+    "soft materials do not raise hard-surface dust")
+assert(Vfx.surface("Neon").glimmer == true, "neon sign tubes glint like glass")
+assert(Vfx.surface("Ice").glimmer == true, "ice glints like glass")
+assert(Vfx.surface("Plastic").debris[1] ~= Vfx.surface("Concrete").debris[1],
+    "polymer debris differs from stone")
+assert(Vfx.surface("Fabric").debris[1] ~= Vfx.surface("Sand").debris[1],
+    "soft debris differs from earth")
+assert(Vfx.fragmentMotion("SmoothPlastic").gravity > 0
+    and Vfx.fragmentMotion("SmoothPlastic").gravity < 1, "polymer motion is bounded")
+assert(Vfx.fragmentMotion("Leather").spin >= 0 and Vfx.fragmentMotion("Leather").spin <= 3,
+    "soft motion is bounded")
 print("IRON YARD weapon-specific flash silhouettes and material bullet scars: OK")

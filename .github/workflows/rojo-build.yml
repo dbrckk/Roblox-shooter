@@ -320,6 +320,7 @@ jobs:
           python3 scripts/check_hub_navigation_contract.py
           python3 scripts/check_render_pipeline_contract.py
           python3 scripts/check_perf_probe_contract.py
+          python3 scripts/check_surface_vfx_contract.py
           python3 scripts/check_leaderboard_contract.py
           python3 scripts/check_parity_contract.py
 

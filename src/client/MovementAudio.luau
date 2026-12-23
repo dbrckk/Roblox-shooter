@@ -17,6 +17,8 @@ local SLIDES = {
     EARTH = { id = "rbxassetid://9114658419", volume = 0.30, high = -6 },
     WOOD = { id = "rbxassetid://9118768776", volume = 0.23, high = -5 },
     GLASS = { id = "rbxassetid://9113823112", volume = 0.24, high = -3 },
+    POLYMER = { id = "rbxassetid://9125441154", volume = 0.22, high = -2 },
+    SOFT = { id = "rbxassetid://9114658419", volume = 0.16, high = -8 },
 }
 
 local SHOT_GAIN = {

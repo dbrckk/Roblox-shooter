@@ -946,3 +946,9 @@ commandes, contraste du badge de série et FPS restent à observer en Studio.
 - `src/client/PerfProbe.client.luau` : sonde locale activée/désactivée par `F3` ; aucune remote, aucune écriture serveur, une seule étiquette réutilisée mise à jour deux fois par seconde. La couleur passe du vert à l'orange quand P95 dépasse le budget.
 - **Aucune mesure réelle n'a encore été exécutée dans Roblox** : les valeurs P95/P99 restent à relever manuellement en 1080p PC et sur Galaxy A52, en ECO/BALANCED/QUALITY, pendant environ 60 s de manche. La sonde mesure le temps de frame côté client, pas la latence réseau ni le temps serveur.
 - Preuves locales : `scripts/test_frame_time_stats.luau` (`IRON YARD frame time stats: OK`), `scripts/check_perf_probe_contract.py` (`IRON YARD perf probe contract: OK`), compilation Luau complète.
+
+## VFX — surfaces polymère, tissu/cuir, verre/glace (23 décembre 2026)
+
+- `CombatVfxProfile` mappe `Plastic`/`SmoothPlastic`/`Rubber` vers `POLYMER` (éclats clairs, marque compacte, pas de poussière de béton), `Fabric`/`Leather` vers `SOFT` (éclats souples, pas de poussière dure) et `Neon`/`Ice` vers `GLASS` (reflets/éclats de verre).
+- `WeaponVisuals.drawImpact` n’émet plus de nuage de poussière quand `surface.dust == false` ; `MovementContactAudio` et `MovementAudio` possèdent des profils POLYMER/SOFT pour éviter toute erreur d’index et conserver un son de pas/glissade discret.
+- Budgets inchangés : mêmes pools, mêmes plafonds par preset, aucun nouvel asset, remote ou Instance par frame. Preuves locales : `test_combat_vfx_profile.luau`, `check_surface_vfx_contract.py`, contrats feedback/weapon OK, compilation OK. Recette Roblox à faire : impacts sur caisses plastiques, tissus, panneaux néon et glace, contrôle visuel et audio sur PC et Android.
