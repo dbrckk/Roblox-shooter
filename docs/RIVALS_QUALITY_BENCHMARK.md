@@ -939,3 +939,10 @@ commandes, contraste du badge de série et FPS restent à observer en Studio.
 - **PBR.** Trois familles optionnelles (`yard_concrete`, `painted_metal`, `timber_crate`) ajoutées à la politique avec validation partielle sûre : les 3 familles existantes restent requises, les nouvelles ne s'activent que si leurs 4 cartes propriétaires sont présentes. Générateur/uploader passent à 6 familles, 24 images ; les IDs ne sont pas inventés et le fallback natif reste actif.
 - **Limites honnêtes.** Roblox n'offre pas de TAA ni de motion blur par vélocité réglables par script ; aucun faux effet coûteux n'a été ajouté. Détail dans `docs/RENDERING_PIPELINE.md`.
 - **Vérifications exécutées.** Compilation OK, 137 suites Luau CI sans échec, contrats rendu/PBR/identité visuelle/parité/HUD/traductions (288)/RemoteGuard/solo/profil OK, simulation hub OK, tests PBR Python (`test_world_pbr_pipeline.py`, `test_world_pbr_checkpoint.py`) OK. Aucune mesure FPS ni capture Roblox dans cet environnement : recette manuelle 1080p/Galaxy A52 requise, avec repli `ShadowMap`/`Voxel` documenté si le budget Android est dépassé.
+
+## Mesure locale des temps de frame — sonde F3 (23 décembre 2026)
+
+- `src/shared/FrameTimeStats.luau` : statistiques pures sur anneau fixe de 120 échantillons (P50, P95, P99, max, moyenne), rejet des valeurs non finies ou hors 0–1000 ms, budgets 16,7 ms bureau et 33,3 ms tactile.
+- `src/client/PerfProbe.client.luau` : sonde locale activée/désactivée par `F3` ; aucune remote, aucune écriture serveur, une seule étiquette réutilisée mise à jour deux fois par seconde. La couleur passe du vert à l'orange quand P95 dépasse le budget.
+- **Aucune mesure réelle n'a encore été exécutée dans Roblox** : les valeurs P95/P99 restent à relever manuellement en 1080p PC et sur Galaxy A52, en ECO/BALANCED/QUALITY, pendant environ 60 s de manche. La sonde mesure le temps de frame côté client, pas la latence réseau ni le temps serveur.
+- Preuves locales : `scripts/test_frame_time_stats.luau` (`IRON YARD frame time stats: OK`), `scripts/check_perf_probe_contract.py` (`IRON YARD perf probe contract: OK`), compilation Luau complète.
