@@ -559,6 +559,7 @@ return function(hud,equip,practice,visuals,nativeJump)
                         if not owned(item.id) then profileRemote:FireServer("buy",item.id) end
                     end,i==1 and not owned(item.id))
                 end
+                preview(panel,visuals,"AssaultRifle",{y=204,h=130})
                 footer(MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice") or "").."   ·   "
                     ..t("Resets 00:00 UTC","Renouvelé à 00:00 UTC"))
             elseif which=="collection" then
@@ -579,6 +580,7 @@ return function(hud,equip,practice,visuals,nativeJump)
                 end)
                 more.Name="CollectionSlot"
                 if keep==more.Name then first=more end
+                preview(panel,visuals,"AssaultRifle",{y=204,h=130})
             elseif which=="contracts" then
                 title.Text=t("CONTRACTS","CONTRATS").."   /   "..read("IronYardScrap").." SCRAP"
                 local now=os.time()

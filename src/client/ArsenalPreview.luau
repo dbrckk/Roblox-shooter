@@ -1,9 +1,13 @@
 -- The viewport owns the preview model and releases it on page changes.
-return function(panel,visuals,weaponId)
+return function(panel,visuals,weaponId,options)
+    local config=type(options)=="table" and options or {}
+    local width=math.clamp(tonumber(config.w) or 540,120,540)
+    local height=math.clamp(tonumber(config.h) or 191,80,191)
+    local top=math.clamp(tonumber(config.y) or 72,0,360)
     local viewport=Instance.new("ViewportFrame")
     viewport.Name="Turntable"
-    viewport.Size=UDim2.fromOffset(540,191)
-    viewport.Position=UDim2.fromOffset(20,72)
+    viewport.Size=UDim2.fromOffset(width,height)
+    viewport.Position=UDim2.fromOffset(20,top)
     viewport.BackgroundColor3=Color3.fromRGB(39,59,72)
     viewport.BorderSizePixel=0
     viewport.Ambient=Color3.fromRGB(152,175,195)
@@ -25,7 +29,7 @@ return function(panel,visuals,weaponId)
         local direction = Vector3.new(math.cos(angle), 0.18, math.sin(angle)).Unit
         local facing = CFrame.lookAt(Vector3.zero, -direction)
         local vertical = math.tan(math.rad(camera.FieldOfView / 2))
-        local horizontal = vertical * 540 / 191
+        local horizontal = vertical * width / height
         local radius = 0
         -- Fit every corner in camera space, including tall grips and end-on views.
         for x = -1, 1, 2 do

@@ -52,6 +52,12 @@ def main():
         "ScrapRewards")
     has(read(".github/workflows/rojo-build.yml"), ("./luau scripts/test_scrap_rewards.luau",),
         "CI scrap suite")
+    hub = read("src/client/OperationsHub.luau")
+    require(hub.count('preview(panel,visuals,"AssaultRifle",{y=204,h=130})') == 2,
+            "shop and collection must show the equipped weapon preview")
+    has(read("src/client/ArsenalPreview.luau"),
+        ("return function(panel,visuals,weaponId,options)", "local config=type(options)==\"table\" and options or {}",
+         "math.clamp(tonumber(config.h) or 191,80,191)"), "ArsenalPreview")
     has(read("src/server/OperatorProfile.luau"),
         ('ProfileService.track(p, "match", 1)', 'ProfileService.track(p, "victory", 1)'),
         "OperatorProfile")
