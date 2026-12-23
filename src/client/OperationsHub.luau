@@ -223,6 +223,7 @@ return function(hud,equip,practice,visuals,nativeJump)
                 primary and ink or pale,primary and amber or slate,fn)
             a.Name="Option"..i
             if not first or keep==a.Name then first=a end
+            return a
         end
         local function footer(label) return text(panel,20,343,540,27,label,cyan) end
         if ballot then

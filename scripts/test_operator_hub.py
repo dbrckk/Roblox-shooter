@@ -75,8 +75,12 @@ for _,name in ipairs({"SelectPracticeDrill","StartPracticeDrill","LoadPracticeRe
 end
 local Maps=require("../src/shared/DuelSpawnPlan")
 local lastChoice
+local profileCall
 local RS={FindFirstChild=function() return nil end,WaitForChild=function()
-    return {FireServer=function(_,key,value) lastChoice={key,value} end}
+    return {FireServer=function(_,key,...)
+        if key=="open" or key=="claim" or key=="buy" or key=="equip" then profileCall={key,...}
+        else lastChoice={key,...} end
+    end}
 end}
 local Kit=require("../src/shared/OperatorKit")
 local Range=require("../src/shared/PracticeMode")
@@ -179,6 +183,26 @@ local function label(value)
     error(value)
 end
 label("NOUVEAU : joue une manche, gagne du SCRAP, dépense-le dans BASE")
+find("HubBase").Activated.fire()
+label("BASE YARD   /   0 SCRAP")
+find("Option8").Activated.fire()
+label("CAISSES   /   0 SCRAP")
+find("Case_SalvageCrate").Activated.fire()
+assert(profileCall and profileCall[1]=="open" and profileCall[2]=="SalvageCrate")
+find("HubBack").Activated.fire()
+find("Option1").Activated.fire()
+label("CONTRATS   /   0 SCRAP")
+find("HubBack").Activated.fire()
+find("Option3").Activated.fire()
+label("BOUTIQUE DU JOUR   /   0 SCRAP")
+find("HubBack").Activated.fire()
+find("Option4").Activated.fire()
+label("COLLECTION   /   WRAP")
+find("HubBack").Activated.fire()
+find("Option7").Activated.fire()
+label("TOP 10 CLASSÉ")
+find("HubBack").Activated.fire()
+find("HubBack").Activated.fire()
 for _,pair in ipairs({{24,"24 / 25"},{25,"Acier noir"},{100,"Or"},{250,"Prestige"},{500,"★ MAX"}}) do
     player.RecordMasterAssaultRifle=pair[1]
     player.AttributeChanged.fire("RecordMasterAssaultRifle")
