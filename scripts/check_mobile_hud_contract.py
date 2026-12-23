@@ -71,7 +71,7 @@ for needle in (
 for needle in (
     'top.Visible = playerGui:GetAttribute("IronYardBriefingOpen") ~= true',
     'gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets',
-    'panelScale.Scale = math.clamp((gui.AbsoluteSize.X - 124) / 340, 0.45, 1)',
+    'panelScale.Scale = HudFit.scorePanel(gui.AbsoluteSize.X)',
     'gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitScore)',
     'sizeConstraint.MaxSize = Vector2.new(340, 80)',
     'header.TextTruncate = Enum.TextTruncate.AtEnd',
@@ -85,12 +85,20 @@ for needle in (
 
 for needle in (
     'gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets',
-    'scale.Scale = math.clamp(math.min(viewport.X / 470, viewport.Y / 416), 0.54, 1)',
+    'scale.Scale = HudFit.results(viewport.X, viewport.Y)',
     'scale.Parent = root',
 ):
     assert needle in round_results, f"Round results do not fit safe mobile areas: {needle}"
-assert 'contentScale.Scale = math.clamp(math.min(viewport.X / 760, viewport.Y / 470), 0.5, 1)' in read(
+assert 'contentScale.Scale = HudFit.podium(viewport.X, viewport.Y)' in read(
     "src/client/Podium.client.luau"), "Podium must scale to narrow viewports"
+hud_fit = read("src/shared/HudFit.luau")
+for needle in ("function HudFit.scorePanel(viewportWidth)", "0.6, 1", "function HudFit.results(",
+               "function HudFit.podium("):
+    assert needle in hud_fit, f"HudFit policy missing: {needle}"
+for source, needle in (("src/client/MatchHud.client.luau", 'WaitForChild("HudFit")'),
+                       ("src/client/RoundResults.client.luau", 'WaitForChild("HudFit")'),
+                       ("src/client/Podium.client.luau", 'WaitForChild("HudFit")')):
+    assert needle in read(source), f"{source} must consume HudFit"
 
 for needle in (
     'panel.Position = UDim2.new(0.5, 0, 0, 8)',

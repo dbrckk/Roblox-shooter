@@ -15,6 +15,7 @@ local Objectives = require(Shared:WaitForChild("SessionObjectives"))
 local OperatorFinishes = require(Shared:WaitForChild("OperatorFinishes"))
 local PracticeMode = require(Shared:WaitForChild("PracticeMode"))
 local GunGame = require(Shared:WaitForChild("GunGame"))
+local HudFit = require(Shared:WaitForChild("HudFit"))
 local GamepadCombatPolicy = require(Shared:WaitForChild("GamepadCombatPolicy"))
 local remotes = require(Shared:WaitForChild("PrecisionNet")).getRemotes(false)
 
@@ -253,7 +254,7 @@ local function updateLayout()
     local camera = Workspace.CurrentCamera
     if not camera then return end
     local viewport = camera.ViewportSize
-    scale.Scale = math.clamp(math.min(viewport.X / 470, viewport.Y / 416), 0.54, 1)
+    scale.Scale = HudFit.results(viewport.X, viewport.Y)
 end
 
 render = function()

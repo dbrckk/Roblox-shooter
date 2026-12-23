@@ -14,6 +14,7 @@ local DuelSpawnPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForCh
 local GamepadCombatPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GamepadCombatPolicy"))
 local PracticeMode = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PracticeMode"))
 local WeaponConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponConfig"))
+local HudFit = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudFit"))
 local player = Players.LocalPlayer
 local gui = Instance.new("ScreenGui")
 gui.Name = "NeonStrikeMatchHud"
@@ -38,7 +39,7 @@ top.Parent = gui
 local panelScale = Instance.new("UIScale")
 panelScale.Parent = top
 local function fitScore()
-    panelScale.Scale = math.clamp((gui.AbsoluteSize.X - 124) / 340, 0.45, 1)
+    panelScale.Scale = HudFit.scorePanel(gui.AbsoluteSize.X)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitScore)
 fitScore()

@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PracticeMode = require(Shared:WaitForChild("PracticeMode"))
 local PodiumPolicy = require(Shared:WaitForChild("PodiumPolicy"))
+local HudFit = require(Shared:WaitForChild("HudFit"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -316,7 +317,7 @@ local function updateScale()
     local camera = Workspace.CurrentCamera
     if not camera then return end
     local viewport = camera.ViewportSize
-    contentScale.Scale = math.clamp(math.min(viewport.X / 760, viewport.Y / 470), 0.5, 1)
+    contentScale.Scale = HudFit.podium(viewport.X, viewport.Y)
 end
 local function reconnectCamera()
     if cameraConnection then
