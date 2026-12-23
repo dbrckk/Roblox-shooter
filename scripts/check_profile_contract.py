@@ -63,6 +63,8 @@ def main():
                   '"IronYardLastCaseItem"', '"IronYardLastCaseDuplicate"'), "ProfileService case outcome")
     has(hub, ('elseif which=="cases" then', 'profileRemote:FireServer("open",id)',
               '"IronYardLastCaseItem"', 'button(8,t("CASES","CAISSES")'), "hub cases page")
+    has(hub, ('if page == "home" and (player:GetAttribute("IronYardLifetimeXP") or 0) <= 0 then',
+              '"NEW: play a round, earn SCRAP, spend it in BASE"'), "first session hint")
     has(read("src/client/ArsenalPreview.luau"),
         ("return function(panel,visuals,weaponId,options)", "local config=type(options)==\"table\" and options or {}",
          "math.clamp(tonumber(config.h) or 191,80,191)"), "ArsenalPreview")

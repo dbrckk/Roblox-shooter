@@ -32,6 +32,7 @@ def main():
         "./luau scripts/test_gun_game.luau",
         "./luau scripts/test_league.luau",
         "./luau scripts/test_leaderboard_policy.luau",
+        "./luau scripts/test_content_catalog.luau",
         "python3 scripts/check_profile_contract.py",
         "python3 scripts/check_gun_game_contract.py",
         "python3 scripts/check_leaderboard_contract.py",

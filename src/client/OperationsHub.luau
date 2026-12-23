@@ -124,6 +124,10 @@ return function(hud,equip,practice,visuals,nativeJump)
         if notice then return MatchLanguage.text(player, notice) end
         if Range.active(player) then return t("Training range", "Stand de tir") end
         if workspace:GetAttribute("IronYardDedicatedDuel") then return t("Duel room", "Salle de duel") end
+        if page == "home" and (player:GetAttribute("IronYardLifetimeXP") or 0) <= 0 then
+            return t("NEW: play a round, earn SCRAP, spend it in BASE",
+                "NOUVEAU : joue une manche, gagne du SCRAP, dépense-le dans BASE")
+        end
         if gamepad then return "SELECT  ·  Menu     /     R3  ·  Duels" end
         if device == "Touch" then return t("Tap DUELS to find a match", "Touche DUELS pour chercher une partie") end
         return t("H  ·  Open menu     /     V  ·  Duels","H  ·  Menu     /     V  ·  Duels")

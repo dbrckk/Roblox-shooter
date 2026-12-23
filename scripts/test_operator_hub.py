@@ -178,7 +178,7 @@ local function label(value)
     end
     error(value)
 end
-label("Touche DUELS pour chercher une partie")
+label("NOUVEAU : joue une manche, gagne du SCRAP, dépense-le dans BASE")
 for _,pair in ipairs({{24,"24 / 25"},{25,"Acier noir"},{100,"Or"},{250,"Prestige"},{500,"★ MAX"}}) do
     player.RecordMasterAssaultRifle=pair[1]
     player.AttributeChanged.fire("RecordMasterAssaultRifle")
