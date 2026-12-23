@@ -42,6 +42,7 @@ Objectif : couvrir les systèmes de jeu qui font la complétude de RIVALS (modes
 ./luau scripts/test_league.luau
 ./luau scripts/test_leaderboard_policy.luau
 ./luau scripts/test_scrap_rewards.luau
+./luau scripts/test_content_catalog.luau
 python3 scripts/test_operator_hub.py ./luau
 python3 scripts/check_profile_contract.py
 python3 scripts/check_gun_game_contract.py
@@ -57,6 +58,8 @@ python3 scripts/check_parity_contract.py
 - **Contrats** : noms localisés FR/EN (`Contracts.label`) avec période QUOTIDIEN/HEBDO affichée.
 - **Fiabilité DataStore** : en cas d'échec de chargement temporaire, `ProfileService` réessaie jusqu'à trois fois (2 s puis 4 s) sans écraser un état plus récent déjà écrit.
 - **Contrats statiques** : les contrats réticule et inspection d'arme, devenus obsolètes, sont réalignés sur le code actuel (seul le remote de préférences Kit est autorisé dans le HUD ; touche F vérifiée par expression exacte).
+- **Première session** : en plus du briefing de première manche, le hub affiche au nouveau joueur (XP carrière à 0) un rappel « joue une manche, gagne du SCRAP, dépense-le dans BASE » adapté au clavier, au tactile et à la manette.
+- **Inventaire de contenu testé** : `test_content_catalog.luau` prouve 8 armes aux statistiques distinctes et 5 arènes aux libellés et rotations distincts (FREIGHT YARD, SORTING BAY, FOUNDRY, SKY DEPOT, DRY DOCK).
 
 Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_contracts`, `test_profile_ledger`, simulation hub, contrats `check_profile_contract`, `check_match_language`, `check_remote_rate_contract` et compilation complète. Aucune de ces preuves ne remplace la recette Roblox ci-dessous.
 

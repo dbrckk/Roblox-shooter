@@ -892,3 +892,9 @@ commandes, contraste du badge de série et FPS restent à observer en Studio.
 - **Fiabilité.** `ProfileService` réessaie le chargement (3 tentatives, 2 s puis 4 s) et refuse d'écraser un enregistrement plus récent déjà écrit. Les contrats statiques réticule et inspection d'arme sont réalignés.
 - **État honnête.** Suites Luau, simulation hub, contrats statiques et compilation OK. Non vérifié en moteur Roblox : cadrage réel du ViewportFrame 540×130, lisibilité des nuanciers sur Android, affichage des résultats en 360 px de large, comportement DataStore réel en cas de panne.
 - **Page caisses (complément du même jour).** Les caisses étaient servies côté serveur mais sans entrée dans le hub : la base expose désormais `CAISSES` (bouton 8), les deux crates avec prix, le nom du dernier objet tiré, le drapeau doublon remboursé (`IronYardLastCaseItem` / `IronYardLastCaseDuplicate`) et l'aperçu 3D. Vérifié en simulation hub et contrats ; à contrôler visuellement en Roblox (largeur du libellé dernier tirage, lisibilité des nuanciers).
+
+## Build interne suivant — première session et inventaire de contenu (23 décembre 2026)
+
+- **Accueil première session.** Le pied du hub, à l'ouverture pour un joueur dont l'XP carrière est à 0, affiche un rappel court : « NOUVEAU : joue une manche, gagne du SCRAP, dépense-le dans BASE ». Il s'efface dès la première XP gagnée et reste compatible des trois périphériques.
+- **Inventaire prouvé.** Nouveau test `test_content_catalog.luau` : 8 armes avec types, dégâts, têtes, cadences, portées et chargeurs tous distincts ; 5 arènes (FREIGHT YARD, SORTING BAY, FOUNDRY, SKY DEPOT, DRY DOCK) avec libellés uniques et rotations `DuelSpawnPlan.options` valides.
+- **État honnête.** Suites Luau, simulation hub, contrats et compilation OK. La lisibilité réelle du rappel d'accueil sur mobile et la navigation manette complète du hub restent à vérifier dans Roblox.
