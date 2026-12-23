@@ -128,9 +128,9 @@ return function(hud,equip,practice,visuals,nativeJump)
             return t("NEW: play a round, earn SCRAP, spend it in BASE",
                 "NOUVEAU : joue une manche, gagne du SCRAP, dépense-le dans BASE")
         end
-        if gamepad then return "SELECT  ·  Menu     /     R3  ·  Duels" end
+        if gamepad then return "SELECT  ·  Menu     /     R3  ·  Duels     /     X  ·  Base" end
         if device == "Touch" then return t("Tap DUELS to find a match", "Touche DUELS pour chercher une partie") end
-        return t("H  ·  Open menu     /     V  ·  Duels","H  ·  Menu     /     V  ·  Duels")
+        return t("H  ·  Open menu     /     V  ·  Duels     /     B  ·  Base","H  ·  Menu     /     V  ·  Duels     /     B  ·  Base")
     end
     UIS.LastInputTypeChanged:Connect(function()
         local hint = panel:FindFirstChild("DeviceHint")
@@ -865,6 +865,10 @@ return function(hud,equip,practice,visuals,nativeJump)
     end)
     UIS.InputBegan:Connect(function(input,used)
         if used or GS.MenuIsOpen then return end
+        if page=="home" and (input.KeyCode==Enum.KeyCode.B or input.KeyCode==Enum.KeyCode.ButtonX) then
+            show("base")
+            return
+        end
         if input.KeyCode==Enum.KeyCode.G or (input.KeyCode==Enum.KeyCode.DPadUp and UIS:IsGamepadButtonDown(input.UserInputType,Enum.KeyCode.ButtonL2)) then toss() end
         if input.KeyCode==Enum.KeyCode.H or input.KeyCode==Enum.KeyCode.ButtonSelect then toggle() end
     end)

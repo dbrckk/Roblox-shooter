@@ -174,7 +174,7 @@ assert(player.PlayerGui.IronYardPreviewScene==nil)
 assert(view.dead and gun.dead and not player.PlayerGui.IronYardHub)
 UIS.InputBegan.fire({KeyCode="H"},false)
 """
-fixture=fixture.replace('local Enum=setmetatable({},','local Enum=setmetatable({KeyCode={H="H"}},')
+fixture=fixture.replace('local Enum=setmetatable({},','local Enum=setmetatable({KeyCode={H="H",B="B",ButtonX="ButtonX"}},')
 fixture+='''
 local function label(value)
     for _,obj in ipairs(objects) do
@@ -202,6 +202,12 @@ find("HubBack").Activated.fire()
 find("Option7").Activated.fire()
 label("TOP 10 CLASSÉ")
 find("HubBack").Activated.fire()
+find("HubBack").Activated.fire()
+UIS.InputBegan.fire({KeyCode="ButtonX"},false)
+label("BASE YARD   /   0 SCRAP")
+find("HubBack").Activated.fire()
+UIS.InputBegan.fire({KeyCode="B"},false)
+label("BASE YARD   /   0 SCRAP")
 find("HubBack").Activated.fire()
 for _,pair in ipairs({{24,"24 / 25"},{25,"Acier noir"},{100,"Or"},{250,"Prestige"},{500,"★ MAX"}}) do
     player.RecordMasterAssaultRifle=pair[1]
