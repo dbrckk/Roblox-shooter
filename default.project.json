@@ -56,7 +56,10 @@
         "Brightness": 2,
         "GlobalShadows": true,
         "Outlines": false,
-        "Technology": "Voxel"
+        "Technology": "Future",
+        "EnvironmentDiffuseScale": 0.72,
+        "EnvironmentSpecularScale": 0.8,
+        "ShadowSoftness": 0.32
       }
     },
     "SoundService": {

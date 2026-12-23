@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatwalkDeckPlan = require(Shared:WaitForChild("CatwalkDeckPlan"))
 local LoadingDeckPlan = require(Shared:WaitForChild("LoadingDeckPlan"))
 local WorldPbr = require(script.Parent:WaitForChild("WorldPbrMaterials"))
+local RenderPipeline = require(Shared:WaitForChild("RenderPipelinePolicy"))
 local WarehouseCladding = require(script.Parent:WaitForChild("WarehouseCladding"))
 local WarehouseEntranceArt = require(script.Parent:WaitForChild("WarehouseEntranceArt"))
 local InspectionStationArt = require(script.Parent:WaitForChild("InspectionStationArt"))
@@ -734,6 +735,23 @@ function ArenaArt.applyLighting()
     grade.Saturation = -0.025
     grade.TintColor = Color3.fromRGB(255, 250, 241)
     grade.Enabled = true
+
+    local sky = Lighting:FindFirstChild("IronYardSky")
+    if not sky then
+        sky = Instance.new("Sky")
+        sky.Name = "IronYardSky"
+        sky.Parent = Lighting
+    end
+    local faces = RenderPipeline.skybox()
+    sky.SkyboxBk, sky.SkyboxDn, sky.SkyboxFt = faces[1], faces[2], faces[3]
+    sky.SkyboxLf, sky.SkyboxRt, sky.SkyboxUp = faces[4], faces[5], faces[6]
+    sky.CelestialBodiesShown = true
+    sky.StarCount = 0
+    sky.SunAngularSize = 8
+    sky.MoonAngularSize = 6
+    Lighting.EnvironmentDiffuseScale = 0.72
+    Lighting.EnvironmentSpecularScale = 0.8
+    Lighting.ShadowSoftness = 0.32
 
     -- Remove the previous neon-era glow instead of stacking post-processing.
     for _, name in ipairs({ "NeonStrikeBloom", "NeonStrikeGrade" }) do
