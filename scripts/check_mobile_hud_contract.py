@@ -71,11 +71,26 @@ for needle in (
 for needle in (
     'top.Visible = playerGui:GetAttribute("IronYardBriefingOpen") ~= true',
     'gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets',
+    'panelScale.Scale = math.clamp((gui.AbsoluteSize.X - 124) / 340, 0.45, 1)',
+    'gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitScore)',
+    'sizeConstraint.MaxSize = Vector2.new(340, 80)',
+    'header.TextTruncate = Enum.TextTruncate.AtEnd',
+    'detail.TextTruncate = Enum.TextTruncate.AtEnd',
+    'drillNote.TextTruncate = Enum.TextTruncate.AtEnd',
     'local rect = TouchLayout.MENU_BUTTONS.Duel',
     'playerGui:GetAttributeChangedSignal("IronYardBriefingOpen"):Connect(function()',
     '    update()\n    duelLabel()\nend)',
 ):
     assert needle in match, f"Score overlay still collides with briefing: {needle}"
+
+for needle in (
+    'gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets',
+    'scale.Scale = math.clamp(math.min(viewport.X / 470, viewport.Y / 416), 0.54, 1)',
+    'scale.Parent = root',
+):
+    assert needle in round_results, f"Round results do not fit safe mobile areas: {needle}"
+assert 'contentScale.Scale = math.clamp(math.min(viewport.X / 760, viewport.Y / 470), 0.5, 1)' in read(
+    "src/client/Podium.client.luau"), "Podium must scale to narrow viewports"
 
 for needle in (
     'panel.Position = UDim2.new(0.5, 0, 0, 8)',

@@ -24,6 +24,7 @@ local function L(text) return MatchLanguage.text(player,text) end
 local playerGui = player:WaitForChild("PlayerGui")
 local gui = Instance.new("ScreenGui")
 gui.Name = "IronYardRoundResults"
+gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 gui.DisplayOrder = 30
 gui.IgnoreGuiInset = false
 gui.ResetOnSpawn = false
