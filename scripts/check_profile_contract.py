@@ -57,6 +57,8 @@ def main():
             "shop and collection must show the equipped weapon preview")
     has(hub, ("local function claimableCount()", "local ready=claimableCount()",
               'read("IronYardScrap")', 'local wallet=page=="home"'), "hub wallet summary")
+    require(hub.count("swatch(panel,item.id,") == 2, "shop and collection need item color swatches")
+    has(read("src/shared/Cosmetics.luau"), ("function Cosmetics.swatch(id)",), "Cosmetics.swatch")
     has(read("src/client/ArsenalPreview.luau"),
         ("return function(panel,visuals,weaponId,options)", "local config=type(options)==\"table\" and options or {}",
          "math.clamp(tonumber(config.h) or 191,80,191)"), "ArsenalPreview")

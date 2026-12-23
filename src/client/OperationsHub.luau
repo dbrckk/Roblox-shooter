@@ -177,6 +177,15 @@ return function(hud,equip,practice,visuals,nativeJump)
         if page=="training" then remotes.LoadPracticeRecords:FireServer(Range.session(player)) end
     end
     local function read(k) return player:GetAttribute(k) or 0 end
+    local function swatch(parent,itemId,x,y)
+        local colors=Cosmetics.swatch(itemId)
+        if not colors then return end
+        for index,rgb in ipairs(colors) do
+            local chip=rect(parent,"Frame",x+(index-1)*9,y,7,14,Color3.fromRGB(rgb[1],rgb[2],rgb[3]))
+            chip.Name="Swatch"
+            chip.ZIndex=6
+        end
+    end
     local function inVote()
         return workspace:GetAttribute("IronYardDedicatedDuel") and workspace:GetAttribute("NeonMatchPhase")=="COUNTDOWN"
             and workspace:GetAttribute("IronYardVote")
@@ -575,6 +584,7 @@ return function(hud,equip,practice,visuals,nativeJump)
                     button(i,item.name.."   /   "..label,function()
                         if not owned(item.id) then profileRemote:FireServer("buy",item.id) end
                     end,i==1 and not owned(item.id))
+                    swatch(panel,item.id,20+275*((i-1)%2)+232,76+66*math.floor((i-1)/2)+20)
                 end
                 preview(panel,visuals,"AssaultRifle",{y=204,h=130})
                 footer(MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice") or "").."   ·   "
@@ -590,6 +600,7 @@ return function(hud,equip,practice,visuals,nativeJump)
                     button(i,label,function()
                         if owned(item.id) then profileRemote:FireServer("equip",slot,item.id) end
                     end,active)
+                    swatch(panel,item.id,20+275*((i-1)%2)+232,76+66*math.floor((i-1)/2)+20)
                 end
                 local more=text(panel,20,343,540,27,t("CHANGE SLOT  ›","CHANGER D’EMPLACEMENT  ›"),pale,slate,function()
                     collectionSlot=collectionSlot%#Cosmetics.Slots+1

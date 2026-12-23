@@ -21,6 +21,12 @@ for _, rgb in ipairs(hazard.colors) do
 end
 eq(C.get("Nope"), nil, "get inconnu")
 eq(C.get(12), nil, "get non-string")
+local hazardSwatch = C.swatch("Wrap_Hazard")
+assert(hazardSwatch and #hazardSwatch == 3, "nuancier wrap")
+assert(hazardSwatch[1][1] == 214 and hazardSwatch[3][3] == 93, "couleurs wrap")
+local crownSwatch = C.swatch("Charm_Crown")
+assert(crownSwatch and #crownSwatch == 1 and crownSwatch[1][1] == 255, "nuancier charme")
+eq(C.swatch("Nope"), nil, "nuancier inconnu")
 local state = { owned = { Wrap_Hazard = true }, equipped = { Wrap = "Wrap_Hazard", Charm = "Charm_Crown" } }
 assert(C.owned(state, "Wrap_Hazard") and C.owned(state, "Wrap_Standard") and not C.owned(state, "Wrap_Arctic"))
 eq(C.equipped(state, "Wrap").id, "Wrap_Hazard", "équipé")

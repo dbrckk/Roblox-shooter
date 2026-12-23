@@ -63,6 +63,21 @@ function Cosmetics.isDefault(id)
     return item ~= nil and item.price == 0
 end
 
+function Cosmetics.swatch(id)
+    local item = Cosmetics.get(id)
+    if not item or type(item.colors) ~= "table" then return nil end
+    local out = {}
+    if type(item.colors[1]) == "table" then
+        for i = 1, 3 do
+            local c = item.colors[i]
+            if type(c) == "table" then out[i] = { c[1], c[2], c[3] } end
+        end
+    else
+        out[1] = { item.colors[1], item.colors[2], item.colors[3] }
+    end
+    return out
+end
+
 function Cosmetics.forSlot(slot)
     local list = {}
     for _, item in ipairs(items) do
