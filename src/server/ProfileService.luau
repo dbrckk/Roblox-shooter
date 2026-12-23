@@ -83,6 +83,13 @@ local function outcomeMessage(outcome, label)
     return "PURCHASED"
 end
 
+local function publishCaseOutcome(player, outcome)
+    if not outcome or not outcome.ok or outcome.duplicateOp or not outcome.itemId then return end
+    if player.Parent ~= Players then return end
+    player:SetAttribute("IronYardLastCaseItem", outcome.itemId)
+    player:SetAttribute("IronYardLastCaseDuplicate", outcome.duplicate == true or nil)
+end
+
 local function subtractApplied(session, appliedCredit, appliedEvents)
     session.pending = math.max(0, session.pending - appliedCredit)
     if appliedEvents then
@@ -104,6 +111,7 @@ local function write(player, session, payload, appliedCredit, appliedEvents, lab
         end
         session.busy = false
         publish(player, session)
+        if label == "case" then publishCaseOutcome(player, outcome) end
         if label then setNotice(player, outcomeMessage(outcome, label)) end
         return
     end
@@ -124,6 +132,7 @@ local function write(player, session, payload, appliedCredit, appliedEvents, lab
         if not lastOutcome.duplicateOp and nextState then session.state = nextState end
         subtractApplied(session, appliedCredit, appliedEvents)
         publish(player, session)
+        if label == "case" then publishCaseOutcome(player, lastOutcome) end
         if label then setNotice(player, outcomeMessage(lastOutcome, label)) end
     else
         session.status = "RETRYING"

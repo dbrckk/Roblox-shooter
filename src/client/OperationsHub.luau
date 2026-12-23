@@ -11,6 +11,7 @@ local YardStyle = require(RS.Shared.YardStyle)
 local Weapons = require(RS.Shared.WeaponConfig)
 local Shop = require(RS.Shared.Shop)
 local Cosmetics = require(RS.Shared.Cosmetics)
+local Cases = require(RS.Shared.Cases)
 local Contracts = require(RS.Shared.Contracts)
 local SeasonPass = require(RS.Shared.SeasonPass)
 local Range = require(RS.Shared.PracticeMode)
@@ -242,7 +243,7 @@ return function(hud,equip,practice,visuals,nativeJump)
             footer(t("One vote per player  ·  Change until launch","Un vote par joueur  ·  Modifiable avant le départ"))
         else
             local back=text(panel,451,16,108,38,which=="home" and "×" or t("BACK","RETOUR"),pale,slate,function()
-                if which=="home" then close() elseif which=="mastery" then show(masteryFrom) elseif which=="weekly" or which=="history" or which=="league" then show("career") elseif which=="preview" or which=="compare" then show("arsenal") elseif which=="base" then show("home") elseif which=="shop" or which=="collection" or which=="contracts" or which=="pass" or which=="leaderboard" then show("base") else show("home") end
+                if which=="home" then close() elseif which=="mastery" then show(masteryFrom) elseif which=="weekly" or which=="history" or which=="league" then show("career") elseif which=="preview" or which=="compare" then show("arsenal") elseif which=="base" then show("home") elseif which=="shop" or which=="collection" or which=="contracts" or which=="pass" or which=="leaderboard" or which=="cases" then show("base") else show("home") end
             end)
             back.Modal=true
             back.Name="HubBack"
@@ -572,6 +573,7 @@ return function(hud,equip,practice,visuals,nativeJump)
                     requestMode("GUN_GAME")
                 end)
                 button(7,t("RANKED LEADERBOARD","CLASSEMENT CLASSÉ"),function() show("leaderboard") end)
+                button(8,t("CASES","CAISSES"),function() show("cases") end)
                 footer(MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice")
                     or player:GetAttribute("IronYardProfileStatus") or "")
                     .. (modeNotice ~= "" and ("   ·   "..MatchLanguage.text(player, modeNotice)) or ""))
@@ -659,6 +661,29 @@ return function(hud,equip,practice,visuals,nativeJump)
                 end
                 footer(MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice") or "")
                     .."   ·   "..t("Tiers come from contracts and matches","Paliers gagnés par contrats et parties"))
+            elseif which=="cases" then
+                first=back
+                title.Text=t("CASES","CAISSES").."   /   "..read("IronYardScrap").." SCRAP"
+                local crateIds={"SalvageCrate","FoundryCrate"}
+                for i,id in ipairs(crateIds) do
+                    local def=Cases.get(id)
+                    local b=button(i,def.name.."   /   "..def.price.." SCRAP   /   "..t("OPEN","OUVRIR"),function()
+                        profileRemote:FireServer("open",id)
+                    end,i==1)
+                    b.Name="Case_"..id
+                end
+                local last=Cosmetics.get(player:GetAttribute("IronYardLastCaseItem"))
+                local lastText=t("No case opened yet","Aucune caisse ouverte pour l'instant")
+                if last then
+                    local dup=player:GetAttribute("IronYardLastCaseDuplicate")==true
+                    lastText=t("LAST OPEN","DERNIER TIRAGE").." : "..last.name
+                        ..(dup and t("   ·   DUPLICATE REFUNDED","   ·   DOUBLON REMBOURSÉ") or "")
+                    swatch(panel,last.id,500,166)
+                end
+                text(panel,20,150,460,44,lastText,pale,slate)
+                preview(panel,visuals,"AssaultRifle",{y=204,h=130})
+                footer(t("Duplicates are refunded in SCRAP","Les doublons sont remboursés en SCRAP").."   ·   "
+                    ..MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice") or ""))
             elseif which=="leaderboard" then
                 first=back
                 title.Text=t("RANKED TOP 10","TOP 10 CLASSÉ")
@@ -820,7 +845,7 @@ return function(hud,equip,practice,visuals,nativeJump)
             pendingTraining=nil
         end
         local rank=page=="league" and key:sub(1,6)=="League"
-        local profile=(page=="base" or page=="shop" or page=="collection" or page=="contracts" or page=="pass")
+        local profile=(page=="base" or page=="shop" or page=="collection" or page=="contracts" or page=="pass" or page=="cases")
             and key:sub(1,8)=="IronYard"
         local wallet=page=="home" and (key=="IronYardScrap" or key:sub(1,15)=="IronYardMission")
         if page and page~="vote" and page~="editor" and (stats or rank or appearance or training or profile or wallet or (key:sub(1,3)=="Kit" and (page~="home" or key=="KitLanguage" or key:sub(1,10)=="KitUtility" or key=="KitSlot")) or key=="IronYardPracticeNotice") then

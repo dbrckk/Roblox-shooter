@@ -87,6 +87,7 @@ local YardStyle=require("../src/shared/YardStyle")
 local Weapons=require("../src/shared/WeaponConfig")
 local Shop=require("../src/shared/Shop")
 local Cosmetics=require("../src/shared/Cosmetics")
+local Cases=require("../src/shared/Cases")
 local Contracts=require("../src/shared/Contracts")
 local SeasonPass=require("../src/shared/SeasonPass")
 local shown, equipped, inspected, angle, zoom
