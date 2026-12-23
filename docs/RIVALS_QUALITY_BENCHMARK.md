@@ -909,3 +909,8 @@ commandes, contraste du badge de série et FPS restent à observer en Studio.
 
 - **Correctif réel.** La fabrique `button()` du hub ne retournait pas son bouton : les pages contrats, passe et caisses appelaient `b.Name = ...` sur `nil` et auraient planté à l'ouverture en jeu. `button()` retourne désormais le bouton, et la simulation étendue couvre accueil → base → caisses → contrats → boutique → collection → classement → retour.
 - **Preuves.** `test_operator_hub.py` vérifie les titres des pages, l'envoi `open` vers `SalvageCrate` et les retours ; compilation et contrats OK. Le rendu réel et la navigation manette restent à contrôler dans Roblox.
+
+## Build interne suivant — accès direct à la base au clavier et à la manette (23 décembre 2026)
+
+- **Raccourci Base.** Depuis l'accueil du hub, la touche **B** (clavier) ou **X** (manette) ouvre directement la base ; le bouton tactile existant reste inchangé et les indications de périphérique mentionnent le raccourci. Aucun conflit avec les autres commandes hors de la page d'accueil.
+- **Simulation.** `test_operator_hub.py` couvre base → caisses → contrats → boutique → collection → classement → retours, puis l'ouverture de la base par ButtonX et par B. Compilation et contrats OK ; navigation manette complète et lisibilité restent à vérifier dans Roblox.

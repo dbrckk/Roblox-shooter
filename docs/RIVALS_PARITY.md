@@ -62,6 +62,7 @@ python3 scripts/check_parity_contract.py
 - **Inventaire de contenu testé** : `test_content_catalog.luau` prouve 8 armes aux statistiques distinctes et 5 arènes aux libellés et rotations distincts (FREIGHT YARD, SORTING BAY, FOUNDRY, SKY DEPOT, DRY DOCK).
 - **Résultats Gun Game** : titre VICTOIRE/TERMINÉ GUN GAME, colonne PALIER x/7 et ligne personnelle avec palier atteint ; le vainqueur reste imposé par le serveur.
 - **Identité audio des arènes** : `YardStyle.reverb` associe une réverbération ambiante locale à chaque arène (ParkingLot, StoneRoom, Hangar, Mountains, Quarry), appliquée par `EnvironmentLighting` sans asset ni réseau.
+- **Accès à la base** : depuis l'accueil du hub, touche `B` (clavier) ou `X` (manette) ouvre la base ; le bouton tactile reste disponible ; l'indication de périphérique rappelle le raccourci.
 
 Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_contracts`, `test_profile_ledger`, simulation hub, contrats `check_profile_contract`, `check_match_language`, `check_remote_rate_contract` et compilation complète. Aucune de ces preuves ne remplace la recette Roblox ci-dessous.
 
