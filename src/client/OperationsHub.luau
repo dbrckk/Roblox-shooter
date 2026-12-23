@@ -62,6 +62,14 @@ return function(hud,equip,practice,visuals,nativeJump)
     local spar = RS:WaitForChild("IronYardSpar")
     local profileRemote = RS:WaitForChild("IronYardProfileAction")
     local collectionSlot = 1
+    local modeNotice = ""
+    local function requestMode(modeId)
+        local remote = RS:FindFirstChild("IronYardRequestMode")
+        if not remote then return end
+        local ok, reply = pcall(function() return remote:InvokeServer(modeId) end)
+        modeNotice = ok and tostring(reply) or "RETRY"
+        show("base")
+    end
     local function owned(id)
         if Cosmetics.isDefault(id) then return true end
         local list = "," .. (player:GetAttribute("IronYardOwned") or "") .. ","
@@ -531,8 +539,15 @@ return function(hud,equip,practice,visuals,nativeJump)
                 button(2,t("YARD PASS","PASSE YARD"),function() show("pass") end)
                 button(3,t("SHOP","BOUTIQUE"),function() show("shop") end)
                 button(4,t("COLLECTION","COLLECTION"),function() show("collection") end)
+                button(5,t("NEXT MODE  ·  FREE-FOR-ALL","PROCHAIN MODE  ·  MÊLÉE GÉNÉRALE"),function()
+                    requestMode("FFA")
+                end)
+                button(6,t("NEXT MODE  ·  GUN GAME","PROCHAIN MODE  ·  GUN GAME"),function()
+                    requestMode("GUN_GAME")
+                end)
                 footer(MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice")
-                    or player:GetAttribute("IronYardProfileStatus") or ""))
+                    or player:GetAttribute("IronYardProfileStatus") or "")
+                    .. (modeNotice ~= "" and ("   ·   "..MatchLanguage.text(player, modeNotice)) or ""))
             elseif which=="shop" then
                 first=back
                 title.Text=t("DAILY SHOP","BOUTIQUE DU JOUR").."   /   "..read("IronYardScrap").." SCRAP"

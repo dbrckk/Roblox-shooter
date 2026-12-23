@@ -776,6 +776,7 @@ local function onEquipWeapon(player, weaponId, session)
     if not PracticeRange.permitsWeapon(player, weaponId) then return end
 
     local state = getState(player)
+    if state.forcedWeaponId and state.forcedWeaponId ~= weaponId then return end
     if state.equippedWeaponId ~= weaponId then
         local previousWeaponId = state.equippedWeaponId
         local hadReload = state.reloadUntil[previousWeaponId] ~= nil
@@ -834,6 +835,11 @@ local function onFireWeapon(player, payload)
     if not config or not direction then
         return
     end
+    local forcedState = getState(player)
+    if forcedState.forcedWeaponId and forcedState.forcedWeaponId ~= weaponId then
+        sendAmmo(player, weaponId)
+        return
+    end
 
     -- Do not admit an in-flight packet from the preceding FFA round or
     -- duel bout after a new LIVE phase reopens. Invalid/stale packets
@@ -883,6 +889,18 @@ local function onFireWeapon(player, payload)
     end
 end
 
+function WeaponService.setForcedWeapon(player, weaponId)
+    if player.Parent ~= Players then return end
+    if weaponId ~= nil and not WeaponConfig.isValid(weaponId) then return end
+    local state = getState(player)
+    state.forcedWeaponId = weaponId
+    player:SetAttribute("IronYardForcedWeapon", weaponId)
+    if weaponId then
+        cancelReload(state, state.equippedWeaponId)
+        sendAmmo(player, state.equippedWeaponId)
+    end
+end
+
 function WeaponService.resetRound()
     BotHearingService.resetRound()
     -- Invalidate in-flight knives before new rounds can accept damage.
@@ -902,6 +920,8 @@ function WeaponService.resetRound()
         state.aimWeaponId = nil
         state.nextGlobalFireAt = 0
         state.nextProtectedNoticeAt = nil
+        state.forcedWeaponId = nil
+        if player.Parent then player:SetAttribute("IronYardForcedWeapon", nil) end
         if player.Parent and not PracticeMode.active(player) then
             sendAmmo(player, state.equippedWeaponId)
         end

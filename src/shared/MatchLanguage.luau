@@ -318,6 +318,13 @@ local french = {
     ["OWNED"] = "ACQUIS",
     ["EQUIP"] = "ÉQUIPER",
     ["CLAIMED"] = "RÉCLAMÉ",
+    ["OK"] = "OK",
+    ["RATE"] = "TROP RAPIDE",
+    ["INVALID"] = "INVALIDE",
+    ["LIVE"] = "EN COURS",
+    ["PRACTICE"] = "ENTRAÎNEMENT EN COURS",
+    ["DUEL"] = "DUEL EN COURS",
+    ["NEED_PLAYERS"] = "2 JOUEURS MINIMUM",
 }
 function Language.text(player,key)
     if not key then return key end

@@ -19,11 +19,14 @@ local RoundStandings = require(script.Parent:WaitForChild("RoundStandings"))
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DuelSpawnPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DuelSpawnPlan"))
 local DuelRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DuelRules"))
+local ModeCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModeCatalog"))
+local GunGame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GunGame"))
 local MatchLobbyPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MatchLobbyPolicy"))
 local RemoteGuard = require(script.Parent:WaitForChild("RemoteGuard"))
 local PrecisionNet = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PrecisionNet"))
 local PracticeMode = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PracticeMode"))
 local PracticeRange = require(script.Parent:WaitForChild("PracticeRange"))
+local GunGameService = require(script.Parent:WaitForChild("GunGameService"))
 local MatchService = {}
 local started = false
 
@@ -38,6 +41,7 @@ local duel = nil
 local lastDuelArena = nil
 local lobbyMode = DuelRoom.isDedicated and "DUEL" or "FFA"
 local mode = lobbyMode
+local publicMode = "FFA"
 
 local phase = "WAITING"
 local deadline = 0
@@ -540,7 +544,7 @@ local function startRound()
     end
     DuelCombatState.clear()
     duel = nil
-    mode = "FFA"
+    mode = publicMode
     Workspace:SetAttribute("IronYardMatchMode", mode)
     publishDuelScores()
     BotService.reconcileNow()
@@ -551,11 +555,33 @@ local function startRound()
     BotService.resetRound()
     SpawnService.placePlayers()
     round += 1
+    if mode == "GUN_GAME" then
+        GunGameService.reset()
+        for _, player in ipairs(DuelRoom.players()) do
+            if not PracticeMode.active(player) then
+                GunGameService.join(player)
+                WeaponService.setForcedWeapon(player, GunGame.stageWeapon(1))
+            end
+        end
+    end
     transition("LIVE", ROUND_SECONDS)
 end
 
-local function endRound()
+local function endRound(winnerOverride)
     finalResult = currentStandings()
+    if mode == "GUN_GAME" and type(winnerOverride) == "number" and winnerOverride > 0 then
+        local winnerPlayer = Players:GetPlayerByUserId(winnerOverride)
+        for i, row in ipairs(finalResult.standings) do
+            if row.userId == winnerOverride then
+                table.remove(finalResult.standings, i)
+                table.insert(finalResult.standings, 1, row)
+                break
+            end
+        end
+        for i, row in ipairs(finalResult.standings) do row.rank = i end
+        finalResult.winnerUserId = winnerOverride
+        finalResult.winner = winnerPlayer and winnerPlayer.DisplayName or finalResult.standings[1].name
+    end
     -- Require a verified elimination in this completed FFA. Late arrivals
     -- without play and operators in the practice range cannot complete it.
     for _, player in ipairs(DuelRoom.players()) do
@@ -581,6 +607,14 @@ local function endRound()
         local winningPlayer = Players:GetPlayerByUserId(finalResult.winnerUserId)
         if winningPlayer and winningPlayer.Parent then
             CombatAwards.recordVictory(winningPlayer)
+        end
+    end
+    if mode == "GUN_GAME" then
+        for _, player in ipairs(DuelRoom.players()) do
+            WeaponService.setForcedWeapon(player, nil)
+            player:SetAttribute("IronYardGunGameStage", nil)
+            player:SetAttribute("IronYardGunGameWeapon", nil)
+            GunGameService.leave(player)
         end
     end
     transition("RESULTS", RESULTS_SECONDS,
@@ -701,9 +735,14 @@ local function tick()
             end
             if result then finishDuelBout(result) end
         else
-            local standings = currentStandings().standings
-            local topScore = standings[1] and standings[1].eliminations or 0
-            if topScore >= ELIMINATIONS_TO_WIN or remaining <= 0 then
+            local gunWinner = mode == "GUN_GAME" and GunGameService.winnerUserId() or 0
+            if gunWinner ~= 0 then
+                endRound(gunWinner)
+            elseif mode ~= "GUN_GAME" then
+                local standings = currentStandings().standings
+                local topScore = standings[1] and standings[1].eliminations or 0
+                if topScore >= ELIMINATIONS_TO_WIN or remaining <= 0 then endRound() end
+            elseif remaining <= 0 then
                 endRound()
             end
         end
@@ -739,7 +778,7 @@ local function tick()
         end
         DuelCombatState.clear()
         duel = nil
-        mode = "FFA"
+        mode = publicMode
         Workspace:SetAttribute("IronYardMatchMode", mode)
         Workspace:SetAttribute("IronYardDuelLastResult", "")
         publishDuelScores()
@@ -794,6 +833,37 @@ function MatchService.start()
     DuelRoom.start()
     -- Reserved duel rounds can recover defeated rigs while the score is shown.
     if DuelRoom.isDedicated then Players.RespawnTime = 1.65 end
+    CombatAwards.setKillListener(function(player, weaponId)
+        if mode ~= "GUN_GAME" or phase ~= "LIVE" then return end
+        local stageResult = GunGameService.recordElimination(player, weaponId)
+        if not stageResult then return end
+        if stageResult.complete then
+            endRound(player.UserId)
+        else
+            WeaponService.setForcedWeapon(player, stageResult.weaponId)
+        end
+    end)
+    local modeRemote = Instance.new("RemoteFunction")
+    modeRemote.Name = "IronYardRequestMode"
+    modeRemote.OnServerInvoke = function(player, requested)
+        if not RemoteGuard.allow(player, "ModeRequest") then return "RATE" end
+        if typeof(requested) ~= "string" or not ModeCatalog.isPublic(requested) then return "INVALID" end
+        if DuelRoom.isLocal or DuelRoom.isDedicated then return "DUEL" end
+        if phase ~= "WAITING" and phase ~= "RESULTS" then return "LIVE" end
+        if PracticeMode.active(player) then return "PRACTICE" end
+        if requested == "GUN_GAME" then
+            local candidates = 0
+            for _, other in ipairs(DuelRoom.players()) do
+                if not PracticeMode.active(other) then candidates += 1 end
+            end
+            if candidates < 2 then return "NEED_PLAYERS" end
+        end
+        publicMode = requested
+        Workspace:SetAttribute("IronYardNextPublicMode", publicMode)
+        return "OK"
+    end
+    modeRemote.Parent = ReplicatedStorage
+    Workspace:SetAttribute("IronYardNextPublicMode", publicMode)
     local remotes = PrecisionNet.getRemotes(true)
     remotes.SetPracticeRange.OnServerEvent:Connect(setPractice)
     remotes.ResetPracticeStats.OnServerEvent:Connect(function(player, session, revision)

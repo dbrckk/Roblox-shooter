@@ -10,6 +10,11 @@ local PrecisionNet = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChi
 local ProgressionService = require(script.Parent:WaitForChild("ProgressionService"))
 local ProfileService = require(script.Parent:WaitForChild("ProfileService"))
 local CombatAwards = {}
+local killListener = nil
+
+function CombatAwards.setKillListener(fn)
+    killListener = type(fn) == "function" and fn or nil
+end
 local VictoryAwardPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("VictoryAwardPolicy"))
 local CombatMedalPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatMedalPolicy"))
 local states = {}
@@ -69,6 +74,7 @@ function CombatAwards.recordElimination(player, headshot, weaponId)
     ProfileService.credit(player, 5)
     ProfileService.track(player, "elimination", 1)
     if headshot then ProfileService.track(player, "headshot", 1) end
+    if killListener then killListener(player, weaponId) end
     player:SetAttribute("IronYardRoundXP", state.roundXP)
     player:SetAttribute("IronYardSessionXP", state.sessionXP)
     player:SetAttribute("IronYardKillStreak", state.streak)

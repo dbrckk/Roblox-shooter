@@ -862,6 +862,8 @@ local function equipWeapon(weaponId, fromServer, slotInput)
 	end
     local lockedWeapon = PracticeMode.lockedDrillWeapon(player)
     if lockedWeapon and lockedWeapon ~= weaponId then return end
+    local forcedWeapon = player:GetAttribute("IronYardForcedWeapon")
+    if type(forcedWeapon) == "string" and forcedWeapon ~= weaponId then return end
 
     -- Release old FOV and scope HUD BEFORE changing the selected weapon.
     -- Pistol ADS -> sniper previously inherited the old gun's magnification.
@@ -890,6 +892,14 @@ local function syncDrillWeapon()
     if weaponId and currentWeaponId ~= weaponId then equipWeapon(weaponId, true) end
 end
 player:GetAttributeChangedSignal(PracticeMode.DRILL_ATTRIBUTE):Connect(syncDrillWeapon)
+
+local function syncForcedWeapon()
+    local forced = player:GetAttribute("IronYardForcedWeapon")
+    if type(forced) == "string" and WeaponConfig.get(forced) and currentWeaponId ~= forced then
+        equipWeapon(forced, false)
+    end
+end
+player:GetAttributeChangedSignal("IronYardForcedWeapon"):Connect(syncForcedWeapon)
 
 local function getAimRay()
 	local camera = getCamera()

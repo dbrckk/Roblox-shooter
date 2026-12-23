@@ -1054,6 +1054,20 @@ local function update()
                 update()
             end)
         end
+    elseif matchMode == "GUN_GAME" and phase ~= "COUNTDOWN" and phase ~= "WAITING" then
+        local stage = tostring(player:GetAttribute("IronYardGunGameStage") or "1/7")
+        local weaponId = player:GetAttribute("IronYardGunGameWeapon")
+        local weaponDef = type(weaponId) == "string" and WeaponConfig.get(weaponId) or nil
+        local weaponName = weaponDef and weaponDef.displayName or "Throwing Knife"
+        if phase == "LIVE" then
+            headerText = string.format(L("ROUND %d  |  %s"), count, clock)
+            detailText = string.format(L("STAGE %s"), stage) .. "   |   " .. weaponName
+                .. string.format("   |   %d BOTS", botCount)
+        else
+            headerText = L("ROUND FINISHED")
+            local who = Workspace:GetAttribute("NeonMatchWinner") or "DRAW"
+            detailText = (who == "DRAW" and L("DRAW") or L("WINNER: ") .. who) .. "  |  " .. clock
+        end
     elseif matchMode == "DUEL" and phase ~= "COUNTDOWN" and phase ~= "WAITING" then
         local score = myWins and string.format(teamDuel and L("TEAM %d : %d RIVALS") or L("YOU %d : %d RIVAL"),
             myWins, rivalWins)
