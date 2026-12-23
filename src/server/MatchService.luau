@@ -21,6 +21,7 @@ local DuelSpawnPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForCh
 local DuelRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DuelRules"))
 local ModeCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModeCatalog"))
 local GunGame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GunGame"))
+local SoloPlayPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SoloPlayPolicy"))
 local MatchLobbyPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MatchLobbyPolicy"))
 local RemoteGuard = require(script.Parent:WaitForChild("RemoteGuard"))
 local PrecisionNet = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PrecisionNet"))
@@ -636,6 +637,14 @@ end
 local function tick()
     if not DuelRoom.isDedicated and not DuelRoom.isLocal then DuelRoom.match() end
     local players = DuelRoom.players()
+    local eligible = 0
+    for _, entry in ipairs(players) do
+        if not PracticeMode.active(entry) then eligible += 1 end
+    end
+    local soloActive = SoloPlayPolicy.isSoloRound(eligible, duel ~= nil, DuelRoom.isDedicated)
+    if Workspace:GetAttribute("IronYardSoloActive") ~= soloActive then
+        Workspace:SetAttribute("IronYardSoloActive", soloActive)
+    end
     local size = DuelRoom.requiredPlayers()
     if Workspace:GetAttribute("IronYardDuelSize") ~= size then
         Workspace:SetAttribute("IronYardDuelSize", size)
@@ -859,13 +868,11 @@ function MatchService.start()
         if DuelRoom.isLocal or DuelRoom.isDedicated then return "DUEL" end
         if phase ~= "WAITING" and phase ~= "RESULTS" then return "LIVE" end
         if PracticeMode.active(player) then return "PRACTICE" end
-        if requested == "GUN_GAME" then
-            local candidates = 0
-            for _, other in ipairs(DuelRoom.players()) do
-                if not PracticeMode.active(other) then candidates += 1 end
-            end
-            if candidates < 2 then return "NEED_PLAYERS" end
+        local candidates = 0
+        for _, other in ipairs(DuelRoom.players()) do
+            if not PracticeMode.active(other) then candidates += 1 end
         end
+        if not SoloPlayPolicy.canRequest(requested, candidates) then return "NEED_PLAYERS" end
         publicMode = requested
         Workspace:SetAttribute("IronYardNextPublicMode", publicMode)
         return "OK"
