@@ -55,6 +55,8 @@ def main():
     hub = read("src/client/OperationsHub.luau")
     require(hub.count('preview(panel,visuals,"AssaultRifle",{y=204,h=130})') == 2,
             "shop and collection must show the equipped weapon preview")
+    has(hub, ("local function claimableCount()", "local ready=claimableCount()",
+              'read("IronYardScrap")', 'local wallet=page=="home"'), "hub wallet summary")
     has(read("src/client/ArsenalPreview.luau"),
         ("return function(panel,visuals,weaponId,options)", "local config=type(options)==\"table\" and options or {}",
          "math.clamp(tonumber(config.h) or 191,80,191)"), "ArsenalPreview")

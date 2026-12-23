@@ -78,6 +78,21 @@ return function(hud,equip,practice,visuals,nativeJump)
     local function equipped(slot)
         return Cosmetics.get(player:GetAttribute("IronYard" .. slot)) or Cosmetics.get(Cosmetics.Defaults[slot])
     end
+    local function claimableCount()
+        local now=os.time()
+        local ready=0
+        local function scan(ids)
+            for _,id in ipairs(ids) do
+                local def=Contracts.get(id)
+                local progress=player:GetAttribute("IronYardMission_"..id) or 0
+                local claimed=player:GetAttribute("IronYardMissionClaimed_"..id)==true
+                if def and progress>=def.target and not claimed then ready+=1 end
+            end
+        end
+        scan(Contracts.forDay(Contracts.day(now)))
+        scan(Contracts.forWeek(Contracts.week(now)))
+        return ready
+    end
     local layer = Instance.new("ScreenGui")
     layer.Name,layer.DisplayOrder,layer.ResetOnSpawn="Operations",55,false
     layer.ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets
@@ -291,8 +306,10 @@ return function(hud,equip,practice,visuals,nativeJump)
                 button(6,t("CONTROLS","COMMANDES"),function() show("controls") end)
                 button(7,t("SETTINGS","PARAMÈTRES"),function() close() hud:setSettingsOpen(true) end)
                 cycle(8,"LANG","Language")
-                local baseButton = text(panel,20,343,540,32,
-                    t("STORE  ·  COLLECTION  ·  CONTRACTS  ·  PASS","BOUTIQUE  ·  COLLECTION  ·  CONTRATS  ·  PASSE"),
+                local ready=claimableCount()
+                local baseLabel=string.format("%s   /   %d SCRAP",t("STORE · COLLECTION · CONTRACTS · PASS","BOUTIQUE · COLLECTION · CONTRATS · PASSE"),read("IronYardScrap"))
+                if ready>0 then baseLabel..=string.format("   ·   %d %s",ready,t("READY","À RÉCLAMER")) end
+                local baseButton = text(panel,20,343,540,32,baseLabel,
                     pale,slate,function() show("base") end)
                 baseButton.Name = "HubBase"
                 footer(deviceHint()).Name = "DeviceHint"
@@ -794,7 +811,8 @@ return function(hud,equip,practice,visuals,nativeJump)
         local rank=page=="league" and key:sub(1,6)=="League"
         local profile=(page=="base" or page=="shop" or page=="collection" or page=="contracts" or page=="pass")
             and key:sub(1,8)=="IronYard"
-        if page and page~="vote" and page~="editor" and (stats or rank or appearance or training or profile or (key:sub(1,3)=="Kit" and (page~="home" or key=="KitLanguage" or key:sub(1,10)=="KitUtility" or key=="KitSlot")) or key=="IronYardPracticeNotice") then
+        local wallet=page=="home" and (key=="IronYardScrap" or key:sub(1,15)=="IronYardMission")
+        if page and page~="vote" and page~="editor" and (stats or rank or appearance or training or profile or wallet or (key:sub(1,3)=="Kit" and (page~="home" or key=="KitLanguage" or key:sub(1,10)=="KitUtility" or key=="KitSlot")) or key=="IronYardPracticeNotice") then
             if not redrawPending then
                 redrawPending=true
                 task.defer(function()
