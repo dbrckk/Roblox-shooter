@@ -670,9 +670,15 @@ local modules = {
     BotService = {reconcileNow = noop, resetRound = noop, getScores = function() return {} end},
     SpawnService = {}, WeaponService = {}, MovementService = {},
     PracticeMode = PracticeMode, PracticeRange = {},
-    DuelCombatState = DuelCombatState, CombatAwards = {resetRound = noop}, SupplyService = {resetRound = noop},
+    DuelCombatState = DuelCombatState, CombatAwards = {resetRound = noop, setKillListener = noop},
+    SupplyService = {resetRound = noop},
     RemoteGuard = {allow = function() return true end},
     PrecisionNet = {getRemotes = function() return remotes end},
+    ModeCatalog = {get=noop, isPublic=function() return false end},
+    GunGame = {stageWeapon=function() return "Pistol" end, label=function() return "1/7" end},
+    GunGameService = {reset=noop, join=noop, leave=noop, winnerUserId=function() return 0 end,
+        recordElimination=function() return nil end},
+    ModeService = {setHandler=noop, start=noop},
 }
 local script = {Parent = services.ReplicatedStorage}
 local function require(name) return assert(modules[name], name) end
@@ -1128,7 +1134,11 @@ function store:UpdateAsync(key,transform)
     return saved
 end
 services.DataStoreService={GetDataStore=function() return store end}
-""" + module("Profile","src/server/OperatorProfile.luau",{"require(RS.Shared.OperatorKit)":"Kit"}) + r"""
+""" + module("Profile","src/server/OperatorProfile.luau",{
+    "require(RS.Shared.OperatorKit)":"Kit",
+    'local ProfileService = require(script.Parent:WaitForChild("ProfileService"))':
+        "local ProfileService = {track=function() end, credit=function() end}",
+}) + r"""
 Profile.start()
 local p=connectPlayer(1)
 assert(p:GetAttribute("KitStatus")=="RETRY")
