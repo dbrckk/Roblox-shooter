@@ -21,8 +21,8 @@ function SeasonPass.xpForEvents(events)
         if type(value) ~= "number" or value ~= value or value <= 0 then return 0 end
         return math.min(math.floor(value), cap) * weight
     end
-    return math.clamp(part("match", 10, 30) + part("elimination", 60, 20)
-        + part("headshot", 30, 15) + part("victory", 10, 80), 0, 1500)
+    return math.clamp(part("match", 10, 10) + part("elimination", 60, 2)
+        + part("headshot", 30, 4) + part("victory", 10, 25), 0, 590)
 end
 
 local rewards = {}

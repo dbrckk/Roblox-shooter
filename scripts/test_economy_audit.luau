@@ -1,0 +1,13 @@
+local Audit = require("../src/shared/EconomyAudit")
+local function eq(a, e, n)
+    assert(a == e, (n or "valeur") .. ": attendu " .. tostring(e) .. ", reçu " .. tostring(a))
+end
+eq(Audit.roundScrap(6, true), 80, "SCRAP manche type")
+eq(Audit.roundPassXP({ match = 1, elimination = 6, headshot = 2, victory = 1 }), 55, "XP passe manche type")
+local passSessions = Audit.sessionsToPass({ match = 1, elimination = 6, headshot = 2, victory = 1 })
+assert(passSessions >= 10 and passSessions <= 25, "passe: " .. tostring(passSessions) .. " sessions")
+eq(Audit.sessionsToCrate(200, 6, true), 1, "Salvage Crate")
+eq(Audit.sessionsToCrate(650, 6, true), 3, "Foundry Crate")
+assert(Audit.sessionsToCrate("x", 6, true) == math.huge, "coût invalide")
+eq(Audit.roundScrap(-5, false), 10, "SCRAP plancher")
+print("IRON YARD economy audit: OK")

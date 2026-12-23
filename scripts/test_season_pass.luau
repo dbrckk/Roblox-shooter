@@ -17,6 +17,6 @@ for tier = 1, P.MAX_TIER do
 end
 eq(P.reward(0), nil); eq(P.reward(31), nil); eq(P.reward("x"), nil)
 eq(P.xpForEvents({}), 0); eq(P.xpForEvents(nil), 0); eq(P.xpForEvents({ elimination = 0 / 0 }), 0)
-eq(P.xpForEvents({ match = 1 }), 30); eq(P.xpForEvents({ victory = 1, elimination = 5 }), 180)
-eq(P.xpForEvents({ elimination = 1000, headshot = 1000, match = 1000, victory = 1000 }), 1500)
+eq(P.xpForEvents({ match = 1 }), 10); eq(P.xpForEvents({ victory = 1, elimination = 5 }), 35)
+eq(P.xpForEvents({ elimination = 1000, headshot = 1000, match = 1000, victory = 1000 }), 590)
 print("IRON YARD season pass: OK")

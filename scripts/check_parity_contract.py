@@ -27,6 +27,7 @@ def main():
         "./luau scripts/test_cases.luau",
         "./luau scripts/test_contracts.luau",
         "./luau scripts/test_season_pass.luau",
+        "./luau scripts/test_economy_audit.luau",
         "./luau scripts/test_profile_ledger.luau",
         "./luau scripts/test_mode_catalog.luau",
         "./luau scripts/test_gun_game.luau",

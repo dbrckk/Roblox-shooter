@@ -36,7 +36,7 @@ assert(cr2.ok and cr2.duplicate and cr2.refund == 60); eq(c2.scrap, c1.scrap - 2
 -- événements : contrats + XP de passe
 local day, week = K.day(NOW), K.week(NOW)
 local e1, er = L.apply(base, { kind = "Sync", now = NOW, credit = 500,
-    events = { elimination = 20, headshot = 10, match = 10, victory = 5 }, id = "op-events-0001" })
+    events = { elimination = 60, headshot = 30, match = 10, victory = 10 }, id = "op-events-0001" })
 assert(er.ok); eq(e1.missions.day, day); eq(e1.missions.week, week)
 for _, id in ipairs(K.forDay(day)) do
     local def = K.get(id)
