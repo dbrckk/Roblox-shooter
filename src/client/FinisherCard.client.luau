@@ -1,5 +1,6 @@
 -- IRON YARD / cosmetic winner card on RESULTS. Reads replicated state only.
 local Players = game:GetService("Players")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local HttpService = game:GetService("HttpService")
@@ -7,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Cosmetics = require(Shared:WaitForChild("Cosmetics"))
 local MatchLanguage = require(Shared:WaitForChild("MatchLanguage"))
+local FinisherCardMotionPolicy = require(Shared:WaitForChild("FinisherCardMotionPolicy"))
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local gui = Instance.new("ScreenGui")
@@ -58,10 +60,15 @@ local function present()
     card.Visible = true
     token += 1
     local mine = token
+    local ok, reduced = pcall(function() return GuiService.ReducedMotionEnabled == true end)
+    if not ok then reduced = false end
+    local motion = FinisherCardMotionPolicy.plan(reduced == true)
     if tween then tween:Cancel() end
-    tween = TweenService:Create(card, TweenInfo.new(0.25), { Position = UDim2.fromScale(0.5, 0.22) })
+    card.Position = UDim2.fromScale(0.5, 0.24)
+    tween = TweenService:Create(card, TweenInfo.new(motion.duration),
+        { Position = UDim2.fromScale(0.5, 0.24 - motion.rise) })
     tween:Play()
-    task.delay(2.4, function()
+    task.delay(motion.holdSeconds, function()
         if token == mine then card.Visible = false end
     end)
 end

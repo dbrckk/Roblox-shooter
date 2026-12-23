@@ -973,3 +973,9 @@ commandes, contraste du badge de série et FPS restent à observer en Studio.
 
 - `src/shared/ArenaMoodPolicy.luau` définit cinq profils distincts et bornés (exposition ±0,08, saturation 0,95–1,06, densité 1,00–1,16, brume jusqu’à +0,06) appliqués par `EnvironmentLighting` par-dessus `RenderPipelinePolicy` : YARD neutre, SORTING plus frais, FOUNDRY chaud et poussiéreux, SKY plus clair, DOCK brumeux.
 - Preuves locales : `test_arena_mood_policy.luau`, `check_arena_mood_contract.py`, `check_visual_identity.py`, `check_render_pipeline_contract.py`, compilation OK. Aucune capture ni mesure moteur : la cohérence visuelle des cinq arènes en ECO/BALANCED/QUALITY reste à vérifier dans Roblox.
+
+## Animation — carte de finisher et mouvement réduit (23 décembre 2026)
+
+- `src/shared/FinisherCardMotionPolicy.luau` (pur, testé) centralise les durées et l’amplitude de la carte de finisher : 0,25 s / montée 0,02 / maintien 2,4 s en mode normal, 0,01 s / sans glissement / maintien 2 s lorsque le mouvement réduit est activé.
+- `FinisherCard.client.luau` lit `GuiService.ReducedMotionEnabled` sous `pcall` (repli mouvement normal si indisponible), réinitialise la position avant chaque entrée et consomme le plan ; aucun remote, aucune écriture de score.
+- Preuves locales : `test_finisher_card_motion.luau`, `check_finisher_card_motion_contract.py`, compilation OK. Recette Roblox : affichage de la carte au RESULTS avec un finisher équipé, bascule du paramètre d’accessibilité, absence de clignotement si la carte est rejouée.

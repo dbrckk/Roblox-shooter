@@ -66,6 +66,7 @@ jobs:
           ./luau scripts/test_frame_time_stats.luau
           ./luau scripts/test_weapon_variant_finish.luau
           ./luau scripts/test_arena_mood_policy.luau
+          ./luau scripts/test_finisher_card_motion.luau
           ./luau scripts/test_mode_catalog.luau
           ./luau scripts/test_gun_game.luau
           ./luau scripts/test_league.luau
@@ -325,6 +326,7 @@ jobs:
           python3 scripts/check_surface_vfx_contract.py
           python3 scripts/check_weapon_variant_finish_contract.py
           python3 scripts/check_arena_mood_contract.py
+          python3 scripts/check_finisher_card_motion_contract.py
           python3 scripts/check_leaderboard_contract.py
           python3 scripts/check_parity_contract.py
 
