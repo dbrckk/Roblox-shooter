@@ -17,6 +17,7 @@ function CombatAwards.setKillListener(fn)
 end
 local VictoryAwardPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("VictoryAwardPolicy"))
 local CombatMedalPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatMedalPolicy"))
+local ScrapRewards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ScrapRewards"))
 local states = {}
 local started = false
 local remotes
@@ -30,6 +31,7 @@ local function stateFor(player)
         state = {
             sessionXP = 0,
             roundXP = 0,
+            roundScrap = 0,
             streak = 0,
             chain = 0,
             lastEliminationAt = -math.huge,
@@ -38,9 +40,18 @@ local function stateFor(player)
         states[player] = state
         player:SetAttribute("IronYardSessionXP", state.sessionXP)
         player:SetAttribute("IronYardRoundXP", state.roundXP)
+        player:SetAttribute("IronYardRoundScrap", state.roundScrap)
         player:SetAttribute("IronYardKillStreak", state.streak)
     end
     return state
+end
+
+-- Credits SCRAP through the persistent profile and mirrors the round total
+-- so the results card can show the reward without any client-side grant.
+local function creditScrap(player, state, amount)
+    state.roundScrap = (state.roundScrap or 0) + amount
+    ProfileService.credit(player, amount)
+    if player.Parent then player:SetAttribute("IronYardRoundScrap", state.roundScrap) end
 end
 
 function CombatAwards.recordElimination(player, headshot, weaponId)
@@ -71,7 +82,7 @@ function CombatAwards.recordElimination(player, headshot, weaponId)
     local objectiveWeapon = Workspace:GetAttribute("IronYardMatchMode") == "FFA" and weaponId or nil
     local unlockedFinish = ProgressionService.recordElimination(player, points, headshot == true, objectiveWeapon)
     if unlockedFinish then player:SetAttribute("IronYardRoundFinishUnlocked", unlockedFinish) end
-    ProfileService.credit(player, 5)
+    creditScrap(player, state, ScrapRewards.Elimination)
     ProfileService.track(player, "elimination", 1)
     if headshot then ProfileService.track(player, "headshot", 1) end
     if killListener then killListener(player, weaponId) end
@@ -105,7 +116,7 @@ function CombatAwards.recordVictory(player)
     state.sessionXP += bonus
     local unlockedFinish = ProgressionService.recordVictory(player)
     if unlockedFinish then player:SetAttribute("IronYardRoundFinishUnlocked", unlockedFinish) end
-    ProfileService.credit(player, 40)
+    creditScrap(player, state, ScrapRewards.Victory)
     player:SetAttribute("IronYardRoundXP", state.roundXP)
     player:SetAttribute("IronYardSessionXP", state.sessionXP)
     if remotes then
@@ -122,7 +133,7 @@ end
 
 function CombatAwards.recordFfaCompletion(player)
     ProgressionService.recordFfaCompletion(player)
-    ProfileService.credit(player, 10)
+    creditScrap(player, stateFor(player), ScrapRewards.Completion)
 end
 
 function CombatAwards.recordDeath(player)
@@ -139,12 +150,14 @@ function CombatAwards.resetRound()
     firstBloodAwarded = false
     for player, state in pairs(states) do
         state.roundXP = 0
+        state.roundScrap = 0
         VictoryAwardPolicy.reset(state)
         state.streak = 0
         state.chain = 0
         state.lastEliminationAt = -math.huge
         if player.Parent then
             player:SetAttribute("IronYardRoundXP", 0)
+            player:SetAttribute("IronYardRoundScrap", 0)
             player:SetAttribute("IronYardKillStreak", 0)
             player:SetAttribute("IronYardRoundFinishUnlocked", nil)
         end

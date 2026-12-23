@@ -37,9 +37,21 @@ def main():
         ("ProfileAction = { rate = 4, burst = 4 }", "ModeRequest = { rate = 0.5, burst = 2 }"),
         "rate policy")
     awards = read("src/server/CombatAwards.luau")
-    has(awards, ("ProfileService.credit(player, 5)", "ProfileService.credit(player, 40)",
+    has(awards, ("local function creditScrap(player, state, amount)",
+                 "ProfileService.credit(player, amount)",
                  'ProfileService.track(player, "elimination", 1)', 'ProfileService.track(player, "headshot", 1)'),
         "CombatAwards")
+    has(awards, ("ScrapRewards.Elimination", "ScrapRewards.Victory", "ScrapRewards.Completion",
+                 '"IronYardRoundScrap"'), "CombatAwards SCRAP")
+    results = read("src/client/RoundResults.client.luau")
+    has(results, ('"+%d ROUND XP     /     %d CAREER XP     /     +%d SCRAP"',
+                  '"IronYardRoundScrap"', "safeCount(\"IronYardScrap\")"), "RoundResults")
+    rewards = read("src/shared/ScrapRewards.luau")
+    require("GetService" not in rewards, "ScrapRewards must stay pure")
+    has(rewards, ("function ScrapRewards.roundTotal", "function ScrapRewards.format"),
+        "ScrapRewards")
+    has(read(".github/workflows/rojo-build.yml"), ("./luau scripts/test_scrap_rewards.luau",),
+        "CI scrap suite")
     has(read("src/server/OperatorProfile.luau"),
         ('ProfileService.track(p, "match", 1)', 'ProfileService.track(p, "victory", 1)'),
         "OperatorProfile")

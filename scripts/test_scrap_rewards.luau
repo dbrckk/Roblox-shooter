@@ -1,0 +1,13 @@
+local S = require("../src/shared/ScrapRewards")
+local function eq(a, e, n) assert(a == e, (n or "value") .. ": attendu " .. tostring(e) .. ", reçu " .. tostring(a)) end
+eq(S.Elimination, 5); eq(S.Victory, 40); eq(S.Completion, 10)
+eq(S.roundTotal(0, false, false), 0)
+eq(S.roundTotal(3, false, false), 15)
+eq(S.roundTotal(3, true, false), 55)
+eq(S.roundTotal(15, true, true), 15 * 5 + 40 + 10)
+eq(S.roundTotal(-2, false, false), 0, "négatif borné")
+eq(S.roundTotal("x", nil, nil), 0, "entrée invalide")
+eq(S.roundTotal(nil, true, nil), 40, "victoire seule")
+eq(S.format(15, 525), "+15 SCRAP  ·  525 SCRAP")
+eq(S.format(-1, -5), "+0 SCRAP  ·  0 SCRAP")
+print("IRON YARD scrap rewards: OK")

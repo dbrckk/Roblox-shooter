@@ -345,8 +345,8 @@ render = function()
     accuracyLabel.Visible = not not accuracy
     accuracyLabel.Text = accuracy and (accuracy.shots == 0 and L("NO SHOTS FIRED")
         or string.format(L("%d%% ACCURACY · %d/%d HITS"), accuracy.percent, accuracy.hits, accuracy.shots)) or ""
-    xpLabel.Text = string.format(L("+%d ROUND XP     /     %d CAREER XP"),
-        safeCount("IronYardRoundXP"), xp)
+    xpLabel.Text = string.format(L("+%d ROUND XP     /     %d CAREER XP     /     +%d SCRAP"),
+        safeCount("IronYardRoundXP"), xp, safeCount("IronYardRoundScrap"))
     progressLabel.Text = rankInfo.maxed and L("RANK 1000  |  MAX RANK")
         or string.format(L("RANK %d  |  %d XP TO NEXT"), rankInfo.rank, rankInfo.toNext)
     local unlockedLevel = safeCount("IronYardRoundFinishUnlocked")
@@ -356,6 +356,7 @@ render = function()
             progressLabel.Text = string.format(L("RANK %d  |  %s UNLOCKED"), rankInfo.rank, unlocked.name)
         end
     end
+    progressLabel.Text ..= "   ·   " .. string.format(L("%d SCRAP"), safeCount("IronYardScrap"))
     saveLabel.Text = saveInfo.label
     saveLabel.TextColor3 = saveInfo.tone == "saved" and green
         or (saveInfo.tone == "pending" and amber or Color3.fromRGB(244, 154, 104))
@@ -468,6 +469,7 @@ for _, attr in ipairs({
 end
 for _, attr in ipairs({
     "KitLanguage", "IronYardLifetimeXP", "IronYardProgressLevel", "IronYardRoundXP", "IronYardRoundFinishUnlocked",
+    "IronYardRoundScrap", "IronYardScrap",
     "IronYardSavedXP", "IronYardProgressStatus", "IronYardDuelReady", "IronYardDuelTravel", PracticeMode.ATTRIBUTE,
     Objectives.ATTRIBUTE, Objectives.SAVED_ATTRIBUTE, "IronYardMatchAccuracy",
     "KitStatus", "Recordweek", "RecordweekKills", "RecordweekWins", "RecordweekAccurate",
