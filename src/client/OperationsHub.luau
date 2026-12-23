@@ -1,5 +1,6 @@
 -- Event-driven lobby and ballot. No input polling or render callbacks.
 local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local GS = game:GetService("GuiService")
 local Kit = require(RS.Shared.OperatorKit)
@@ -127,6 +128,10 @@ return function(hud,equip,practice,visuals,nativeJump)
         if page == "home" and (player:GetAttribute("IronYardLifetimeXP") or 0) <= 0 then
             return t("NEW: play a round, earn SCRAP, spend it in BASE",
                 "NOUVEAU : joue une manche, gagne du SCRAP, dépense-le dans BASE")
+        end
+        if page == "home" and #Players:GetPlayers() <= 1 then
+            return t("SOLO · BOTS ACTIVE · H MENU · B BASE FOR MODES",
+                "SEUL · BOTS ACTIFS · H MENU · B BASE POUR LES MODES")
         end
         if gamepad then return "SELECT  ·  Menu     /     R3  ·  Duels     /     X  ·  Base" end
         if device == "Touch" then return t("Tap DUELS to find a match", "Touche DUELS pour chercher une partie") end
@@ -571,17 +576,22 @@ return function(hud,equip,practice,visuals,nativeJump)
                 button(2,t("YARD PASS","PASSE YARD"),function() show("pass") end)
                 button(3,t("SHOP","BOUTIQUE"),function() show("shop") end)
                 button(4,t("COLLECTION","COLLECTION"),function() show("collection") end)
-                button(5,t("NEXT MODE  ·  FREE-FOR-ALL","PROCHAIN MODE  ·  MÊLÉE GÉNÉRALE"),function()
+                local soloNow = #Players:GetPlayers() <= 1
+                button(5, soloNow and t("NEXT MODE  ·  FFA (SOLO VS AI)", "PROCHAIN MODE  ·  FFA (SOLO VS IA)")
+                    or t("NEXT MODE  ·  FREE-FOR-ALL", "PROCHAIN MODE  ·  MÊLÉE GÉNÉRALE"), function()
                     requestMode("FFA")
                 end)
-                button(6,t("NEXT MODE  ·  GUN GAME","PROCHAIN MODE  ·  GUN GAME"),function()
+                button(6, soloNow and t("NEXT MODE  ·  GUN GAME (SOLO VS AI)", "PROCHAIN MODE  ·  GUN GAME (SOLO VS IA)")
+                    or t("NEXT MODE  ·  GUN GAME", "PROCHAIN MODE  ·  GUN GAME"), function()
                     requestMode("GUN_GAME")
                 end)
                 button(7,t("RANKED LEADERBOARD","CLASSEMENT CLASSÉ"),function() show("leaderboard") end)
                 button(8,t("CASES","CAISSES"),function() show("cases") end)
-                footer(MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice")
+                local baseFooter = MatchLanguage.text(player, player:GetAttribute("IronYardProfileNotice")
                     or player:GetAttribute("IronYardProfileStatus") or "")
-                    .. (modeNotice ~= "" and ("   ·   "..MatchLanguage.text(player, modeNotice)) or ""))
+                    .. (modeNotice ~= "" and ("   ·   "..MatchLanguage.text(player, modeNotice)) or "")
+                if soloNow then baseFooter ..= "   ·   " .. t("SOLO · BOTS ACTIVE", "SEUL · BOTS ACTIFS") end
+                footer(baseFooter)
             elseif which=="shop" then
                 first=back
                 title.Text=t("DAILY SHOP","BOUTIQUE DU JOUR").."   /   "..read("IronYardScrap").." SCRAP"

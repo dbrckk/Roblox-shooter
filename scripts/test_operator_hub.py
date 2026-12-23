@@ -58,6 +58,7 @@ local UDim2={fromOffset=pair,fromScale=pair,new=pair}
 local UDim={new=pair}
 local Enum=setmetatable({},{__index=function() return {} end})
 local player=new("Player")
+local Players={GetPlayers=function() return {player} end}
 player.PlayerGui=new("PlayerGui")
 player.CharacterAdded=signal()
 player.AttributeChanged=signal()
@@ -185,6 +186,7 @@ end
 label("NOUVEAU : joue une manche, gagne du SCRAP, dépense-le dans BASE")
 find("HubBase").Activated.fire()
 label("BASE YARD   /   0 SCRAP")
+assert(find("Option6").Text=="PROCHAIN MODE  ·  GUN GAME (SOLO VS IA)", "bouton Gun Game solo: "..tostring(find("Option6").Text))
 find("Option8").Activated.fire()
 label("CAISSES   /   0 SCRAP")
 find("Case_SalvageCrate").Activated.fire()
