@@ -367,23 +367,25 @@ function WeaponVisuals:_applyCareerFinish()
         GasBlock=true, ScopeRingFront=true, ScopeRingRear=true,
     }
     for _, entry in ipairs(self.parts) do
-        if not entry.charm and WeaponMeshPolicy.canRetint(entry) then
-            local name = entry.part.Name
-            local color = entry.baseColor
-            if entry.armFinish then
-                color = armColors[entry.armFinish]
-            elseif entry.finishRole == "accent" then
-                color = accent
-            elseif entry.finishRole == "panel" then
-                color = entry.baseColor:Lerp(metal, 0.62)
-            elseif entry.finishRole == "dark" then
-                color = entry.baseColor
-            elseif accents[name] then
-                color = accent
-            elseif panels[name] then
-                color = entry.baseColor:Lerp(metal, 0.78)
+        if WeaponMeshPolicy.canRetint(entry) then
+            if not entry.charm then
+                local name = entry.part.Name
+                local color = entry.baseColor
+                if entry.armFinish then
+                    color = armColors[entry.armFinish]
+                elseif entry.finishRole == "accent" then
+                    color = accent
+                elseif entry.finishRole == "panel" then
+                    color = entry.baseColor:Lerp(metal, 0.62)
+                elseif entry.finishRole == "dark" then
+                    color = entry.baseColor
+                elseif accents[name] then
+                    color = accent
+                elseif panels[name] then
+                    color = entry.baseColor:Lerp(metal, 0.78)
+                end
+                entry.part.Color = color
             end
-            entry.part.Color = color
         end
     end
     self:_applyCharm()

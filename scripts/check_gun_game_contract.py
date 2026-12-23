@@ -31,12 +31,15 @@ def main():
         "WeaponService")
     match = read("src/server/MatchService.luau")
     has(match, ('CombatAwards.setKillListener', 'if mode ~= "GUN_GAME" or phase ~= "LIVE" then return end',
-                'modeRemote.Name = "IronYardRequestMode"',
-                'if typeof(requested) ~= "string" or not ModeCatalog.isPublic(requested) then return "INVALID" end',
+                "ModeService.setHandler(function(player, requested)",
+                "ModeService.start()",
                 "GunGameService.recordElimination(player, weaponId)",
                 "WeaponService.setForcedWeapon(player, stageResult.weaponId)",
                 "local gunWinner = mode == \"GUN_GAME\" and GunGameService.winnerUserId() or 0"),
         "MatchService")
+    has(read("src/server/ModeService.luau"),
+        ('remote.Name = "IronYardRequestMode"', "RemoteGuard.allow(player, \"ModeRequest\")",
+         "ModeCatalog.isPublic(requested)"), "ModeService")
     has(read("src/server/CombatAwards.luau"), ("function CombatAwards.setKillListener",
                                               "if killListener then killListener(player, weaponId) end"),
         "CombatAwards")

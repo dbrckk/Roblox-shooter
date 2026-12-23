@@ -1,0 +1,66 @@
+# Parité de complétude avec RIVALS — état IRON YARD
+
+Objectif : couvrir les systèmes de jeu qui font la complétude de RIVALS (modes, progression, économie, cosmétiques, contrats, saison, classement) avec du contenu et du code **propres à IRON YARD**. Aucun nom, modèle, carte, son ou texte de RIVALS n'est copié.
+
+## Matrice de parité
+
+| Système | RIVALS | IRON YARD | Fichiers |
+| --- | --- | --- | --- |
+| Modes publics | FFA, Gun Game, TDM | FFA, **Gun Game** (TDM différé) | `src/shared/ModeCatalog.luau`, `src/shared/GunGame.luau`, `src/server/GunGameService.luau` |
+| Duels compétitifs | 1v1, 2v2 | 1v1, 2v2 réservés + classé 1v1 | `src/server/DuelRoom.luau`, `src/server/MatchService.luau` |
+| Armes | Arsenal varié | 8 armes (`WeaponConfig`), 3 presets de kit | `src/shared/WeaponConfig.luau`, `src/shared/OperatorKit.luau` |
+| Entraînement | Practice range | Stand de tir, drills, records | `src/server/PracticeRange.luau` |
+| Progression | XP, niveaux, maîtrise | XP de carrière et de session, maîtrise par arme | `src/server/ProgressionService.luau`, `src/server/CombatAwards.luau` |
+| Économie | Monnaie de jeu | **SCRAP** crédité côté serveur (éliminations, victoires, manches, contrats) | `src/server/ProfileService.luau`, `src/server/ProfileLedger.luau` |
+| Boutique | Boutique tournante | **Boutique quotidienne** (4 offres, 1 remisée, rotation UTC) | `src/shared/Shop.luau` |
+| Caisses | Caisses cosmétiques | **Salvage Crate** (200) et **Foundry Crate** (650), doublons remboursés | `src/shared/Cases.luau` |
+| Cosmétiques | Wraps, charms, finishers | **Wraps, charms, finishers** (4 slots équipables) | `src/shared/Cosmetics.luau`, `src/client/WeaponVisuals.luau`, `src/client/FinisherCard.client.luau` |
+| Contrats | Quotidiens / hebdomadaires | **3 contrats quotidiens + 3 hebdomadaires**, récompenses SCRAP + XP de passe | `src/shared/Contracts.luau`, `src/server/ProfileService.luau` |
+| Passe de saison | Battle pass | **Yard Pass** : 30 paliers sur saisons de 90 jours | `src/shared/SeasonPass.luau` |
+| Classé | Rang, divisions, saisons | ELO, divisions, saisons ; **classement public top 10** par saison (OrderedDataStore) | `src/shared/League.luau`, `src/server/Ranked.luau`, `src/server/LeaderboardService.luau` |
+| Hub | Menu central | Pages base : boutique, collection, contrats, passe, classement, choix de mode | `src/client/OperationsHub.luau` |
+
+## Règles d'intégrité
+
+- Toute valeur de jeu (prix, roll de caisse, récompense, ELO, progression) est décidée **côté serveur**. Le client n'envoie qu'une intention (acheter tel article, ouvrir telle caisse, équiper tel cosmétique).
+- Chaque écriture de profil passe par `ProfileLedger.apply` dans `DataStore:UpdateAsync` avec un identifiant d'opération (GUID) : un rejeu ne crédite pas deux fois.
+- Les rolls de caisses sont générés serveur (`Random.new():NextNumber(0, 1)`).
+- Les remotes sont limités par `RemoteGuard` + `RemoteRatePolicy` (`ProfileAction`, `ModeRequest`, `Leaderboard`).
+- Logique pure = modules `src/shared/` sans `GetService`, testés par `scripts/test_*.luau` ; contrats statiques = `scripts/check_*_contract.py`.
+
+## Vérifications locales (CI)
+
+```bash
+./luau scripts/test_cosmetics.luau
+./luau scripts/test_shop.luau
+./luau scripts/test_cases.luau
+./luau scripts/test_contracts.luau
+./luau scripts/test_season_pass.luau
+./luau scripts/test_profile_ledger.luau
+./luau scripts/test_mode_catalog.luau
+./luau scripts/test_gun_game.luau
+./luau scripts/test_league.luau
+./luau scripts/test_leaderboard_policy.luau
+python3 scripts/check_profile_contract.py
+python3 scripts/check_gun_game_contract.py
+python3 scripts/check_leaderboard_contract.py
+python3 scripts/check_parity_contract.py
+```
+
+## Recette Roblox (non exécutée dans l'environnement de développement)
+
+À valider sur un vrai serveur Roblox, avec accès API DataStore activé :
+
+1. **Profil** : jouer une manche FFA, vérifier `IronYardScrap` qui augmente, acheter un wrap dans la boutique, l'équiper, le voir sur le viewmodel ; relancer le client et vérifier que SCRAP et cosmétiques sont conservés.
+2. **Caisses** : ouvrir les deux caisses, vérifier le tirage serveur et le remboursement en cas de doublon.
+3. **Contrats et passe** : jouer une manche avec au moins 2 joueurs, vérifier la progression `IronYardMission_*`, réclamer un contrat, réclamer un palier de passe.
+4. **Gun Game** : 2 joueurs minimum dans une manche publique, choisir « NEXT MODE · GUN GAME » au hub, vérifier l'arme imposée à chaque élimination, le HUD `STAGE x/7` et la victoire au couteau.
+5. **Classé** : activer `workspace:SetAttribute("IronYardRankedEnabled", true)` uniquement en environnement de test multi-clients, jouer un duel classé, vérifier `IronYardLeaderboard` et `IronYardScrap`/titres.
+6. **Performance / mobile** : P95 cible 16,7 ms sur PC (GTX 1650) et 33,3 ms sur Galaxy A52 ; vérifier que le hub et les cosmétiques n'ajoutent pas de chute de FPS.
+
+## Différé (hors périmètre de cette passe)
+
+- TDM et formats 3v3 à 5v5.
+- Emotes et animations de finisher en 3D.
+- Monétisation réelle (Robux, passes, produits).
+- Matchmaking inter-serveurs et téléportation entre serveurs dédiés.

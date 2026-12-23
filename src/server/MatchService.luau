@@ -27,6 +27,7 @@ local PrecisionNet = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChi
 local PracticeMode = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PracticeMode"))
 local PracticeRange = require(script.Parent:WaitForChild("PracticeRange"))
 local GunGameService = require(script.Parent:WaitForChild("GunGameService"))
+local ModeService = require(script.Parent:WaitForChild("ModeService"))
 local MatchService = {}
 local started = false
 
@@ -843,11 +844,7 @@ function MatchService.start()
             WeaponService.setForcedWeapon(player, stageResult.weaponId)
         end
     end)
-    local modeRemote = Instance.new("RemoteFunction")
-    modeRemote.Name = "IronYardRequestMode"
-    modeRemote.OnServerInvoke = function(player, requested)
-        if not RemoteGuard.allow(player, "ModeRequest") then return "RATE" end
-        if typeof(requested) ~= "string" or not ModeCatalog.isPublic(requested) then return "INVALID" end
+    ModeService.setHandler(function(player, requested)
         if DuelRoom.isLocal or DuelRoom.isDedicated then return "DUEL" end
         if phase ~= "WAITING" and phase ~= "RESULTS" then return "LIVE" end
         if PracticeMode.active(player) then return "PRACTICE" end
@@ -861,8 +858,8 @@ function MatchService.start()
         publicMode = requested
         Workspace:SetAttribute("IronYardNextPublicMode", publicMode)
         return "OK"
-    end
-    modeRemote.Parent = ReplicatedStorage
+    end)
+    ModeService.start()
     Workspace:SetAttribute("IronYardNextPublicMode", publicMode)
     local remotes = PrecisionNet.getRemotes(true)
     remotes.SetPracticeRange.OnServerEvent:Connect(setPractice)
