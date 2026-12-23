@@ -9,6 +9,7 @@ local editTouch = require(script.Parent:WaitForChild("TouchEditor"))
 local showcase = require(script.Parent:WaitForChild("OperatorShowcase"))
 local preview = require(script.Parent:WaitForChild("ArsenalPreview"))
 local YardStyle = require(RS.Shared.YardStyle)
+local HubNavigation = require(RS.Shared.HubNavigation)
 local Weapons = require(RS.Shared.WeaponConfig)
 local Shop = require(RS.Shared.Shop)
 local Cosmetics = require(RS.Shared.Cosmetics)
@@ -878,6 +879,10 @@ return function(hud,equip,practice,visuals,nativeJump)
         if page=="home" and (input.KeyCode==Enum.KeyCode.B or input.KeyCode==Enum.KeyCode.ButtonX) then
             show("base")
             return
+        end
+        if input.KeyCode==Enum.KeyCode.ButtonB or input.KeyCode==Enum.KeyCode.Backspace then
+            local target=HubNavigation.backTarget(page)
+            if target then show(target) return end
         end
         if input.KeyCode==Enum.KeyCode.G or (input.KeyCode==Enum.KeyCode.DPadUp and UIS:IsGamepadButtonDown(input.UserInputType,Enum.KeyCode.ButtonL2)) then toss() end
         if input.KeyCode==Enum.KeyCode.H or input.KeyCode==Enum.KeyCode.ButtonSelect then toggle() end

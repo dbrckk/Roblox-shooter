@@ -1,0 +1,13 @@
+local Nav = require("../src/shared/HubNavigation")
+local function eq(a, e, n) assert(a == e, (n or "page") .. ": " .. tostring(a) .. " ~= " .. tostring(e)) end
+eq(Nav.backTarget("home"), nil)
+eq(Nav.backTarget("base"), "home")
+eq(Nav.backTarget("shop"), "base")
+eq(Nav.backTarget("collection"), "base")
+eq(Nav.backTarget("preview"), "collection")
+eq(Nav.backTarget("training"), "base")
+eq(Nav.backTarget("leaderboard"), "base")
+eq(Nav.backTarget("vote"), nil)
+eq(Nav.backTarget("inconnue"), nil)
+eq(Nav.backTarget(nil), nil)
+print("IRON YARD hub navigation: OK")
