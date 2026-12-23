@@ -570,6 +570,17 @@ end
 
 local function endRound(winnerOverride)
     finalResult = currentStandings()
+    if mode == "GUN_GAME" then
+        finalResult.mode = "GUN_GAME"
+        local stages = {}
+        for _, player in ipairs(DuelRoom.players()) do
+            local stage = GunGameService.stageOf(player)
+            if stage then stages[player.UserId] = stage end
+        end
+        for _, row in ipairs(finalResult.standings) do
+            if not row.bot and stages[row.userId] then row.stage = stages[row.userId] end
+        end
+    end
     if mode == "GUN_GAME" and type(winnerOverride) == "number" and winnerOverride > 0 then
         local winnerPlayer = Players:GetPlayerByUserId(winnerOverride)
         for i, row in ipairs(finalResult.standings) do

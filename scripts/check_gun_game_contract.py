@@ -48,6 +48,11 @@ def main():
         "client weapon sync")
     has(read("src/client/MatchHud.client.luau"), ('elseif matchMode == "GUN_GAME"', 'L("STAGE %s")'),
         "MatchHud")
+    has(match, ('finalResult.mode = "GUN_GAME"', "GunGameService.stageOf(player)",
+                "row.stage = stages[row.userId]"), "MatchService gun game results")
+    has(read("src/client/RoundResults.client.luau"),
+        ('local isGunGame = snapshot and snapshot.mode == "GUN_GAME"', "GunGame.label(myStanding.stage or 1)",
+         'L("GUN GAME VICTORY")', "GunGame.label(row.stage or 1)"), "RoundResults gun game")
     workflow = read(".github/workflows/rojo-build.yml")
     has(workflow, ("./luau scripts/test_gun_game.luau", "./luau scripts/test_mode_catalog.luau",
                    "python3 scripts/check_gun_game_contract.py"), "CI workflow")

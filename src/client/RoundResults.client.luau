@@ -14,6 +14,7 @@ local CareerReadout = require(Shared:WaitForChild("CareerReadout"))
 local Objectives = require(Shared:WaitForChild("SessionObjectives"))
 local OperatorFinishes = require(Shared:WaitForChild("OperatorFinishes"))
 local PracticeMode = require(Shared:WaitForChild("PracticeMode"))
+local GunGame = require(Shared:WaitForChild("GunGame"))
 local GamepadCombatPolicy = require(Shared:WaitForChild("GamepadCombatPolicy"))
 local remotes = require(Shared:WaitForChild("PrecisionNet")).getRemotes(false)
 
@@ -288,6 +289,8 @@ render = function()
     displayedResultsRound = round
     local isDuel = snapshot and snapshot.mode == "DUEL"
         or Workspace:GetAttribute("IronYardMatchMode") == "DUEL"
+    local isGunGame = snapshot and snapshot.mode == "GUN_GAME"
+        or (not snapshot and Workspace:GetAttribute("IronYardMatchMode") == "GUN_GAME")
     local seconds = Workspace:GetAttribute("NeonMatchTimeLeft") or 0
     local xp = safeCount("IronYardLifetimeXP")
     local level = math.max(1, safeCount("IronYardProgressLevel"))
@@ -296,6 +299,7 @@ render = function()
     local saveInfo = CareerReadout.save(careerStatus, xp, safeCount("IronYardSavedXP"), L)
 
     title.Text = isDuel and (isWinner and L("DUEL VICTORY") or L("DUEL COMPLETE"))
+        or isGunGame and (isWinner and L("GUN GAME VICTORY") or L("GUN GAME COMPLETE"))
         or (isWinner and L("VICTORY") or (L("ROUND ") .. tostring(round) .. L(" COMPLETE")))
     title.TextColor3 = isWinner and green or amber
     if isDuel and snapshot and snapshot.reason == "SPAWN_TIMEOUT" then
@@ -323,6 +327,9 @@ render = function()
         personalLabel.Text = string.format("%s   %d  :  %d   %s",
             teamIndex and L("YOUR TEAM") or L("YOU"), myStanding.eliminations or 0,
             other.eliminations or 0, teamIndex and L("RIVALS") or L("RIVAL"))
+    elseif isGunGame and myStanding then
+        personalLabel.Text = string.format(L("YOU  /  #%d OF %d   ·   STAGE %s"),
+            myStanding.rank or 0, participants, GunGame.label(myStanding.stage or 1))
     elseif myStanding then
         personalLabel.Text = teamIndex
             and string.format(L("YOUR TEAM  /  %d ROUNDS WON"), myStanding.eliminations or 0)
@@ -392,8 +399,13 @@ render = function()
             if limit then name = string.sub(name, 1, limit - 1) end
             local score = math.max(0, math.floor(tonumber(row.eliminations) or 0))
             local placement = math.max(1, math.floor(tonumber(row.rank) or i))
-            leaderboard[i].Text = string.format("%d     %s     ·     %d %s",
-                placement, name, score, isDuel and L("ROUNDS") or L("ELIMS"))
+            if isGunGame and not row.bot then
+                leaderboard[i].Text = string.format("%d     %s     ·     %s %s",
+                    placement, name, L("STAGE"), GunGame.label(row.stage or 1))
+            else
+                leaderboard[i].Text = string.format("%d     %s     ·     %d %s",
+                    placement, name, score, isDuel and L("ROUNDS") or L("ELIMS"))
+            end
             leaderboard[i].TextColor3 = not row.bot and row.userId == (teamCaptain or player.UserId)
                 and green or (i == 1 and amber or muted)
         else
