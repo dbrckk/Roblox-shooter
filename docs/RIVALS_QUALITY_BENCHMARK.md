@@ -925,3 +925,9 @@ commandes, contraste du badge de série et FPS restent à observer en Studio.
 - **Module pur `HudFit`** : regroupe les trois calculs de mise à l'échelle (panneau de score, résultats de manche, podium), consommé par `MatchHud`, `RoundResults` et `Podium`. Le plancher du panneau de score passe de 0,45 à 0,6 pour garder un texte lisible sur écran étroit.
 - **Test `test_hud_layout.luau`** : exécuté pour 7 largeurs (320 à 1920) et 5 viewports (360×780, 780×360, 844×390, 1280×720, 1920×1080). Vérifie que le panneau de score tient dans la largeur, que son titre reste ≥ 9,6 px et son détail ≥ 7,2 px, que les résultats (434×392) et le podium (700×430) mis à l'échelle tiennent dans chaque viewport, et que l'échelle vaut 1 en 1920×1080.
 - **Portée honnête.** Il s'agit de géométrie calculée localement, pas d'une capture d'écran en moteur : le rendu perçu à 1080p et sur Galaxy A52 reste dans la recette Roblox.
+
+## Build interne suivant — jeu solo contre l'IA (23 décembre 2026)
+
+- **Règles solo.** `src/shared/SoloPlayPolicy.luau` autorise `FFA` et `GUN_GAME` dès un humain et plafonne les bots à 3 en solo (4 en multi). `BotService` et `MatchService` la consomment ; `IronYardSoloActive` est publié par le serveur. Le verrou `candidates < 2` de Gun Game est supprimé.
+- **Présentation.** Le hub base affiche « FFA (SOLO VS IA) » et « GUN GAME (SOLO VS IA) » quand un seul joueur est présent, le pied de page indique « SEUL · BOTS ACTIFS », le HUD et les résultats ajoutent « SOLO VS IA », et la recherche de duel sans autre joueur guide vers `H` puis `B`.
+- **Vérifications exécutées.** Compilation OK, 135 suites Luau CI sans échec, simulation hub OK, contrats solo/Gun Game/profil/parité/HUD mobile/traductions (288 entrées)/RemoteGuard/identité visuelle OK. Aucun test moteur Roblox : le ressenti 1 humain + 3 bots, la charge CPU et l'affichage mobile restent dans la recette manuelle.

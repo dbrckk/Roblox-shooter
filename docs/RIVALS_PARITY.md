@@ -67,6 +67,8 @@ python3 scripts/check_parity_contract.py
 
 Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_contracts`, `test_profile_ledger`, simulation hub, contrats `check_profile_contract`, `check_match_language`, `check_remote_rate_contract` et compilation complète. Aucune de ces preuves ne remplace la recette Roblox ci-dessous.
 
+- **Jeu solo contre l'IA** : `SoloPlayPolicy` autorise FFA et Gun Game dès 1 humain, plafonne le remplissage à 3 bots en solo (4 en multi), et `MatchService` publie `IronYardSoloActive`. Le hub libelle « SOLO VS IA » sur les modes, le HUD ajoute « SOLO VS IA » en manche live et guide vers le hub quand la recherche de duel ne trouve personne, les résultats marquent la manche. Preuves : `test_solo_play_policy.luau`, `check_solo_contract.py`, `test_operator_hub.py`. Recette Roblox : lancer seul, vérifier 3 bots, choisir Gun Game au hub sans « 2 JOUEURS MINIMUM », terminer l'échelle avant le chrono, vérifier HUD/résultats et la charge CPU.
+
 ## Preuves locales par pilier (23 décembre 2026)
 
 | Pilier | État local | Preuves | Reste à valider en Roblox |
