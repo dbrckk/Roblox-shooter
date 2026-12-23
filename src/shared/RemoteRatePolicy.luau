@@ -23,6 +23,9 @@ local PROFILES = {
     -- channel cannot prevent release of active thrust/wall-running.
     MovementStop = { rate = 8, burst = 6 },
     Diagnostics = { rate = 3, burst = 3 },
+    ProfileAction = { rate = 4, burst = 4 },
+    ModeRequest = { rate = 0.5, burst = 2 },
+    Leaderboard = { rate = 0.5, burst = 2 },
 }
 
 -- Return a snapshot, never the live quota configuration. Callers (including

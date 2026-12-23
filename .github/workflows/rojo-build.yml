@@ -49,6 +49,12 @@ jobs:
           ./luau scripts/test_progression_detached_release.luau
           ./luau scripts/test_career_readout.luau
           ./luau scripts/test_operator_finishes.luau
+          ./luau scripts/test_cosmetics.luau
+          ./luau scripts/test_shop.luau
+          ./luau scripts/test_cases.luau
+          ./luau scripts/test_contracts.luau
+          ./luau scripts/test_season_pass.luau
+          ./luau scripts/test_profile_ledger.luau
           ./luau scripts/test_touch_layout.luau
           ./luau scripts/test_touch_aim_policy.luau
           ./luau scripts/test_boost_meter_policy.luau
@@ -295,6 +301,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/check_progression_contract.py
+          python3 scripts/check_profile_contract.py
 
       - name: Build place
         run: ./rojo build default.project.json -o iron-yard.rbxlx

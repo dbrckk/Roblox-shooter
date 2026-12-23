@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Kit = require(RS.Shared.OperatorKit)
+local ProfileService = require(script.Parent:WaitForChild("ProfileService"))
 local Http = game:GetService("HttpService")
 local studio = game:GetService("RunService"):IsStudio()
 local store = not studio and game:GetService("DataStoreService"):GetDataStore("IronYardKitV1")
@@ -113,6 +114,8 @@ function Profile.recordMatch(p,mode,arena,own,other,outcome,reason)
         table.insert(fields, shots)
     end
     s.matchShots, s.matchHits = 0, 0
+    ProfileService.track(p, "match", 1)
+    if outcome == "W" and reason ~= "FORFEIT" then ProfileService.track(p, "victory", 1) end
     if reason ~= "FORFEIT" then
         if outcome == "W" then Profile.add(p, "weekWins") end
         if shots >= 10 and hits * 2 >= shots then Profile.add(p, "weekAccurate") end

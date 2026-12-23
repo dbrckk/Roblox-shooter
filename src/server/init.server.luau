@@ -1,4 +1,5 @@
 require(script:WaitForChild("OperatorProfile")).start()
+require(script:WaitForChild("ProfileService")).start()
 -- Initialize DataStore sessions before XP-earning gameplay services.
 local ProgressionService = require(script:WaitForChild("ProgressionService"))
 ProgressionService.start()

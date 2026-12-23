@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local PrecisionNet = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PrecisionNet"))
 local ProgressionService = require(script.Parent:WaitForChild("ProgressionService"))
+local ProfileService = require(script.Parent:WaitForChild("ProfileService"))
 local CombatAwards = {}
 local VictoryAwardPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("VictoryAwardPolicy"))
 local CombatMedalPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CombatMedalPolicy"))
@@ -65,6 +66,9 @@ function CombatAwards.recordElimination(player, headshot, weaponId)
     local objectiveWeapon = Workspace:GetAttribute("IronYardMatchMode") == "FFA" and weaponId or nil
     local unlockedFinish = ProgressionService.recordElimination(player, points, headshot == true, objectiveWeapon)
     if unlockedFinish then player:SetAttribute("IronYardRoundFinishUnlocked", unlockedFinish) end
+    ProfileService.credit(player, 5)
+    ProfileService.track(player, "elimination", 1)
+    if headshot then ProfileService.track(player, "headshot", 1) end
     player:SetAttribute("IronYardRoundXP", state.roundXP)
     player:SetAttribute("IronYardSessionXP", state.sessionXP)
     player:SetAttribute("IronYardKillStreak", state.streak)
@@ -95,6 +99,7 @@ function CombatAwards.recordVictory(player)
     state.sessionXP += bonus
     local unlockedFinish = ProgressionService.recordVictory(player)
     if unlockedFinish then player:SetAttribute("IronYardRoundFinishUnlocked", unlockedFinish) end
+    ProfileService.credit(player, 40)
     player:SetAttribute("IronYardRoundXP", state.roundXP)
     player:SetAttribute("IronYardSessionXP", state.sessionXP)
     if remotes then
@@ -111,6 +116,7 @@ end
 
 function CombatAwards.recordFfaCompletion(player)
     ProgressionService.recordFfaCompletion(player)
+    ProfileService.credit(player, 10)
 end
 
 function CombatAwards.recordDeath(player)
