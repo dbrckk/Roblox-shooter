@@ -9,6 +9,17 @@ local palettes = {
 }
 function Style.palette(arena) return palettes[arena] or palettes.YARD end
 
+-- Local SoundService.AmbientReverb per arena: a cheap audio identity without
+-- any new sound asset, network call or gameplay change.
+local reverbs = {
+    YARD = "ParkingLot",
+    SORTING = "StoneRoom",
+    FOUNDRY = "Hangar",
+    SKY = "Mountains",
+    DOCK = "Quarry",
+}
+function Style.reverb(arena) return reverbs[arena] or reverbs.YARD end
+
 local finishes = {
     {25,"Copper","Cuivre",228,132,72},
     {100,"Black steel","Acier noir",58,74,89},

@@ -2,6 +2,7 @@
 -- Never modifies server hitboxes, arena collision or camera controls.
 -- ECO stays bright and disables all dynamic lights; mobile is strictly capped.
 local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
@@ -34,7 +35,10 @@ local YardStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local settings = nil
 local function applyGraphics()
     settings = Profile.get(player:GetAttribute("IronYardGraphicsPreset"), touch)
-    local palette = YardStyle.palette(Workspace:GetAttribute("IronYardDuelArena"))
+    local arena = Workspace:GetAttribute("IronYardDuelArena")
+    local palette = YardStyle.palette(arena)
+    local reverbOk, reverb = pcall(function() return Enum.ReverbType[YardStyle.reverb(arena)] end)
+    if reverbOk and reverb then SoundService.AmbientReverb = reverb end
     grade.Enabled = true
     grade.Brightness = settings.brightness
     grade.Contrast = settings.contrast

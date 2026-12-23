@@ -17,6 +17,13 @@ for _,id in ipairs({"YARD","SKY","DOCK","SORTING","FOUNDRY"}) do
     if id~="YARD" and id~="SORTING" then assert(E.fixtureStyle(id,"BALANCED",true).range>33) end
 end
 assert(Style.palette("")==Style.palette("YARD"))
+local reverbs={}
+for _,id in ipairs({"YARD","SKY","DOCK","SORTING","FOUNDRY"}) do
+    local name=Style.reverb(id)
+    assert(type(name)=="string" and #name>0 and not reverbs[name], "reverb "..id)
+    reverbs[name]=true
+end
+assert(Style.reverb("")==Style.reverb("YARD"))
 for _,n in ipairs({25,100,250,500}) do
     local before,nextTier=Style.finish(n-1)
     local after,goal=Style.finish(n)

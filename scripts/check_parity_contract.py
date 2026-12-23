@@ -38,6 +38,10 @@ def main():
         "python3 scripts/check_leaderboard_contract.py",
         "python3 scripts/check_parity_contract.py",
     ), "CI workflow")
+    lighting = read("src/client/EnvironmentLighting.client.luau")
+    has(lighting, ("SoundService.AmbientReverb", "YardStyle.reverb(arena)"), "arena reverb")
+    has(read("src/shared/YardStyle.luau"), ("function Style.reverb(arena)", "ParkingLot", "Hangar"),
+        "YardStyle reverb")
     required = (
         "src/shared/Cosmetics.luau", "src/shared/Shop.luau", "src/shared/Cases.luau",
         "src/shared/Contracts.luau", "src/shared/SeasonPass.luau", "src/shared/ModeCatalog.luau",
