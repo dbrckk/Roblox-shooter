@@ -35,6 +35,7 @@ def main():
         "./luau scripts/test_content_catalog.luau",
         "./luau scripts/test_hud_layout.luau",
         "./luau scripts/test_solo_play_policy.luau",
+        "./luau scripts/test_render_pipeline_policy.luau",
         "python3 scripts/check_profile_contract.py",
         "python3 scripts/check_gun_game_contract.py",
         "python3 scripts/check_leaderboard_contract.py",

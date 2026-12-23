@@ -1,0 +1,23 @@
+local P = require("../src/shared/RenderPipelinePolicy")
+local function eq(a,e,n) assert(a==e,(n or "value")..": attendu "..tostring(e)..", reçu "..tostring(a)) end
+local function near(a,b,n) assert(type(a)=="number" and math.abs(a-b)<0.0001,(n or "value")..": "..tostring(a)) end
+eq(P.version, 1, "version")
+local eco = P.get("ECO", false)
+eq(eco.bloomEnabled, false, "ECO sans bloom")
+eq(eco.contactShadows, 0, "ECO sans ombre de contact")
+eq(eco.sunRays, false, "ECO sans sun rays")
+near(eco.environmentDiffuse, 0.45, "ECO IBL diffus")
+local desktop = P.get("QUALITY", false)
+assert(desktop.bloomEnabled and desktop.bloomIntensity > 0 and desktop.bloomIntensity <= 0.25, "bloom qualité borné")
+assert(desktop.contactShadows >= 4 and desktop.contactShadows <= 8, "ombres de contact plafonnées")
+assert(desktop.environmentSpecular >= 0.55 and desktop.environmentSpecular <= 1, "reflets qualité")
+assert(desktop.shadowSoftness >= 0.2 and desktop.shadowSoftness <= 0.5, "douceur d'ombre")
+assert(desktop.sunRays, "sun rays qualité")
+local mobile = P.get("QUALITY", true)
+assert(mobile.contactShadows >= 1 and mobile.contactShadows <= 2, "contact shadows mobile")
+assert(mobile.bloomEnabled == false, "bloom mobile désactivé")
+local sky = P.skybox()
+eq(#sky, 6, "six faces skybox")
+for i, face in ipairs(sky) do assert(type(face)=="string" and #face > 0, "face "..i) end
+assert(P.clamp("MOBILE").bloomSize >= 8, "taille bloom")
+print("IRON YARD render pipeline policy: OK")
