@@ -85,6 +85,10 @@ local Objectives=require("../src/shared/SessionObjectives")
 local Finishes=require("../src/shared/OperatorFinishes")
 local YardStyle=require("../src/shared/YardStyle")
 local Weapons=require("../src/shared/WeaponConfig")
+local Shop=require("../src/shared/Shop")
+local Cosmetics=require("../src/shared/Cosmetics")
+local Contracts=require("../src/shared/Contracts")
+local SeasonPass=require("../src/shared/SeasonPass")
 local shown, equipped, inspected, angle, zoom
 local function preview(panel,visuals,id)
     shown=id
