@@ -2,7 +2,7 @@
 -- Data-only, immutable after import; no Roblox services, objects or networking.
 -- Tier 1: ECO, tier 2: balanced touch, tier 3: desktop/QUALITY.
 local Plan = {}
-local DETAILS = { Pistol = {}, Knife = {}, AssaultRifle = {}, Shotgun = {}, Sniper = {} }
+local DETAILS = { Pistol = {}, Knife = {}, AssaultRifle = {}, Shotgun = {}, Sniper = {}, Marksman = {}, Revolver = {} }
 local CACHE = {}
 
 local function add(weapon, name, tier, position, size, color, finish, shape, angles)
@@ -149,6 +149,74 @@ add("Sniper","SniperTurretWitness",3,{0,0.696,-0.37},
     {0.13,0.01,0.13},{182,171,126},"accent","Cylinder")
 add("Sniper","SniperBoltStop",3,{0.22,-0.03,-0.51},
     {0.065,0.09,0.12},{142,147,146},"panel")
+
+-- Revolver: compact sidearm detailing. Tier 1 adds four low-cost parts
+-- (backstrap, muzzle crown, dust shield, trigger safety); higher tiers add
+-- grip panels, cylinder bands, sight blade, hammer spur and underlug.
+add("Revolver", "RevGripBackstrap", 1, {0,-0.34,0.267},
+    {0.16,0.43,0.03}, {54,61,62}, "accent")
+add("Revolver", "RevMuzzleCrown", 1, {0,0.065,-1.195},
+    {0.20,0.035,0.20}, {121,128,127}, "panel", "Cylinder", {0,90,0})
+add("Revolver", "RevDustShield", 1, {0,0.02,-0.36},
+    {0.31,0.06,0.18}, {43,48,49}, "panel")
+add("Revolver", "RevTriggerSafety", 1, {0,-0.285,-0.105},
+    {0.04,0.10,0.07}, {146,153,149}, "accent")
+for _, side in ipairs({-1,1}) do
+    local tag = side < 0 and "L" or "R"
+    add("Revolver", "RevGripPanel" .. tag, 2,
+        {side * 0.124, -0.34, 0.10}, {0.025, 0.34, 0.19},
+        {62,70,68}, "accent")
+    add("Revolver", "RevCylinderBand" .. tag, 2,
+        {side * 0.214, 0, -0.29}, {0.015, 0.10, 0.26},
+        {96,104,100}, "panel")
+end
+add("Revolver", "RevTopStrapRib", 2, {0,0.238,-0.35},
+    {0.05,0.012,0.32}, {76,82,78}, "panel")
+add("Revolver", "RevFrontSightBlade", 2, {0,0.298,-0.96},
+    {0.018,0.055,0.03}, {151,113,80}, "accent")
+add("Revolver", "RevHammerSpur", 3, {0,0.205,0.159},
+    {0.05,0.03,0.06}, {109,120,125}, "panel")
+add("Revolver", "RevLanyardRing", 3, {0,-0.60,0.13},
+    {0.055,0.055,0.02}, {99,108,104}, "panel", "Ball")
+add("Revolver", "RevBarrelUnderlug", 3, {0,-0.045,-0.64},
+    {0.13,0.075,0.55}, {63,70,72}, "panel")
+for _, side in ipairs({-1,1}) do
+    local tag = side < 0 and "L" or "R"
+    add("Revolver", "RevSightNotch" .. tag, 3,
+        {side * 0.045, 0.29, 0.09}, {0.028, 0.035, 0.04},
+        {37,42,43}, "dark")
+end
+
+-- Marksman: same long-gun LOD contract as the other rifles (ECO adds no
+-- permanent Parts), with receiver insets, cheek pad, barrel collar and
+-- rail/stock reinforcement on higher tiers.
+for _, side in ipairs({-1,1}) do
+    local tag = side < 0 and "L" or "R"
+    add("Marksman", "MksReceiverInset" .. tag, 2,
+        {side * 0.172, -0.06, -0.28}, {0.016, 0.10, 0.34},
+        {26,32,32}, "dark")
+    add("Marksman", "MksHandguardFastener" .. tag, 2,
+        {side * 0.158, 0, -1.20}, {0.03, 0.03, 0.03},
+        {139,143,131}, "panel", "Ball")
+end
+add("Marksman", "MksCheekPad", 2, {0,0.153,0.616},
+    {0.22,0.025,0.44}, {62,68,62}, "accent")
+add("Marksman", "MksBarrelCollarRing", 2, {0,0.065,-1.83},
+    {0.04,0.24,0.24}, {83,89,85}, "panel", "Cylinder", {0,90,0})
+for _, side in ipairs({-1,1}) do
+    local tag = side < 0 and "L" or "R"
+    add("Marksman", "MksStockReinforcement" .. tag, 3,
+        {side * 0.128, 0, 0.55}, {0.015, 0.08, 0.32},
+        {76,87,77}, "accent")
+end
+add("Marksman", "MksTopRailRib", 3, {0,0.20,-0.62},
+    {0.12,0.025,0.72}, {52,58,56}, "panel")
+add("Marksman", "MksMagazinePlate", 3, {0,-0.592,-0.28},
+    {0.20,0.02,0.26}, {122,126,107}, "accent")
+add("Marksman", "MksVentRail", 3, {0,0.168,-1.11},
+    {0.05,0.02,0.64}, {149,184,105}, "accent")
+add("Marksman", "MksStockPad", 3, {0,-0.04,0.925},
+    {0.26,0.34,0.04}, {27,32,34}, "dark")
 
 for weapon, entries in pairs(DETAILS) do
     -- Plans are authored by surface grouping, which can interleave tiers.

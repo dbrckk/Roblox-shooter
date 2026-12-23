@@ -79,6 +79,8 @@ Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_cont
 
 - **VFX surfaces polymère, tissu/cuir et verre/glace** : `CombatVfxProfile` couvre désormais `Plastic`, `SmoothPlastic`, `Rubber` (POLYMER sans poussière de béton), `Fabric`/`Leather` (SOFT, éclats souples, pas de poussière dure), `Neon`/`Ice` (GLASS). `WeaponVisuals.drawImpact` respecte `surface.dust` et les sons de pas/glissade locaux (`MovementContactAudio`, `MovementAudio`) ont des profils POLYMER/SOFT bornés. Preuves : `test_combat_vfx_profile.luau`, `check_surface_vfx_contract.py`, `check_combat_feedback_contract.py`, `check_weapon_presentation_contract.py`, compilation OK. Aucun nouvel asset ni remote ; recette Roblox : impacts sur caisses/bots/props plastiques et tissu, pas de nuage de poussière grise sur polymère, pas de son manquant.
 
+- **Détails 3D des 7 armes** : `WeaponDetailPlan` couvre désormais aussi `Marksman` (0/6/12 pièces selon ECO/BALANCED/QUALITY) et `Revolver` (4/10/15) : renforts de crosse, plaque de chargeur, rail de ventilation, plaque de culasse, couronne de bouche, cache-poussière, panneaux de poignée, bandes de barillet, guidon, marteau et sous-canon. Les pièces restent petites, sans collision ni requête, avec le même cache LOD et le même plafond mobile que les 5 armes historiques. Preuves : `test_weapon_detail_plan.luau`, `check_weapon_presentation_contract.py`, compilation OK. Recette Roblox : inspecter Marksman et Revolver en ECO/BALANCED/QUALITY, vérifier l’absence de pièces qui flottent ou masquent le réticule.
+
 ## Preuves locales par pilier (23 décembre 2026)
 
 | Pilier | État local | Preuves | Reste à valider en Roblox |
