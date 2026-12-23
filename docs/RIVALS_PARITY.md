@@ -65,6 +65,17 @@ python3 scripts/check_parity_contract.py
 
 Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_contracts`, `test_profile_ledger`, simulation hub, contrats `check_profile_contract`, `check_match_language`, `check_remote_rate_contract` et compilation complète. Aucune de ces preuves ne remplace la recette Roblox ci-dessous.
 
+## Preuves locales par pilier (23 décembre 2026)
+
+| Pilier | État local | Preuves | Reste à valider en Roblox |
+| --- | --- | --- | --- |
+| 1. Gameplay | Serveur autoritaire, TTK/armes/ADS testés, aucun tir client accepté | `test_ttk_model`, `test_weapon_cadence`, `check_weapon_contract`, `check_remote_rate_contract` | Ressenti recul/ADS, hit registration, latence Android/PC |
+| 2. Contenu | FFA + Gun Game complets (règles, HUD, résultats, récompenses), duels 1v1/2v2 et classé intacts, 8 armes et 5 arènes distinctes | `test_mode_catalog`, `test_gun_game`, `test_content_catalog`, `test_duel_network.py`, `test_league`, `test_leaderboard_policy` | Transferts 2v2/classé multi-clients, audio et visuel des arènes |
+| 3. Progression | Boucle SCRAP → contrats → boutique/caisses → cosmétiques → passe, solde et contrats prêts visibles | `test_profile_ledger`, `test_shop`, `test_cases`, `test_contracts`, `test_season_pass`, `test_scrap_rewards`, `test_operator_hub.py` | DataStore réel, reconnexion, équilibrage sur plusieurs sessions |
+| 4. Présentation | Hub simulé sur accueil, base, boutique, collection, contrats, caisses, classement, retour ; onboarding nouveau joueur ; textes FR/EN | `test_operator_hub.py`, `check_match_language.py`, `check_mobile_hud_contract.py`, `check_visual_identity.py` | Lisibilité 1080p/mobile, navigation manette complète, rendu ViewportFrame |
+| 5. Robustesse | Rejeu idempotent, RemoteGuard, reprise DataStore 3 tentatives, retour FFA après duel | `test_profile_ledger`, `test_progression_recovery`, `test_duel_network.py`, `check_profile_contract.py`, `check_scoreboard_contract.py` | Coupures DataStore réelles, déconnexions en manche |
+| 6. Performance | Budgets et politiques pures vérifiés, aucune boucle ajoutée par les cosmétiques/le hub | `test_client_frame_window`, `test_transient_fx_pool`, `test_perf_capture.py` | Mesures P95/P99 sur GTX 1650 et Galaxy A52 |
+
 ## Recette Roblox (non exécutée dans l'environnement de développement)
 
 À valider sur un vrai serveur Roblox, avec accès API DataStore activé :

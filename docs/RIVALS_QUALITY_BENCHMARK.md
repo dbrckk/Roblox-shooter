@@ -904,3 +904,8 @@ commandes, contraste du badge de série et FPS restent à observer en Studio.
 - **Résultats Gun Game.** Le snapshot final porte `mode = "GUN_GAME"` et le palier atteint par chaque humain (`GunGameService.stageOf`). L'écran de résultats affiche le titre dédié, la colonne `PALIER x/7` et la ligne personnelle avec le palier ; le vainqueur reste celui du serveur.
 - **Réverbération par arène.** `YardStyle.reverb` mappe YARD, SORTING, FOUNDRY, SKY et DOCK vers cinq réverbérations Roblox natives (`ParkingLot`, `StoneRoom`, `Hangar`, `Mountains`, `Quarry`), appliquées localement par `EnvironmentLighting` sur changement d'arène. Aucun asset, remote, raycast ou travail par frame.
 - **État honnête.** Compilation, `test_yard_style`, `test_gun_game`, contrats et identité visuelle OK. À écouter/voir en Roblox : rendu du titre et des colonnes sur mobile, perception de la réverbération entre arènes (et absence de gêne sur les tirs).
+
+## Build interne suivant — navigation du hub simulée et correctif boutons (23 décembre 2026)
+
+- **Correctif réel.** La fabrique `button()` du hub ne retournait pas son bouton : les pages contrats, passe et caisses appelaient `b.Name = ...` sur `nil` et auraient planté à l'ouverture en jeu. `button()` retourne désormais le bouton, et la simulation étendue couvre accueil → base → caisses → contrats → boutique → collection → classement → retour.
+- **Preuves.** `test_operator_hub.py` vérifie les titres des pages, l'envoi `open` vers `SalvageCrate` et les retours ; compilation et contrats OK. Le rendu réel et la navigation manette restent à contrôler dans Roblox.
