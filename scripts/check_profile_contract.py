@@ -62,6 +62,9 @@ def main():
     has(read("src/client/ArsenalPreview.luau"),
         ("return function(panel,visuals,weaponId,options)", "local config=type(options)==\"table\" and options or {}",
          "math.clamp(tonumber(config.h) or 191,80,191)"), "ArsenalPreview")
+    has(service, ("while sessions[player] == session and not session.closing do",
+                  "session.wrote = true", "task.wait(2 * attempt)"),
+        "ProfileService load retry")
     has(read("src/server/OperatorProfile.luau"),
         ('ProfileService.track(p, "match", 1)', 'ProfileService.track(p, "victory", 1)'),
         "OperatorProfile")

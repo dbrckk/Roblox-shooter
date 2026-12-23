@@ -120,6 +120,7 @@ local function write(player, session, payload, appliedCredit, appliedEvents, lab
     session.busy = false
     if ok and lastOutcome and lastOutcome.ok then
         session.status = "ONLINE"
+        session.wrote = true
         if not lastOutcome.duplicateOp and nextState then session.state = nextState end
         subtractApplied(session, appliedCredit, appliedEvents)
         publish(player, session)
@@ -193,22 +194,30 @@ local function load(player, session)
         publish(player, session)
         return
     end
-    local ok, raw = pcall(function() return store:GetAsync(keyFor(player)) end)
-    if not ok then
+    local attempt = 0
+    while sessions[player] == session and not session.closing do
+        attempt += 1
+        local ok, raw = pcall(function() return store:GetAsync(keyFor(player)) end)
+        if ok then
+            local okNormalize, normalized = pcall(ProfileLedger.normalize, raw)
+            if okNormalize then
+                -- A successful mutation already returned an authoritative
+                -- record; a late load must not roll back fresher state.
+                if not session.wrote then session.state = normalized end
+                session.status = "ONLINE"
+            else
+                session.status = "CORRUPT"
+                warn("[IRON YARD] Profile record corrupt, not overwritten: " .. tostring(normalized))
+            end
+            publish(player, session)
+            return
+        end
         session.status = "RETRYING"
         publish(player, session)
         warn("[IRON YARD] Profile load failed: " .. tostring(raw))
-        return
+        if attempt >= 3 then return end
+        task.wait(2 * attempt)
     end
-    local okNormalize, normalized = pcall(ProfileLedger.normalize, raw)
-    if okNormalize then
-        session.state = normalized
-        session.status = "ONLINE"
-    else
-        session.status = "CORRUPT"
-        warn("[IRON YARD] Profile record corrupt, not overwritten: " .. tostring(normalized))
-    end
-    publish(player, session)
 end
 
 function ProfileService.start()
@@ -221,7 +230,7 @@ function ProfileService.start()
     local function join(player)
         if sessions[player] then return end
         local session = { state = ProfileLedger.new(), pending = 0, events = {},
-            busy = false, closing = false, flushQueued = false, status = "LOADING" }
+            busy = false, closing = false, flushQueued = false, wrote = false, status = "LOADING" }
         sessions[player] = session
         publish(player, session)
         task.spawn(load, player, session)
