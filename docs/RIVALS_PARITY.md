@@ -63,6 +63,7 @@ python3 scripts/check_parity_contract.py
 - **Résultats Gun Game** : titre VICTOIRE/TERMINÉ GUN GAME, colonne PALIER x/7 et ligne personnelle avec palier atteint ; le vainqueur reste imposé par le serveur.
 - **Identité audio des arènes** : `YardStyle.reverb` associe une réverbération ambiante locale à chaque arène (ParkingLot, StoneRoom, Hangar, Mountains, Quarry), appliquée par `EnvironmentLighting` sans asset ni réseau.
 - **Accès à la base** : depuis l'accueil du hub, touche `B` (clavier) ou `X` (manette) ouvre la base ; le bouton tactile reste disponible ; l'indication de périphérique rappelle le raccourci.
+- **HUD et résultats responsive** : l'écran de résultats de manche est dans la zone sûre (`CoreUISafeInsets`) ; le contrat HUD mobile verrouille les mises à l'échelle du panneau de score, des résultats et du podium, le plafond 340×80 et les troncatures de texte.
 
 Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_contracts`, `test_profile_ledger`, simulation hub, contrats `check_profile_contract`, `check_match_language`, `check_remote_rate_contract` et compilation complète. Aucune de ces preuves ne remplace la recette Roblox ci-dessous.
 

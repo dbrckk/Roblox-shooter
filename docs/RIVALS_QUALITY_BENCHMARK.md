@@ -914,3 +914,8 @@ commandes, contraste du badge de série et FPS restent à observer en Studio.
 
 - **Raccourci Base.** Depuis l'accueil du hub, la touche **B** (clavier) ou **X** (manette) ouvre directement la base ; le bouton tactile existant reste inchangé et les indications de périphérique mentionnent le raccourci. Aucun conflit avec les autres commandes hors de la page d'accueil.
 - **Simulation.** `test_operator_hub.py` couvre base → caisses → contrats → boutique → collection → classement → retours, puis l'ouverture de la base par ButtonX et par B. Compilation et contrats OK ; navigation manette complète et lisibilité restent à vérifier dans Roblox.
+
+## Build interne suivant — résultats de manche et contrats HUD responsive (23 décembre 2026)
+
+- **Zone sûre mobile.** L'écran de résultats de manche utilise désormais `CoreUISafeInsets` comme les autres HUD interactifs ; son `UIScale` existant (`min(viewport.X/470, viewport.Y/416)`, borné 0,54–1) et celui du podium (0,5–1) sont verrouillés par le contrat HUD mobile, ainsi que le plafond 340×80, le `UIScale` du panneau de score, ses trois troncatures `AtEnd` et sa réaction aux changements de taille.
+- **Portée honnête.** Ces vérifications sont statiques et locales : elles garantissent la présence des mécanismes de mise à l'échelle et de troncature, pas leur rendu perçu. La lecture réelle à 1080p et sur Galaxy A52 reste dans la recette Roblox.
