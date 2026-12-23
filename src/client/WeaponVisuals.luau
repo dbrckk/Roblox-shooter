@@ -17,6 +17,7 @@ local WeaponFeel = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local WeaponSway = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponSwayPolicy"))
 local ViewmodelArmPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ViewmodelArmPlan"))
 local WeaponDetailPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponDetailPlan"))
+local WeaponVariantFinish = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponVariantFinish"))
 local WeaponMeshPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponMeshPolicy"))
 local WeaponPbrFxSockets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponPbrFxSockets"))
 local WeaponMeshRefresh = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponMeshRefreshPolicy"))
@@ -785,8 +786,9 @@ function WeaponVisuals:_buildVariant(model,id)
     local steel = Color3.fromRGB(109,120,125)
     local stripe = short and Color3.fromRGB(230,153,75) or long and Color3.fromRGB(149,184,105) or Color3.fromRGB(76,207,204)
     local function piece(name,x,y,z,w,h,d,color,angle,shape)
+        local material = Enum.Material[WeaponVariantFinish.materialFor(name)]
         self:_addPart(model,"Part",name,Vector3.new(w,h,d),color,CFrame.new(x,y,z)
-            * CFrame.Angles(0,angle or 0,0),Enum.Material.Metal,nil,shape)
+            * CFrame.Angles(0,angle or 0,0),material,nil,shape)
     end
     self:_addArms(model,id)
     if not short then
