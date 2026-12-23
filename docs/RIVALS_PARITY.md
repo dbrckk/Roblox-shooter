@@ -83,6 +83,8 @@ Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_cont
 
 - **Matériaux natifs des variantes VectorSMG, Marksman et Revolver** : `WeaponVariantFinish` distingue enfin les pièces polymère sombres (`Grip`, `Stock`, `CheekRest`, `EjectionPort`, `BoltInset`, `Flute` → `SmoothPlastic`) du métal (`Receiver`, `Barrel`, `Cylinder`, culasse…) au lieu d’appliquer `Metal` à tout le viewmodel procédural. Preuves : `test_weapon_variant_finish.luau`, `check_weapon_variant_finish_contract.py`, `check_weapon_presentation_contract.py`, compilation OK. Recette Roblox : comparer VectorSMG, Marksman et Revolver aux 5 armes classiques en jeu, vérifier que les poignées/crosses ne brillent plus comme du métal et qu’aucun contrat de finition cosmétique n’est cassé.
 
+- **Détails 3D de VectorSMG** : `WeaponDetailPlan` couvre les **8 armes** avec un plan tiercé pour VectorSMG (0/6/12 pièces ECO/BALANCED/QUALITY : incrustations de boîtier, attaches de garde-main, talon de crosse, nervure de poignée avant, renforts de crosse, rail supérieur, plaque de chargeur, collier de canon, pont de mire). Preuves : `test_weapon_detail_plan.luau`, `check_weapon_presentation_contract.py`, compilation OK. Recette Roblox : inspecter VectorSMG dans les trois presets et vérifier l’absence de pièce flottante ou masquant le réticule.
+
 ## Preuves locales par pilier (23 décembre 2026)
 
 | Pilier | État local | Preuves | Reste à valider en Roblox |

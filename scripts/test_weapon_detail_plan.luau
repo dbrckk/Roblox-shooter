@@ -6,6 +6,7 @@ local expected = {
     Shotgun = {0,5,11},
     Sniper = {0,5,11},
     Marksman = {0,6,12},
+    VectorSMG = {0,6,12},
     Revolver = {4,10,15},
 }
 for name, counts in pairs(expected) do
@@ -39,7 +40,7 @@ assert(Plan.get("Knife","QUALITY",true) == Plan.get("Knife","BALANCED",false))
 assert(Plan.get("Pistol","QUALITY",true) == Plan.get("Pistol","QUALITY",false))
 assert(Plan.get("Knife","ECO",false) == Plan.get("Knife","ECO",true))
 assert(Plan.get("Unknown","QUALITY",false)==nil)
-for _, id in ipairs({"AssaultRifle","Shotgun","Sniper","Marksman"}) do
+for _, id in ipairs({"AssaultRifle","Shotgun","Sniper","Marksman","VectorSMG"}) do
     assert(#Plan.get(id,"ECO",true)==0,
         "ECO must not add permanent viewmodel Parts on long guns")
     local mobile=Plan.get(id,"BALANCED",true)
@@ -63,4 +64,4 @@ assert(eco~=balanced and balanced~=quality,
 for i=1,25000 do
     assert(Plan.get("Pistol","BALANCED",true)==Plan.get("Pistol","BALANCED",true))
 end
-print("IRON YARD detail plan: all 7 weapons tiered, ECO long-gun zero, cached LOD OK")
+print("IRON YARD detail plan: all 8 weapons tiered, ECO long-gun zero, cached LOD OK")

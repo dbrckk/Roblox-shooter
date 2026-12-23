@@ -963,3 +963,8 @@ commandes, contraste du badge de série et FPS restent à observer en Studio.
 
 - `src/shared/WeaponVariantFinish.luau` (pur, testé) mappe les pièces des viewmodels procéduraux VectorSMG, Marksman et Revolver vers `SmoothPlastic` pour les éléments polymère/sombres (poignée, crosse, joue, fenêtre d’éjection, incrustation de culasse, cannelures) et vers `Metal` pour le boîtier, le canon, le barillet, le chargeur, les organes de visée et les accents. Auparavant `_buildVariant` forçait `Enum.Material.Metal` sur chaque pièce, ce qui rendait les poignées brillantes comme de l’acier.
 - Preuves locales : `test_weapon_variant_finish.luau`, `check_weapon_variant_finish_contract.py`, `check_weapon_presentation_contract.py`, compilation OK. Recette Roblox : contrôle visuel des trois armes en ECO/BALANCED/QUALITY et compatibilité avec les finitions cosmétiques ; pas de validation moteur effectuée ici.
+
+## Modèles 3D — plan de détail VectorSMG, 8 armes couvertes (23 décembre 2026)
+
+- `WeaponDetailPlan` ajoute VectorSMG (0 pièce en ECO, 6 en BALANCED, 12 en QUALITY) : incrustations de boîtier, attaches de garde-main, talon de crosse, nervure de poignée avant, renforts de crosse teintés, rail supérieur, plaque de chargeur, collier de canon et pont de mire. Tous les viewmodels procéduraux des 8 armes disposent désormais d’un plan tiercé mis en cache.
+- Preuves locales : `test_weapon_detail_plan.luau` (8 armes, ECO long fusil zéro, cache LOD), `check_weapon_presentation_contract.py`, compilation OK. Recette Roblox : cadrage VectorSMG en ADS, absence d’occlusion du réticule, changement de preset en manche et charge Android à vérifier en moteur.

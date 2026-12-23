@@ -2,7 +2,7 @@
 -- Data-only, immutable after import; no Roblox services, objects or networking.
 -- Tier 1: ECO, tier 2: balanced touch, tier 3: desktop/QUALITY.
 local Plan = {}
-local DETAILS = { Pistol = {}, Knife = {}, AssaultRifle = {}, Shotgun = {}, Sniper = {}, Marksman = {}, Revolver = {} }
+local DETAILS = { Pistol = {}, Knife = {}, AssaultRifle = {}, Shotgun = {}, Sniper = {}, Marksman = {}, VectorSMG = {}, Revolver = {} }
 local CACHE = {}
 
 local function add(weapon, name, tier, position, size, color, finish, shape, angles)
@@ -217,6 +217,37 @@ add("Marksman", "MksVentRail", 3, {0,0.168,-1.11},
     {0.05,0.02,0.64}, {149,184,105}, "accent")
 add("Marksman", "MksStockPad", 3, {0,-0.04,0.925},
     {0.26,0.34,0.04}, {27,32,34}, "dark")
+
+-- VectorSMG: same long-gun LOD contract (ECO adds zero permanent Parts),
+-- with receiver insets, handguard fasteners, stock cap, foregrip rib, stock
+-- reinforcement, top rail, magazine plate and barrel collar.
+for _, side in ipairs({-1,1}) do
+    local tag = side < 0 and "L" or "R"
+    add("VectorSMG", "VsmReceiverInset" .. tag, 2,
+        {side * 0.172, -0.06, -0.28}, {0.016, 0.10, 0.34},
+        {26,32,32}, "dark")
+    add("VectorSMG", "VsmHandguardFastener" .. tag, 2,
+        {side * 0.158, 0, -1.02}, {0.03, 0.03, 0.03},
+        {139,143,131}, "panel", "Ball")
+end
+add("VectorSMG", "VsmStockCap", 2, {0,-0.04,0.775},
+    {0.26,0.33,0.025}, {83,89,85}, "panel")
+add("VectorSMG", "VsmForeGripRib", 2, {0,-0.372,-1.14},
+    {0.20,0.025,0.16}, {35,42,44}, "panel")
+for _, side in ipairs({-1,1}) do
+    local tag = side < 0 and "L" or "R"
+    add("VectorSMG", "VsmStockReinforcement" .. tag, 3,
+        {side * 0.128, 0, 0.55}, {0.015, 0.08, 0.28},
+        {86,170,166}, "accent")
+end
+add("VectorSMG", "VsmTopRailRib", 3, {0,0.20,-0.55},
+    {0.12,0.025,0.62}, {52,58,56}, "panel")
+add("VectorSMG", "VsmMagazinePlate", 3, {0,-0.713,-0.28},
+    {0.20,0.02,0.26}, {76,207,204}, "accent")
+add("VectorSMG", "VsmBarrelCollar", 3, {0,0.065,-1.36},
+    {0.05,0.20,0.20}, {83,89,85}, "panel", "Cylinder", {0,90,0})
+add("VectorSMG", "VsmSightBridge", 3, {0,0.305,0.09},
+    {0.18,0.025,0.05}, {37,42,43}, "dark")
 
 for weapon, entries in pairs(DETAILS) do
     -- Plans are authored by surface grouping, which can interleave tiers.
