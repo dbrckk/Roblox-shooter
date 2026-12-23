@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local Profile = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("EnvironmentProfile"))
+local RenderPipeline = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RenderPipelinePolicy"))
 local touch = UserInputService.TouchEnabled
 
 local function getOrCreate(name, className)
@@ -29,6 +30,10 @@ bloom.Intensity = 0.055
 bloom.Size = 16
 bloom.Threshold = 1.65
 bloom.Enabled = false
+local sunRays = getOrCreate("IronYardSunRays", "SunRaysEffect")
+sunRays.Intensity = 0.025
+sunRays.Spread = 0.4
+sunRays.Enabled = false
 
 local Plan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DuelSpawnPlan"))
 local YardStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("YardStyle"))
@@ -57,6 +62,22 @@ local function applyGraphics()
     Lighting.EnvironmentSpecularScale = palette.metal
     Lighting.ColorShift_Top = Color3.fromRGB(table.unpack(palette.sun))
     Lighting.ColorShift_Bottom = Color3.fromRGB(4, 7, 9)
+    local pipeline = RenderPipeline.get(player:GetAttribute("IronYardGraphicsPreset"), touch)
+    bloom.Enabled = settings.bloom and pipeline.bloomEnabled
+    bloom.Intensity = pipeline.bloomIntensity
+    bloom.Size = pipeline.bloomSize
+    bloom.Threshold = pipeline.bloomThreshold
+    grade.Brightness = pipeline.brightness
+    grade.Contrast = pipeline.contrast
+    grade.Saturation = pipeline.saturation
+    Lighting.ExposureCompensation = pipeline.exposure
+    Lighting.ShadowSoftness = pipeline.shadowSoftness
+    Lighting.EnvironmentDiffuseScale = pipeline.environmentDiffuse
+    Lighting.EnvironmentSpecularScale = pipeline.environmentSpecular
+    atmosphere.Density = pipeline.atmosphereDensity
+    atmosphere.Haze = pipeline.atmosphereHaze
+    atmosphere.Glare = pipeline.atmosphereGlare
+    sunRays.Enabled = pipeline.sunRays
 end
 local arenaConnection = Workspace:GetAttributeChangedSignal("IronYardDuelArena"):Connect(applyGraphics)
 local graphicsConnection =
