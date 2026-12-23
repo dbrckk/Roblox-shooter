@@ -6,6 +6,10 @@ Policy.Materials = {
     { key = "freight_steel", base = "Metal", tile = 7 },
     { key = "warehouse_steel", base = "Metal", tile = 7 },
     { key = "yard_asphalt", base = "Concrete", tile = 11 },
+    -- Optional families activate only when their owner-approved maps exist.
+    { key = "yard_concrete", base = "Concrete", tile = 9, optional = true },
+    { key = "painted_metal", base = "Metal", tile = 8, optional = true },
+    { key = "timber_crate", base = "WoodPlanks", tile = 5, optional = true },
 }
 
 function Policy.variantName(key)
@@ -42,6 +46,14 @@ local function validId(value)
         and value % 1 == 0
 end
 
+function Policy.mapsReady(maps)
+    if type(maps) ~= "table" then return false end
+    for _, channel in ipairs(Policy.Channels) do
+        if not validId(maps[channel]) then return false end
+    end
+    return true
+end
+
 function Policy.ready(registry, creatorId)
     if type(registry) ~= "table"
         or not validId(creatorId)
@@ -53,9 +65,10 @@ function Policy.ready(registry, creatorId)
         or type(registry.materials) ~= "table" then return false end
     for _, style in ipairs(Policy.Materials) do
         local maps = registry.materials[style.key]
-        if type(maps) ~= "table" then return false end
-        for _, channel in ipairs(Policy.Channels) do
-            if not validId(maps[channel]) then return false end
+        if style.optional then
+            if maps ~= nil and not Policy.mapsReady(maps) then return false end
+        elseif not Policy.mapsReady(maps) then
+            return false
         end
     end
     return true

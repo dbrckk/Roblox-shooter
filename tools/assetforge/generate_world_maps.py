@@ -17,6 +17,9 @@ MATERIALS = {
     "freight_steel": {"base": (124, 141, 142), "metal": 28, "rough": 172, "seed": 17},
     "warehouse_steel": {"base": (160, 159, 145), "metal": 222, "rough": 155, "seed": 43},
     "yard_asphalt": {"base": (115, 117, 110), "metal": 4, "rough": 230, "seed": 91},
+    "yard_concrete": {"base": (148, 148, 140), "metal": 6, "rough": 210, "seed": 121},
+    "painted_metal": {"base": (86, 104, 108), "metal": 34, "rough": 150, "seed": 133},
+    "timber_crate": {"base": (158, 126, 88), "metal": 2, "rough": 205, "seed": 147},
 }
 CHANNELS = ("ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap")
 
@@ -32,6 +35,23 @@ def sample(name, x, y, size, cfg):
         raise_height = (grain * 2.7 + coarse * 3.0 + (3 if stone else 0))
         delta = grain * 13 + coarse * 10 + (18 if stone else 0)
         rough = cfg["rough"] - (20 if stone else 0) + grain * 6
+        metal = cfg["metal"]
+    elif name == "yard_concrete":
+        # Poured concrete: pores, subtle trowel bands and no metallic sheen.
+        pore = hash_noise(x // 4, y // 4, seed + 211) > 236
+        band = math.sin((y + seed) * 0.045) * 1.8
+        raise_height = grain * 1.6 + coarse * 2.2 + band - (6 if pore else 0)
+        delta = grain * 7 + coarse * 8 + (4 if band > 0 else -2) - (14 if pore else 0)
+        rough = cfg["rough"] + (26 if pore else 0) + grain * 5
+        metal = cfg["metal"]
+    elif name == "timber_crate":
+        # Sawn timber grain with knot rings and rough, nonmetallic cells.
+        wave = math.sin((x + seed) * 0.11 + math.sin((y + seed) * 0.031) * 2.2)
+        plank = ((y + seed // 7) % (max(12, size // 5))) <= 2
+        knot = (hash_noise(x // 17, y // 17, seed + 311) > 238)
+        raise_height = grain * 1.4 + coarse * 2.4 + wave * 1.9 - (7 if plank else 0)
+        delta = grain * 8 + coarse * 7 + wave * 9 - (20 if plank else 0) - (16 if knot else 0)
+        rough = cfg["rough"] - (14 if plank else 0) + grain * 6
         metal = cfg["metal"]
     else:
         # Long folded sheet ribs: aligned across repeated 1024px tiles.
@@ -122,7 +142,7 @@ def make_material(name, cfg, out, size):
     seal_tile_edges(height, pixels, size)
 
     normals = pixels["NormalMap"]
-    strength = 0.069 if name != "yard_asphalt" else 0.082
+    strength = 0.069 if name not in ("yard_asphalt", "yard_concrete") else 0.082
     for y in range(size):
         north = ((y - 1) % size) * size
         south = ((y + 1) % size) * size

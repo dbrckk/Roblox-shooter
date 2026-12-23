@@ -21,7 +21,8 @@ from upload_vanguard_models import request_json
 from asset_moderation import verify_asset, await_approval
 
 BASE = "https://apis.roblox.com/assets/v1"
-MATERIALS = ("freight_steel", "warehouse_steel", "yard_asphalt")
+MATERIALS = ("freight_steel", "warehouse_steel", "yard_asphalt",
+             "yard_concrete", "painted_metal", "timber_crate")
 CHANNELS = ("ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap")
 LIMIT = 20_000_000
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -83,7 +84,7 @@ def inspect_assets(folder):
     require(manifest.get("resolution") == [1024, 1024]
             and manifest.get("sets") == list(MATERIALS)
             and manifest.get("channels") == list(CHANNELS),
-            "Only three pinned 1K four-map world materials may be uploaded")
+            "Only pinned 1K four-map world materials may be uploaded")
     result = {}
     for material in MATERIALS:
         result[material] = {}

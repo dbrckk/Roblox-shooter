@@ -1,5 +1,5 @@
 local Policy = require("../src/shared/WorldPbrPolicy")
-assert(#Policy.Materials == 3, "Only three reviewed world surfaces supported")
+assert(#Policy.Materials == 6, "Six reviewed world surfaces supported (three required, three optional)")
 assert(#Policy.Channels == 4, "Full 4-map PBR is mandatory")
 assert(Policy.variantName("freight_steel") == "IronYardPbr_freight_steel")
 assert(Policy.variantName("warehouse_steel") == "IronYardPbr_warehouse_steel")

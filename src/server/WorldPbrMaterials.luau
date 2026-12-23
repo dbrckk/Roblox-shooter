@@ -10,6 +10,7 @@ local Policy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Wo
 local WorldPbr = {}
 local started = false
 local ready = false
+local registered = {}
 
 function WorldPbr.start()
     if started then return end
@@ -25,15 +26,17 @@ function WorldPbr.start()
     local staged = {}
     local ok, problem = pcall(function()
         for _, style in ipairs(Policy.Materials) do
+            local maps = Registry.materials[style.key]
+            if style.optional and not Policy.mapsReady(maps) then continue end
             local variant = Instance.new("MaterialVariant")
             variant.Name = Policy.variantName(style.key)
             variant.BaseMaterial = Enum.Material[style.base]
             variant.StudsPerTile = style.tile
-            local maps = Registry.materials[style.key]
             for _, channel in ipairs(Policy.Channels) do
                 variant[channel] = "rbxassetid://" .. tostring(maps[channel])
             end
             table.insert(staged, variant)
+            registered[style.key] = true
         end
         for _, variant in ipairs(staged) do
             -- Duplicate variants with the same name/base are ambiguous.
@@ -56,7 +59,7 @@ function WorldPbr.start()
 end
 
 function WorldPbr.apply(part, key)
-    if not ready or not part or not part:IsA("BasePart") then return false end
+    if not ready or not registered[key] or not part or not part:IsA("BasePart") then return false end
     for _, style in ipairs(Policy.Materials) do
         if key == style.key and part.Material == Enum.Material[style.base] then
             part.MaterialVariant = Policy.variantName(key)

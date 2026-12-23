@@ -239,6 +239,7 @@ local function buildArena(folder)
     spawn.Transparency = 0
     spawn.Color = P.pale
     spawn.Parent = folder
+    WorldPbr.apply(spawn, "yard_concrete")
 
     local briefing = part(folder, "BRIEFING / rules sign",
         Vector3.new(28, 13, 1), Vector3.new(0, 7, 160), P.dark, Enum.Material.Metal)

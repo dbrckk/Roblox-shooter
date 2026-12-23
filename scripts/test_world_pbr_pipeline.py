@@ -32,8 +32,8 @@ def main():
         check(example["sets"] == list(uploader.MATERIALS)
               and example["channels"] == list(uploader.CHANNELS),
               "Generator / uploader map inventories drifted")
-        check(len(list(short.glob("*.png"))) == 12,
-              "Original source exporter must bake exactly 12 images")
+        check(len(list(short.glob("*.png"))) == 24,
+              "Original source exporter must bake exactly 24 images")
         for material in uploader.MATERIALS:
             color = short / (material + "_ColorMap.png")
             raw = color.read_bytes()
@@ -148,8 +148,8 @@ def main():
                 check(uploader.verify_png(raw), "Flat fixture is a valid 1K image")
         (full / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         info = uploader.inspect_assets(full)
-        check(len(info) == 3
-              and all(len(v) == 4 for v in info.values()), "Atomic 3x4 inventory")
+        check(len(info) == len(uploader.MATERIALS)
+              and all(len(v) == 4 for v in info.values()), "Atomic 6x4 inventory")
 
         module = root / "WorldPbrAssetIds.luau"
         original = "return { ownerUserId = 9774173158 }\n"

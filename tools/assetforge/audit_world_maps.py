@@ -126,6 +126,15 @@ def inspect_material(name, raw_maps, side):
     elif name == "yard_asphalt":
         require(metal["average"] < 20 and rough["average"] > 180,
                 "Asphalt is a rough dielectric, never polished metal")
+    elif name == "yard_concrete":
+        require(metal["average"] < 25 and rough["average"] > 170,
+                "Concrete is a porous rough dielectric")
+    elif name == "painted_metal":
+        require(metal["average"] < 80 and rough["average"] > 115,
+                "Painted metal needs dielectric coating, not polishing chrome")
+    elif name == "timber_crate":
+        require(metal["average"] < 25 and rough["average"] > 160,
+                "Timber crates are rough nonmetallic wood")
     return metrics
 
 
@@ -208,7 +217,8 @@ def main():
     args = ap.parse_args()
     result = audit(args.assets, args.preview, args.report, args.require_1k)
     print("IRON YARD world PBR material audit: OK ("
-          + str(result["resolution"][0]) + "px, 3 materials, 12 maps)")
+          + str(result["resolution"][0]) + "px, " + str(len(MATERIALS)) + " materials, "
+          + str(len(MATERIALS) * len(CHANNELS)) + " maps)")
     for name, channels in result["materials"].items():
         print(name + ": average metalness "
               + str(channels["MetalnessMap"]["average"])

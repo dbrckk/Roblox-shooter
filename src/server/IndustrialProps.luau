@@ -3,6 +3,7 @@
 -- their coarse gameplay colliders so pathfinding and authoritative raycasts
 -- are consistent regardless of graphics detail/LOD.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local WorldPbr = require(script.Parent:WaitForChild("WorldPbrMaterials"))
 local PalletVisualPlan = require(Shared:WaitForChild("PalletVisualPlan"))
 local ForkliftVisualPlan = require(Shared:WaitForChild("ForkliftVisualPlan"))
 local ForkliftDetailArt = require(script.Parent:WaitForChild("ForkliftDetailArt"))
@@ -203,9 +204,10 @@ local function palletStacks(folder, collider, plan)
             Vector3.new(0, 0.22, side * 3.63),
             C.rust, Enum.Material.WoodPlanks, "Detail")
     end
-    item("lower pallet", Vector3.new(8.85, 0.28, 8.9),
+    local lowerPallet = item("lower pallet", Vector3.new(8.85, 0.28, 8.9),
         Vector3.new(0, 0.46, 0),
         C.rust, Enum.Material.WoodPlanks, "Core")
+    WorldPbr.apply(lowerPallet, "timber_crate")
     for row = 1, 2 do
         for column = 1, 2 do
             item("parcel " .. row .. "." .. column,
@@ -260,10 +262,11 @@ local function palletStacks(folder, collider, plan)
         -- handling details; no new pathfinding, collision or bullet cover.
         for _, side in ipairs({ -1, 1 }) do
             for _, face in ipairs({ -1, 1 }) do
-                item("cage upright " .. side .. ":" .. face,
+                local upright = item("cage upright " .. side .. ":" .. face,
                     Vector3.new(0.25, 3.12, 0.25),
                     Vector3.new(side * 4.23, 2.05, face * 4.23),
                     C.charcoal, Enum.Material.Metal, "Core")
+                WorldPbr.apply(upright, "painted_metal")
             end
             item("cage upper rail " .. side,
                 Vector3.new(8.46, 0.22, 0.20),

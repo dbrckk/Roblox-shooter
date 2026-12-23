@@ -41,7 +41,7 @@ for needle in ('p.CanCollide = false', 'p.CanQuery = false', 'p.CanTouch = false
 
 assert "WorldPbr.start()" in map_code
 assert map_code.index("    WorldPbr.start()") < map_code.index("    buildArena(folder)")
-assert 'if not ready or not part or not part:IsA("BasePart")' in material
+assert 'if not ready or not registered[key] or not part or not part:IsA("BasePart")' in material
 assert 'part.Material == Enum.Material[style.base]' in material
 assert 'part.MaterialVariant = Policy.variantName(key)' in material
 assert 'part:SetAttribute("IronYardPbrMaterial", key)' in material
