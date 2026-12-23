@@ -11,6 +11,7 @@ local shared = ReplicatedStorage:WaitForChild("Shared")
 local config = require(shared:WaitForChild("BotConfig"))
 local remotes = require(shared:WaitForChild("PrecisionNet")).getRemotes(true)
 local PracticeMode = require(shared:WaitForChild("PracticeMode"))
+local SoloPlayPolicy = require(shared:WaitForChild("SoloPlayPolicy"))
 local BotService = {}
 local BotVisuals = require(script.Parent:WaitForChild("BotVisuals"))
 local BotAnimation = require(script.Parent:WaitForChild("BotAnimation"))
@@ -856,8 +857,7 @@ end
 
 local function reconcile()
     local humans = #Players:GetPlayers()
-    local targetCount = humans > 0 and math.min(config.MaxBots,
-        math.max(0, config.MaxCombatants - humans)) or 0
+    local targetCount = SoloPlayPolicy.botTarget(humans, config.MaxCombatants, config.MaxBots)
     if Workspace:GetAttribute("IronYardMatchMode") == "DUEL" then
         targetCount = 0
     end
