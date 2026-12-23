@@ -33,11 +33,13 @@ set_weapon = VISUALS.split("function WeaponVisuals:setWeapon", 1)[1].split("func
 assert "self.inspectActive = false" in set_weapon, "Weapon swap must clear inspect"
 
 # F only reaches the visual layer after menus/combat locks are already handled.
-assert "KeyCode.F" in CLIENT
-f_index = CLIENT.index("KeyCode.F")
+import re
+f_match = re.search(r"Enum\.KeyCode\.F\b", CLIENT)
+assert f_match is not None, "Inspect key binding missing"
+f_index = f_match.start()
 guarded = CLIENT.rindex("if combatInputBlocked() then return end", 0, f_index)
 assert guarded > 0, "Inspect must sit behind the combat input guard"
-assert CLIENT.index("visuals:inspect()") > f_index
+assert "visuals:inspect()" in CLIENT[f_index:f_index + 220], "F must call inspect"
 assert "visuals:inspect()" in CLIENT
 assert "visuals:cancelInspect()" in CLIENT
 menu_block = CLIENT.index("GuiService.MenuOpened:Connect(function()")

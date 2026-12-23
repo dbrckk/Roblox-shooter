@@ -135,8 +135,15 @@ assert 'self:_buildFinishCollection(collectionPage)' in hud
 assert "RenderStepped:Connect" not in hud and "BindToRenderStep" not in hud, (
     "Crosshair personalization must not add a frame loop")
 assert "RunService" not in hud, "Crosshair personalization must not add a frame loop"
-assert "RemoteEvent" not in hud and "FireServer" not in hud and "FireClient" not in hud, (
+assert "RemoteEvent" not in hud and "FireClient" not in hud, (
     "Crosshair personalization stays local: no remote")
+# The pre-existing Kit preference save is the only remote allowed in the HUD;
+# crosshair attributes must never be routed through it.
+remote_block = hud.split("local function saveSetting", 1)[1].split("function HudController", 1)[0]
+assert "FireServer" in remote_block and 'FindFirstChild("IronYardKit")' in remote_block, (
+    "Kit preference save remote missing")
+assert "Crosshair" not in remote_block and "CROSSHAIR" not in remote_block, (
+    "Crosshair personalization must never reach the Kit remote")
 print("SET: CROSSHAIR entry, three steppers, preview and BACK: OK")
 
 # --------------------------------------------------------------------------
