@@ -968,3 +968,8 @@ commandes, contraste du badge de série et FPS restent à observer en Studio.
 
 - `WeaponDetailPlan` ajoute VectorSMG (0 pièce en ECO, 6 en BALANCED, 12 en QUALITY) : incrustations de boîtier, attaches de garde-main, talon de crosse, nervure de poignée avant, renforts de crosse teintés, rail supérieur, plaque de chargeur, collier de canon et pont de mire. Tous les viewmodels procéduraux des 8 armes disposent désormais d’un plan tiercé mis en cache.
 - Preuves locales : `test_weapon_detail_plan.luau` (8 armes, ECO long fusil zéro, cache LOD), `check_weapon_presentation_contract.py`, compilation OK. Recette Roblox : cadrage VectorSMG en ADS, absence d’occlusion du réticule, changement de preset en manche et charge Android à vérifier en moteur.
+
+## Ambiance d’arène — exposition, saturation et brume (23 décembre 2026)
+
+- `src/shared/ArenaMoodPolicy.luau` définit cinq profils distincts et bornés (exposition ±0,08, saturation 0,95–1,06, densité 1,00–1,16, brume jusqu’à +0,06) appliqués par `EnvironmentLighting` par-dessus `RenderPipelinePolicy` : YARD neutre, SORTING plus frais, FOUNDRY chaud et poussiéreux, SKY plus clair, DOCK brumeux.
+- Preuves locales : `test_arena_mood_policy.luau`, `check_arena_mood_contract.py`, `check_visual_identity.py`, `check_render_pipeline_contract.py`, compilation OK. Aucune capture ni mesure moteur : la cohérence visuelle des cinq arènes en ECO/BALANCED/QUALITY reste à vérifier dans Roblox.

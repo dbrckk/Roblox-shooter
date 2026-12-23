@@ -23,6 +23,10 @@ Roblox n'expose pas de TAA réglable par script, ni de motion blur par vélocit�
 - **Ombres de contact** : approximation par pool de parts sombres sous les personnages, pas une occlusion ambiante par pixel.
 - **Profondeur de champ** : désactivée en jeu (flou de visée interdit) ; réservée aux futurs menus si nécessaire.
 
+## Ambiance par arène
+
+`src/shared/ArenaMoodPolicy.luau` (pur, testé) applique sur le pipeline de preset un décalage d'exposition, un facteur de saturation et de densité de l'atmosphère, et un ajout de brume par arène : `YARD` neutre, `SORTING` légèrement plus frais et brumeux, `FOUNDRY` plus chaud et poussiéreux, `SKY` plus clair en altitude, `DOCK` brume côtière. `EnvironmentLighting` multiplie/ajoute ces valeurs aux réglages du preset ; aucune géométrie, collision ou valeur de gameplay n'est touchée. Preuves : `scripts/test_arena_mood_policy.luau`, `scripts/check_arena_mood_contract.py`. Vérification visuelle en Roblox (captures des 5 arènes en ECO/BALANCED/QUALITY) à faire.
+
 ## Budgets par preset
 
 | Preset | Bloom | Ombres de contact | SunRays | IBL diffus / spéculaire |

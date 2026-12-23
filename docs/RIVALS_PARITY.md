@@ -85,6 +85,8 @@ Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_cont
 
 - **Détails 3D de VectorSMG** : `WeaponDetailPlan` couvre les **8 armes** avec un plan tiercé pour VectorSMG (0/6/12 pièces ECO/BALANCED/QUALITY : incrustations de boîtier, attaches de garde-main, talon de crosse, nervure de poignée avant, renforts de crosse, rail supérieur, plaque de chargeur, collier de canon, pont de mire). Preuves : `test_weapon_detail_plan.luau`, `check_weapon_presentation_contract.py`, compilation OK. Recette Roblox : inspecter VectorSMG dans les trois presets et vérifier l’absence de pièce flottante ou masquant le réticule.
 
+- **Ambiance lumineuse par arène** : `ArenaMoodPolicy` ajoute cinq profils bornés (YARD neutre, SORTING frais, FOUNDRY chaud/poussiéreux, SKY clair, DOCK brumeux) appliqués en exposition, saturation, densité et brume par `EnvironmentLighting` par-dessus le preset graphique. Preuves : `test_arena_mood_policy.luau`, `check_arena_mood_contract.py`, `check_visual_identity.py`, `check_render_pipeline_contract.py`, compilation OK. Recette Roblox : comparer les 5 arènes en ECO/BALANCED/QUALITY et vérifier qu’aucune ne devient sombre ou illisible.
+
 ## Preuves locales par pilier (23 décembre 2026)
 
 | Pilier | État local | Preuves | Reste à valider en Roblox |

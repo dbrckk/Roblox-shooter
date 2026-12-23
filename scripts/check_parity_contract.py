@@ -41,6 +41,7 @@ def main():
         "./luau scripts/test_hub_navigation.luau",
         "./luau scripts/test_frame_time_stats.luau",
         "./luau scripts/test_weapon_variant_finish.luau",
+        "./luau scripts/test_arena_mood_policy.luau",
         "python3 scripts/check_profile_contract.py",
         "python3 scripts/check_gun_game_contract.py",
         "python3 scripts/check_leaderboard_contract.py",

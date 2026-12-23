@@ -37,6 +37,7 @@ sunRays.Enabled = false
 
 local Plan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DuelSpawnPlan"))
 local YardStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("YardStyle"))
+local ArenaMoodPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArenaMoodPolicy"))
 local settings = nil
 local function applyGraphics()
     settings = Profile.get(player:GetAttribute("IronYardGraphicsPreset"), touch)
@@ -69,13 +70,14 @@ local function applyGraphics()
     bloom.Threshold = pipeline.bloomThreshold
     grade.Brightness = pipeline.brightness
     grade.Contrast = pipeline.contrast
-    grade.Saturation = pipeline.saturation
-    Lighting.ExposureCompensation = pipeline.exposure
+    local mood = ArenaMoodPolicy.get(arena)
+    grade.Saturation = pipeline.saturation * mood.saturation
+    Lighting.ExposureCompensation = pipeline.exposure + mood.exposure
     Lighting.ShadowSoftness = pipeline.shadowSoftness
     Lighting.EnvironmentDiffuseScale = pipeline.environmentDiffuse
     Lighting.EnvironmentSpecularScale = pipeline.environmentSpecular
-    atmosphere.Density = pipeline.atmosphereDensity
-    atmosphere.Haze = pipeline.atmosphereHaze
+    atmosphere.Density = pipeline.atmosphereDensity * mood.density
+    atmosphere.Haze = pipeline.atmosphereHaze + mood.haze
     atmosphere.Glare = pipeline.atmosphereGlare
     sunRays.Enabled = pipeline.sunRays
 end
