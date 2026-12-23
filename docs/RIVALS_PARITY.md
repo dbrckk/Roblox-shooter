@@ -53,6 +53,7 @@ python3 scripts/check_parity_contract.py
 
 - **Visibilité de la boucle économique** : `ScrapRewards` centralise les montants (5 par élimination, 40 par victoire, 10 par manche terminée). Les résultats affichent `+X SCRAP` et le solde total ; le hub affiche le solde et le nombre de contrats prêts à réclamer. `IronYardRoundScrap` est remis à zéro à chaque manche.
 - **Boutique et collection** : aperçu 3D de l'AR-24 équipé (wrap et charme visibles) et nuanciers de couleurs par article, y compris avant achat.
+- **Caisses** : page `CAISSES` dans la base du hub (Salvage Crate 200, Foundry Crate 650), tirage serveur, nom du dernier objet obtenu, doublon remboursé et aperçu 3D. Avant ce lot, les caisses existaient côté serveur mais étaient inaccessibles en jeu.
 - **Contrats** : noms localisés FR/EN (`Contracts.label`) avec période QUOTIDIEN/HEBDO affichée.
 - **Fiabilité DataStore** : en cas d'échec de chargement temporaire, `ProfileService` réessaie jusqu'à trois fois (2 s puis 4 s) sans écraser un état plus récent déjà écrit.
 - **Contrats statiques** : les contrats réticule et inspection d'arme, devenus obsolètes, sont réalignés sur le code actuel (seul le remote de préférences Kit est autorisé dans le HUD ; touche F vérifiée par expression exacte).
@@ -64,7 +65,7 @@ Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_cont
 À valider sur un vrai serveur Roblox, avec accès API DataStore activé :
 
 1. **Profil** : jouer une manche FFA, vérifier `IronYardScrap` qui augmente, acheter un wrap dans la boutique, l'équiper, le voir sur le viewmodel ; relancer le client et vérifier que SCRAP et cosmétiques sont conservés.
-2. **Caisses** : ouvrir les deux caisses, vérifier le tirage serveur et le remboursement en cas de doublon.
+2. **Caisses** : ouvrir `MENU → BASE → CAISSES`, ouvrir les deux caisses, vérifier le nom du dernier objet, le tirage serveur et le remboursement en cas de doublon.
 3. **Contrats et passe** : jouer une manche avec au moins 2 joueurs, vérifier la progression `IronYardMission_*`, réclamer un contrat, réclamer un palier de passe.
 4. **Gun Game** : 2 joueurs minimum dans une manche publique, choisir « NEXT MODE · GUN GAME » au hub, vérifier l'arme imposée à chaque élimination, le HUD `STAGE x/7` et la victoire au couteau.
 5. **Classé** : activer `workspace:SetAttribute("IronYardRankedEnabled", true)` uniquement en environnement de test multi-clients, jouer un duel classé, vérifier `IronYardLeaderboard` et `IronYardScrap`/titres.
