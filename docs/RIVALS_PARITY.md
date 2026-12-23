@@ -69,6 +69,8 @@ Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_cont
 
 - **Jeu solo contre l'IA** : `SoloPlayPolicy` autorise FFA et Gun Game dès 1 humain, plafonne le remplissage à 3 bots en solo (4 en multi), et `MatchService` publie `IronYardSoloActive`. Le hub libelle « SOLO VS IA » sur les modes, le HUD ajoute « SOLO VS IA » en manche live et guide vers le hub quand la recherche de duel ne trouve personne, les résultats marquent la manche. Preuves : `test_solo_play_policy.luau`, `check_solo_contract.py`, `test_operator_hub.py`. Recette Roblox : lancer seul, vérifier 3 bots, choisir Gun Game au hub sans « 2 JOUEURS MINIMUM », terminer l'échelle avant le chrono, vérifier HUD/résultats et la charge CPU.
 
+- **Pipeline de rendu** : `RenderPipelinePolicy` pilote tone mapping, bloom, IBL, ombres douces et budgets par preset ; `ArenaArt` crée `IronYardSky` (6 faces) et l'IBL en `Future` ; `EnvironmentLighting` applique les profils ; `ContactShadow.client.luau` ajoute un pool local d'ombres de contact (ECO coupé). PBR étendu à 6 familles (3 requises + 3 optionnelles avec fallback natif). Limites documentées : pas de TAA ni motion blur par script dans Roblox (`docs/RENDERING_PIPELINE.md`). Preuves : `test_render_pipeline_policy.luau`, `test_contact_shadow_policy.luau`, `test_world_pbr_policy.luau`, `check_render_pipeline_contract.py`, `test_world_pbr_pipeline.py`. Recette Roblox : captures avant/après 1080p et Galaxy A52, contrôle du ciel/reflets/bloom/ombres, repli ECO, P95/P99.
+
 ## Preuves locales par pilier (23 décembre 2026)
 
 | Pilier | État local | Preuves | Reste à valider en Roblox |
