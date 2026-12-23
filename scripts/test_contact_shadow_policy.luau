@@ -1,0 +1,13 @@
+local P = require("../src/shared/ContactShadowPolicy")
+local function eq(a,e,n) assert(a==e,(n or "value")..": attendu "..tostring(e)..", reçu "..tostring(a)) end
+eq(P.MAX_BLOBS, 8, "plafond global")
+eq(P.budget("ECO", false), 0, "ECO")
+eq(P.budget("BALANCED", false), 4, "desktop équilibré")
+eq(P.budget("QUALITY", false), 6, "desktop qualité")
+eq(P.budget("BALANCED", true), 2, "mobile équilibré")
+eq(P.budget("QUALITY", true), 2, "mobile qualité")
+eq(P.shouldUpdate(0, 0.5), false, "pas avant intervalle")
+eq(P.shouldUpdate(0.11, 0), true, "intervalle écoulé")
+eq(P.opacity("QUALITY", 0), 0.34, "opacité qualité")
+eq(P.opacity("BALANCED", 3), 0.22, "opacité max")
+print("IRON YARD contact shadow policy: OK")

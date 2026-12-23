@@ -60,6 +60,7 @@ jobs:
           ./luau scripts/test_hud_layout.luau
           ./luau scripts/test_solo_play_policy.luau
           ./luau scripts/test_render_pipeline_policy.luau
+          ./luau scripts/test_contact_shadow_policy.luau
           ./luau scripts/test_mode_catalog.luau
           ./luau scripts/test_gun_game.luau
           ./luau scripts/test_league.luau
