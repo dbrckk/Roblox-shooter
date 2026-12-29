@@ -43,15 +43,30 @@ local function rootOf(model)
     return root
 end
 
-local function candidates()
-    local list = {}
-    local seen = {}
+-- The 10 Hz refresh reuses one bounded candidate list and a small pool of
+-- entry tables. Only the table length is trimmed, so steady-state refresh
+-- allocates nothing beyond Roblox's own property snapshots.
+local list = {}
+local spare = {}
+local seen = {}
+local filterList = {}
+
+local function candidates(eye)
+    table.clear(seen)
+    local count = 0
     local function add(model)
         if not model or seen[model] then return end
         local root = rootOf(model)
         if not root then return end
         seen[model] = true
-        table.insert(list, { model = model, root = root })
+        count += 1
+        local entry = list[count]
+        if not entry then
+            entry = table.remove(spare) or {}
+            list[count] = entry
+        end
+        entry.model = model
+        entry.root = root
     end
     add(player.Character)
     for _, candidate in ipairs(Players:GetPlayers()) do
@@ -63,14 +78,13 @@ local function candidates()
             if child:IsA("Model") and child:GetAttribute("IsArenaBot") == true then add(child) end
         end
     end
-    table.sort(list, function(a, b)
-        local eye = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.Position
-        if not eye then return a.root.Name < b.root.Name end
-        local da = (a.root.Position - eye).Magnitude
-        local db = (b.root.Position - eye).Magnitude
-        if da ~= db then return da < db end
-        return a.root.Name < b.root.Name
-    end)
+    for i = #list, count + 1, -1 do
+        spare[#spare + 1] = list[i]
+        list[i] = nil
+    end
+    if eye then
+        Policy.order(list, eye.X, eye.Y, eye.Z)
+    end
     return list
 end
 
@@ -85,11 +99,15 @@ local function refresh()
         if i > budget then blob.Transparency = 1 end
     end
     if budget <= 0 then return end
-    local list = candidates()
+    -- One camera read per refresh: the sort never queries the camera.
+    local camera = Workspace.CurrentCamera
+    local eye = camera and camera.CFrame.Position
+    local candidatesList = candidates(eye)
     for i, blob in ipairs(blobs) do
-        local entry = list[i]
+        local entry = candidatesList[i]
         if i <= budget and entry then
-            rayParams.FilterDescendantsInstances = { entry.model }
+            filterList[1] = entry.model
+            rayParams.FilterDescendantsInstances = filterList
             local origin = entry.root.Position + Vector3.new(0, 2, 0)
             local hit = Workspace:Raycast(origin, Vector3.new(0, -7, 0), rayParams)
             if hit then
@@ -117,5 +135,7 @@ script.Destroying:Connect(function()
     connection:Disconnect()
     for _, blob in ipairs(blobs) do blob:Destroy() end
     table.clear(blobs)
+    table.clear(list)
+    table.clear(spare)
     if folder and folder.Parent == Workspace then folder:Destroy() end
 end)

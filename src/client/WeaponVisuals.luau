@@ -1441,7 +1441,10 @@ function WeaponVisuals:_render(deltaTime)
     local magazineDip = self.magazineDipBlend
     local reloadPose = self.reloadBlend * math.sin(math.pi * progress * 0.93)
 
-    local character = game:GetService("Players").LocalPlayer.Character
+    -- The Players service is resolved once at module load: looking it up on
+    -- every rendered frame was pure overhead. Character parts still refresh
+    -- each frame so a respawn is picked up immediately.
+    local character = Players.LocalPlayer.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local rootPart = character and character:FindFirstChild("HumanoidRootPart")
     local moving = 0
