@@ -11,6 +11,7 @@
 | Profondeur atmosphérique | `Atmosphere` (densité, brume, éclat) et brouillard de carte | `src/client/EnvironmentLighting.client.luau`, `src/server/MapService.luau` |
 | Reflets | Reflets d'environnement du ciel + `MaterialVariant` PBR (Color/Normal/Roughness/Metalness) | `src/server/WorldPbrMaterials.luau`, `src/client/WorldPbrClient.client.luau` |
 | Ombres de contact | Pool local de 8 parts plates sous joueurs et bots, sans collision/raycast serveur, coupé en ECO | `src/client/ContactShadow.client.luau`, `src/shared/ContactShadowPolicy.luau` |
+| Poussière de contacts | Pool local de 8 parts maximum pour pas, glissade et atterrissage sur surfaces meubles, sans collision/requête/ombre, coupé en ECO | `src/client/FootstepDust.luau`, `src/shared/FootstepDustPolicy.luau` |
 | Rayons du soleil | `SunRaysEffect` discret, uniquement en QUALITY desktop | `src/client/EnvironmentLighting.client.luau` |
 | PBR monde | 3 familles requises (`freight_steel`, `warehouse_steel`, `yard_asphalt`) + 3 optionnelles (`yard_concrete`, `painted_metal`, `timber_crate`) avec fallback natif si les IDs propriétaires manquent | `src/shared/WorldPbrPolicy.luau`, `tools/assetforge/generate_world_maps.py` |
 
@@ -29,16 +30,20 @@ Roblox n'expose pas de TAA réglable par script, ni de motion blur par vélocit�
 
 ## Budgets par preset
 
-| Preset | Bloom | Ombres de contact | SunRays | IBL diffus / spéculaire |
-| --- | --- | --- | --- | --- |
-| ECO | non | 0 | non | 0,45 / 0,25 |
-| BALANCED mobile | non | 2 | non | 0,55 / 0,40 |
-| QUALITY mobile | non | 2 | non | 0,62 / 0,50 |
-| BALANCED desktop | oui (0,04) | 4 | non | 0,68 / 0,55 |
-| QUALITY desktop | oui (0,09) | 6 | oui | 0,78 / 0,85 |
+| Preset | Bloom | Ombres de contact | Poussière de contacts | SunRays | IBL diffus / spéculaire |
+| --- | --- | --- | --- | --- | --- |
+| ECO | non | 0 | 0 | non | 0,45 / 0,25 |
+| BALANCED mobile | non | 2 | 2 | non | 0,55 / 0,40 |
+| QUALITY mobile | non | 2 | 3 | non | 0,62 / 0,50 |
+| BALANCED desktop | oui (0,04) | 4 | 4 | non | 0,68 / 0,55 |
+| QUALITY desktop | oui (0,09) | 6 | 6 | oui | 0,78 / 0,85 |
 
 ## Vérifications et recette manuelle
 
 - Local / CI : compilation Luau, `scripts/test_render_pipeline_policy.luau`, `scripts/test_contact_shadow_policy.luau`, `scripts/test_world_pbr_policy.luau`, `scripts/test_world_pbr_pipeline.py`, `scripts/check_render_pipeline_contract.py`, `scripts/check_visual_identity.py`, `scripts/check_world_pbr_coverage.py`.
 - Roblox (obligatoire, non exécuté en CI) : captures avant/après en 1080p PC et Galaxy A52, contrôle du ciel et des reflets, bloom discret en QUALITY, ombres de contact sous joueur/bots, repli ECO sans bloom/ombres/SunRays, mesure P95/P99 (cible 16,7 ms PC, 33,3 ms Galaxy A52), absence de régression sur collisions, hitboxes et raycasts.
 - Les familles PBR optionnelles ne s'activent qu'après upload propriétaire des 24 images générées et mise à jour de `src/shared/WorldPbrAssetIds.luau` ; aucun ID n'est inventé.
+
+## Poussière de pas, glissade et atterrissage
+
+`src/shared/FootstepDustPolicy.luau` (pur, testé) réutilise l'identité de matière de `CombatVfxProfile.surfaceKind` : seules les surfaces meubles `STONE` et `EARTH` soulèvent une poussière brève, avec budgets 0/2/3/4/6 et un pool maximal de 8 `Part` locales. `src/client/FootstepDust.luau` crée ses parts à la demande (aucune en ECO), sans collision, requête, toucher, ombre, lumière, `Tween`, `Debris` ni réseau. Le cadencement vient de `MovementAudio` (`contactListener` sur `STEP`, `LANDING`, `SLIDE`) et l'avancement du pool est appelé par le pas caméra existant : aucune boucle supplémentaire, aucun raycast. Preuves : `scripts/test_footstep_dust_policy.luau`, `scripts/check_footstep_dust_contract.py`. Vérification visuelle en Roblox à faire.

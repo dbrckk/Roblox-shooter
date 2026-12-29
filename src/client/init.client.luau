@@ -26,6 +26,7 @@ local PrecisionNet = require(shared:WaitForChild("PrecisionNet"))
 local HudController = require(script:WaitForChild("HudController"))
 local WeaponVisuals = require(script:WaitForChild("WeaponVisuals"))
 local MovementAudio = require(script:WaitForChild("MovementAudio"))
+local FootstepDust = require(script:WaitForChild("FootstepDust"))
 
 local remotes = PrecisionNet.getRemotes(false)
 local currentWeaponId = "AssaultRifle"
@@ -181,6 +182,8 @@ hud = HudController.new(player, gui, WeaponConfig, {
 
 local visuals = WeaponVisuals.new(WeaponConfig)
 local movementAudio = MovementAudio.new()
+-- The local dust layer consumes the audio contact cadence (no second loop).
+movementAudio.contactListener = FootstepDust.emit
 
 local function enforceFirstPerson()
 	player.CameraMinZoomDistance = 0.5
@@ -1131,6 +1134,7 @@ local function updateCameraFeel(deltaTime)
     local slideRemaining = math.max(0, localSlidingUntil - now)
     local sliding = slideRemaining > 0
     movementAudio:update(followingPlayer and humanoid or nil, root, slideRemaining, deltaTime, now)
+    FootstepDust.step(now)
     local motionHumanoid = followingPlayer and not GuiService.ReducedMotionEnabled and humanoid or nil
     if cameraMotion.humanoid ~= motionHumanoid then
         cameraMotion.humanoid = motionHumanoid

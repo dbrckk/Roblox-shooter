@@ -64,6 +64,7 @@ function MovementAudio.new()
         descentSpeed = 0,
         shotGain = 1,
         releaseAt = -math.huge,
+        contactListener = nil,
     }, MovementAudio)
 end
 
@@ -76,11 +77,24 @@ function MovementAudio:duckForShot(weaponId, now)
     self.group.Volume = self.shotGain
 end
 
-function MovementAudio:_updateSlide(floor, speed, remaining, dt)
+-- Cosmetic contact callback: the local dust layer consumes the exact same
+-- step, landing and slide events as the audio mix, so both stay in cadence.
+-- The movement update owns the cadence; no second stride counter exists.
+function MovementAudio:_contact(kind, materialName, root, humanoid, strength)
+    local listener = self.contactListener
+    if not listener or not root or not humanoid then return end
+    local foot = Vector3.new(root.Position.X,
+        root.Position.Y - (root.Size.Y * 0.5 + humanoid.HipHeight),
+        root.Position.Z)
+    listener(kind, materialName, foot, strength)
+end
+
+function MovementAudio:_updateSlide(floor, speed, remaining, dt, root, humanoid)
     local surface
     local strength = math.clamp((speed - 8) / (MovementConfig.slideSpeed - 8), 0, 1)
     if remaining > 0 and strength > 0 and floor ~= Enum.Material.Air and floor ~= Enum.Material.Water then
         surface = SurfaceProfile.surfaceKind(floor.Name)
+        self:_contact("SLIDE", floor.Name, root, humanoid, strength)
     end
 
     local endFade = math.min(remaining / 0.10, 1)
@@ -143,7 +157,7 @@ function MovementAudio:update(humanoid, root, slideRemaining, dt, now)
     local floor = humanoid.FloorMaterial
     local velocity = root.AssemblyLinearVelocity
     local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
-    self:_updateSlide(floor, speed, slideRemaining, dt)
+    self:_updateSlide(floor, speed, slideRemaining, dt, root, humanoid)
     if floor == Enum.Material.Air then
         self.descentSpeed = math.max(0, -velocity.Y)
         self.strideProgress = 0.65
@@ -160,6 +174,7 @@ function MovementAudio:update(humanoid, root, slideRemaining, dt, now)
     if descentSpeed > 18 and dt <= 0.12 then
         local impact = math.clamp((descentSpeed - 18) / 72, 0, 1)
         ContactAudio.play(self.landingVoice, floor.Name, 0.11 + 0.22 * impact, 0.84 - 0.09 * impact, -2)
+        self:_contact("LANDING", floor.Name, root, humanoid, impact)
         self.strideProgress = 0.2
         return
     end
@@ -178,6 +193,7 @@ function MovementAudio:update(humanoid, root, slideRemaining, dt, now)
     self.stepIndex = self.stepIndex % #self.stepVoices + 1
     local speedVariation = self.stepIndex == 1 and 0.97 or 1.03
     ContactAudio.play(self.stepVoices[self.stepIndex], floor.Name, 0.10 + 0.10 * pace, speedVariation, 0)
+    self:_contact("STEP", floor.Name, root, humanoid, pace)
 end
 
 return MovementAudio

@@ -38,6 +38,8 @@ def main():
         "./luau scripts/test_solo_play_policy.luau",
         "./luau scripts/test_render_pipeline_policy.luau",
         "./luau scripts/test_contact_shadow_policy.luau",
+        "./luau scripts/test_footstep_dust_policy.luau",
+        "python3 scripts/check_footstep_dust_contract.py",
         "./luau scripts/test_hub_navigation.luau",
         "./luau scripts/test_frame_time_stats.luau",
         "./luau scripts/test_weapon_variant_finish.luau",

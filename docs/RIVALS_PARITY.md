@@ -89,6 +89,8 @@ Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_cont
 
 - **Carte de finisher et mouvement réduit** : `FinisherCardMotionPolicy` planifie l’entrée de la carte (0,25 s, montée 0,02, maintien 2,4 s) et un mode mouvement réduit immédiat (0,01 s, sans glissement, maintien 2 s), respecté par `FinisherCard` via `GuiService.ReducedMotionEnabled` avec repli sûr si la propriété est indisponible. Preuves : `test_finisher_card_motion.luau`, `check_finisher_card_motion_contract.py`, compilation OK. Recette Roblox : gagner une manche avec un finisher équipé, activer puis désactiver « Réduire les animations » dans les paramètres, vérifier l’entrée et la disparition de la carte.
 
+- **Poussière de pas, glissade et atterrissage** : `FootstepDustPolicy` fixe les budgets 0/2/3/4/6 et les surfaces meubles (`STONE`, `EARTH`) ; `FootstepDust.luau` ne manipule qu'un pool de 8 `Part` locales non physiques, sans requête, ombre, lumière, `Tween`, `Debris` ni réseau, et aucune part n'est créée en ECO. Le cadencement est emprunté à `MovementAudio` (`contactListener`) et avancé par le pas caméra existant, sans boucle supplémentaire. Preuves : `test_footstep_dust_policy.luau`, `check_footstep_dust_contract.py`, compilation OK. Recette Roblox : comparer les trois presets en marche, sprint, glissade et atterrissage, vérifier l'absence de poussière en ECO et la discrétion autour du réticule.
+
 ## Preuves locales par pilier (23 décembre 2026)
 
 | Pilier | État local | Preuves | Reste à valider en Roblox |
