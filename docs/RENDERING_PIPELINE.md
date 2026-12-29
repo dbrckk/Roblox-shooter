@@ -10,7 +10,7 @@
 | Bloom | `BloomEffect` avec intensité, taille et seuil par preset | `src/client/EnvironmentLighting.client.luau` |
 | Profondeur atmosphérique | `Atmosphere` (densité, brume, éclat) et brouillard de carte | `src/client/EnvironmentLighting.client.luau`, `src/server/MapService.luau` |
 | Reflets | Reflets d'environnement du ciel + `MaterialVariant` PBR (Color/Normal/Roughness/Metalness) | `src/server/WorldPbrMaterials.luau`, `src/client/WorldPbrClient.client.luau` |
-| Ombres de contact | Pool local de 8 parts plates sous joueurs et bots, sans collision/raycast serveur, coupé en ECO | `src/client/ContactShadow.client.luau`, `src/shared/ContactShadowPolicy.luau` |
+| Ombres de contact | Pool local de 8 parts plates sous joueurs et bots, sans collision/raycast serveur, coupé en ECO ; tri par distance précalculée sans allocation par rafraîchissement | `src/client/ContactShadow.client.luau`, `src/shared/ContactShadowPolicy.luau` |
 | Particules ambiantes | Pool local de 10 parts maximum (poussière YARD/SORTING, braises FOUNDRY, brume SKY/DOCK), cadence par preset, coupé en ECO, aucun dégât ni collision | `src/client/ArenaAmbience.client.luau`, `src/shared/ArenaAmbiencePolicy.luau` |
 | Rayons du soleil | `SunRaysEffect` discret, uniquement en QUALITY desktop | `src/client/EnvironmentLighting.client.luau` |
 | PBR monde | 3 familles requises (`freight_steel`, `warehouse_steel`, `yard_asphalt`) + 3 optionnelles (`yard_concrete`, `painted_metal`, `timber_crate`) avec fallback natif si les IDs propriétaires manquent | `src/shared/WorldPbrPolicy.luau`, `tools/assetforge/generate_world_maps.py` |
@@ -36,6 +36,10 @@ Roblox n'expose pas de TAA réglable par script, ni de motion blur par vélocit�
 
 Preuves : `scripts/test_arena_ambience_policy.luau`, `scripts/check_arena_ambience_contract.py`. Vérification visuelle en Roblox (cinq arènes, trois presets, absence de gêne au réticule) à faire.
 
+## Budget des ombres de contact et des lectures par image
+
+`ContactShadowPolicy.order` calcule une seule distance au carré par candidat (œil fourni une fois, aucun appel à `Workspace.CurrentCamera` dans le comparateur) puis trie par distance croissante et ordre de découverte. `ContactShadow.client.luau` réutilise une liste de candidats bornée, un ensemble `seen` vidé par `table.clear` et un petit sac de tables d'entrée : le rafraîchissement à 10 Hz n'alloue plus de table ni de tri par tick. `init.client.luau` ne résout plus les parties du personnage qu'une fois par image dans le pas caméra, et `WeaponVisuals:_render` lit le service `Players` mis en cache au chargement du module. Ces trois suppressions sont vérifiées par `scripts/check_render_pipeline_contract.py` et `scripts/check_frame_budget_contract.py` (structure uniquement : aucun gain de FPS n'est mesuré ici).
+
 ## Budgets par preset
 
 | Preset | Bloom | Ombres de contact | Particules | SunRays | IBL diffus / spéculaire |
@@ -48,6 +52,6 @@ Preuves : `scripts/test_arena_ambience_policy.luau`, `scripts/check_arena_ambien
 
 ## Vérifications et recette manuelle
 
-- Local / CI : compilation Luau, `scripts/test_render_pipeline_policy.luau`, `scripts/test_contact_shadow_policy.luau`, `scripts/test_world_pbr_policy.luau`, `scripts/test_world_pbr_pipeline.py`, `scripts/check_render_pipeline_contract.py`, `scripts/check_visual_identity.py`, `scripts/check_world_pbr_coverage.py`.
+- Local / CI : compilation Luau, `scripts/test_render_pipeline_policy.luau`, `scripts/test_contact_shadow_policy.luau`, `scripts/test_world_pbr_policy.luau`, `scripts/test_world_pbr_pipeline.py`, `scripts/check_render_pipeline_contract.py`, `scripts/check_frame_budget_contract.py`, `scripts/check_visual_identity.py`, `scripts/check_world_pbr_coverage.py`.
 - Roblox (obligatoire, non exécuté en CI) : captures avant/après en 1080p PC et Galaxy A52, contrôle du ciel et des reflets, bloom discret en QUALITY, ombres de contact sous joueur/bots, repli ECO sans bloom/ombres/SunRays, mesure P95/P99 (cible 16,7 ms PC, 33,3 ms Galaxy A52), absence de régression sur collisions, hitboxes et raycasts.
 - Les familles PBR optionnelles ne s'activent qu'après upload propriétaire des 24 images générées et mise à jour de `src/shared/WorldPbrAssetIds.luau` ; aucun ID n'est inventé.

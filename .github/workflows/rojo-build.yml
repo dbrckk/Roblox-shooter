@@ -325,6 +325,7 @@ jobs:
           python3 scripts/check_mode_request_contract.py
           python3 scripts/check_hub_navigation_contract.py
           python3 scripts/check_render_pipeline_contract.py
+          python3 scripts/check_frame_budget_contract.py
           python3 scripts/check_perf_probe_contract.py
           python3 scripts/check_surface_vfx_contract.py
           python3 scripts/check_weapon_variant_finish_contract.py
