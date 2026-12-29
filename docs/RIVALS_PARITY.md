@@ -89,6 +89,8 @@ Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_cont
 
 - **Carte de finisher et mouvement réduit** : `FinisherCardMotionPolicy` planifie l’entrée de la carte (0,25 s, montée 0,02, maintien 2,4 s) et un mode mouvement réduit immédiat (0,01 s, sans glissement, maintien 2 s), respecté par `FinisherCard` via `GuiService.ReducedMotionEnabled` avec repli sûr si la propriété est indisponible. Preuves : `test_finisher_card_motion.luau`, `check_finisher_card_motion_contract.py`, compilation OK. Recette Roblox : gagner une manche avec un finisher équipé, activer puis désactiver « Réduire les animations » dans les paramètres, vérifier l’entrée et la disparition de la carte.
 
+- **Particules ambiantes par arène** : `ArenaAmbiencePolicy` fixe cinq identités (poussière YARD/SORTING, braises FOUNDRY, brume SKY, embruns DOCK) avec budgets 0/3/4/5/8 selon preset et mobile ; `ArenaAmbience.client.luau` n'entretient un pool de 10 parts maximum et une boucle 30 Hz que tant qu'une particule est visible, sans collision, requête, ombre, lumière, `Tween`, `Debris`, rayon ni réseau. En ECO aucun budget n'est alloué. Preuves : `test_arena_ambience_policy.luau`, `check_arena_ambience_contract.py`, `check_parity_contract.py`. Recette Roblox : comparer les cinq arènes en ECO/BALANCED/QUALITY, vérifier l'absence de particules en ECO, la discrétion autour du réticule et la tenue du P95.
+
 ## Preuves locales par pilier (23 décembre 2026)
 
 | Pilier | État local | Preuves | Reste à valider en Roblox |
