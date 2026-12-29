@@ -1,5 +1,8 @@
 -- IRON YARD: authoritative elimination ticker.
 -- Entries arrive from the server only; clients cannot forge another player's kill.
+-- The rows are pooled once at start-up: an elimination updates an existing row
+-- and replays its tweens instead of creating ~10 Instances and destroying them
+-- a few seconds later. No per-frame loop and no per-elimination allocation.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -9,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local PracticeMode = require(Shared:WaitForChild("PracticeMode"))
 local KillFeedPolicy = require(Shared:WaitForChild("KillFeedPolicy"))
+local KillFeedRowPool = require(Shared:WaitForChild("KillFeedRowPool"))
 local player = Players.LocalPlayer
 local remotes = require(Shared:WaitForChild("PrecisionNet")).getRemotes(false)
 local gui = Instance.new("ScreenGui")
@@ -48,6 +52,10 @@ layout.Parent = frame
 local entries = {}
 local serial = 0
 local MAX_ENTRIES = touch and 2 or 4
+local FEED_SECONDS = 5
+local FADE_SECONDS = 0.28
+local pool = KillFeedRowPool.create(MAX_ENTRIES)
+local rows = {}
 
 local function updateFeedLayout()
     gui.Enabled = not PracticeMode.active(player)
@@ -104,32 +112,25 @@ local function textLabel(parent, name, position, size, alignment, sizePx, color)
     return label
 end
 
-local function addEntry(info)
-    if PracticeMode.active(player) then return end
-    local row = KillFeedPolicy.describe(info, player.UserId)
-    if not row then return end
-
-    serial += 1
-    local accent = Color3.fromRGB(table.unpack(row.accent))
-    local highlight = row.headshot and COLOR.amber or accent
-    local fading = {}
+-- One reusable row: every Instance and every tween is created exactly once.
+-- Showing an elimination only rewrites text, colours, layout order and the
+-- starting transparencies, then replays the fade.
+local function buildRow(index)
     local entry = Instance.new("Frame")
     entry.Name = "Elimination"
-    entry.LayoutOrder = -serial
+    entry.LayoutOrder = 0
     entry.Size = touch and UDim2.new(1, -4, 0, 31)
         or UDim2.fromOffset(270, 31)
-    entry.BackgroundColor3 = Color3.fromRGB(table.unpack(KillFeedPolicy.background(row.role)))
-    entry.BackgroundTransparency = 0.15
+    entry.BackgroundTransparency = 1
     entry.BorderSizePixel = 0
+    entry.Visible = false
     entry.Parent = frame
 
     local corner = Instance.new("UICorner")
     corner.CornerRadius = UDim.new(0, 7)
     corner.Parent = entry
     local stroke = Instance.new("UIStroke")
-    stroke.Color = highlight
     stroke.Thickness = 1
-    stroke.Transparency = 0.35
     stroke.Parent = entry
 
     -- A two-pixel side marker keeps the row readable without a large badge.
@@ -137,78 +138,159 @@ local function addEntry(info)
     stripe.Name = "RoleStripe"
     stripe.Position = UDim2.fromScale(0, 0.16)
     stripe.Size = UDim2.new(0, 3, 0, 21)
-    stripe.BackgroundColor3 = accent
-    stripe.BackgroundTransparency = row.role == "NEUTRAL" and 0.35 or 0
     stripe.BorderSizePixel = 0
     stripe.Parent = entry
-    table.insert(fading, stripe)
 
     local attacker = textLabel(entry, "Attacker", UDim2.fromScale(0.03, 0),
         UDim2.fromScale(0.29, 1), Enum.TextXAlignment.Right, touch and 10 or 11,
-        row.role == "KILL" and COLOR.mint or COLOR.bone)
-    attacker.Text = row.attacker
-    table.insert(fading, attacker)
-
+        COLOR.bone)
     local weapon = textLabel(entry, "Weapon", UDim2.fromScale(0.33, 0),
         UDim2.fromScale(0.18, 1), Enum.TextXAlignment.Center, touch and 9 or 10,
-        row.headshot and COLOR.amber or COLOR.muted)
-    weapon.Text = row.weapon
+        COLOR.muted)
     weapon.TextScaled = true
     local weaponSize = Instance.new("UITextSizeConstraint")
     weaponSize.MaxTextSize = touch and 9 or 10
     weaponSize.MinTextSize = 6
     weaponSize.Parent = weapon
-    table.insert(fading, weapon)
-
     local target = textLabel(entry, "Target", UDim2.fromScale(0.52, 0),
         UDim2.fromScale(0.32, 1), Enum.TextXAlignment.Left, touch and 10 or 11,
-        row.role == "DEATH" and COLOR.crimson or COLOR.bone)
-    target.Text = row.target
-    table.insert(fading, target)
+        COLOR.bone)
 
-    if row.headshot then
-        local badge = Instance.new("Frame")
-        badge.Name = "HeadshotBadge"
-        badge.AnchorPoint = Vector2.new(0, 0.5)
-        badge.Position = UDim2.new(0.85, 0, 0.5, 0)
-        badge.Size = UDim2.fromOffset(touch and 18 or 22, 14)
-        badge.BackgroundColor3 = Color3.fromRGB(64, 48, 30)
-        badge.BorderSizePixel = 0
-        badge.Parent = entry
-        local badgeCorner = Instance.new("UICorner")
-        badgeCorner.CornerRadius = UDim.new(0, 3)
-        badgeCorner.Parent = badge
-        local badgeText = Instance.new("TextLabel")
-        badgeText.Size = UDim2.fromScale(1, 1)
-        badgeText.BackgroundTransparency = 1
-        badgeText.Font = Enum.Font.GothamBold
-        badgeText.Text = "HS"
-        badgeText.TextSize = touch and 8 or 9
-        badgeText.TextColor3 = COLOR.amber
-        badgeText.Parent = badge
-        table.insert(fading, badge)
-        table.insert(fading, badgeText)
+    local badge = Instance.new("Frame")
+    badge.Name = "HeadshotBadge"
+    badge.AnchorPoint = Vector2.new(0, 0.5)
+    badge.Position = UDim2.new(0.85, 0, 0.5, 0)
+    badge.Size = UDim2.fromOffset(touch and 18 or 22, 14)
+    badge.BackgroundColor3 = Color3.fromRGB(64, 48, 30)
+    badge.BorderSizePixel = 0
+    badge.Visible = false
+    badge.Parent = entry
+    local badgeCorner = Instance.new("UICorner")
+    badgeCorner.CornerRadius = UDim.new(0, 3)
+    badgeCorner.Parent = badge
+    local badgeText = Instance.new("TextLabel")
+    badgeText.Size = UDim2.fromScale(1, 1)
+    badgeText.BackgroundTransparency = 1
+    badgeText.Font = Enum.Font.GothamBold
+    badgeText.Text = "HS"
+    badgeText.TextSize = touch and 8 or 9
+    badgeText.TextColor3 = COLOR.amber
+    badgeText.Parent = badge
+
+    local fadeInfo = TweenInfo.new(FADE_SECONDS)
+    return {
+        index = index,
+        entry = entry,
+        stroke = stroke,
+        stripe = stripe,
+        attacker = attacker,
+        weapon = weapon,
+        target = target,
+        badge = badge,
+        badgeText = badgeText,
+        entryFade = TweenService:Create(entry, fadeInfo, { BackgroundTransparency = 1 }),
+        fades = {
+            TweenService:Create(stripe, fadeInfo, { BackgroundTransparency = 1 }),
+            TweenService:Create(attacker, fadeInfo, { TextTransparency = 1 }),
+            TweenService:Create(weapon, fadeInfo, { TextTransparency = 1 }),
+            TweenService:Create(target, fadeInfo, { TextTransparency = 1 }),
+            TweenService:Create(badge, fadeInfo, { BackgroundTransparency = 1 }),
+            TweenService:Create(badgeText, fadeInfo, { TextTransparency = 1 }),
+        },
+        token = 0,
+        active = false,
+    }
+end
+
+for index = 1, MAX_ENTRIES do
+    rows[index] = buildRow(index)
+end
+
+local function acquireRow()
+    local index = KillFeedRowPool.acquire(pool)
+    if not index then return nil end
+    local row = rows[index]
+    if not row then
+        KillFeedRowPool.release(pool, index)
+        return nil
     end
+    row.active = true
+    return row
+end
 
-    table.insert(entries, 1, entry)
+-- Hides a row and returns its slot. The token bump cancels any delayed fade
+-- still waiting on this widget.
+local function hideRow(row)
+    row.token += 1
+    row.entryFade:Cancel()
+    for _, fade in ipairs(row.fades) do fade:Cancel() end
+    row.entry.Visible = false
+    row.entry.LayoutOrder = 0
+    if row.active then
+        row.active = false
+        KillFeedRowPool.release(pool, row.index)
+    end
+end
+
+local function addEntry(info)
+    if PracticeMode.active(player) then return end
+    local row = KillFeedPolicy.describe(info, player.UserId)
+    if not row then return end
+
+    serial += 1
+    local widget = acquireRow()
+    if not widget then
+        -- Every row is displayed: recycle the oldest one, exactly like the
+        -- previous implementation destroyed it, without creating anything.
+        local oldest = table.remove(entries)
+        if oldest then hideRow(oldest) end
+        widget = acquireRow()
+    end
+    if not widget then return end
+
+    local accent = Color3.fromRGB(table.unpack(row.accent))
+    local highlight = row.headshot and COLOR.amber or accent
+    widget.token += 1
+    local token = widget.token
+    widget.entryFade:Cancel()
+    for _, fade in ipairs(widget.fades) do fade:Cancel() end
+
+    widget.entry.LayoutOrder = -serial
+    widget.entry.BackgroundColor3 = Color3.fromRGB(table.unpack(KillFeedPolicy.background(row.role)))
+    widget.entry.BackgroundTransparency = 0.15
+    widget.entry.Visible = true
+    widget.stroke.Color = highlight
+    widget.stroke.Transparency = 0.35
+    widget.stripe.BackgroundColor3 = accent
+    widget.stripe.BackgroundTransparency = row.role == "NEUTRAL" and 0.35 or 0
+    widget.attacker.Text = row.attacker
+    widget.attacker.TextColor3 = row.role == "KILL" and COLOR.mint or COLOR.bone
+    widget.attacker.TextTransparency = 0
+    widget.weapon.Text = row.weapon
+    widget.weapon.TextColor3 = row.headshot and COLOR.amber or COLOR.muted
+    widget.weapon.TextTransparency = 0
+    widget.target.Text = row.target
+    widget.target.TextColor3 = row.role == "DEATH" and COLOR.crimson or COLOR.bone
+    widget.target.TextTransparency = 0
+    widget.badge.Visible = row.headshot == true
+    widget.badge.BackgroundTransparency = 0
+    widget.badgeText.TextTransparency = 0
+
+    table.insert(entries, 1, widget)
     while #entries > MAX_ENTRIES do
         local removed = table.remove(entries)
-        if removed then removed:Destroy() end
+        if removed then hideRow(removed) end
     end
 
-    task.delay(5, function()
-        if not entry.Parent then return end
-        local tween = TweenService:Create(entry, TweenInfo.new(0.28), { BackgroundTransparency = 1 })
-        tween:Play()
-        for _, item in ipairs(fading) do
-            local property = item:IsA("TextLabel") and "TextTransparency" or "BackgroundTransparency"
-            local fade = TweenService:Create(item, TweenInfo.new(0.28), { [property] = 1 })
-            fade:Play()
-        end
-        tween.Completed:Wait()
-        local index = table.find(entries, entry)
+    task.delay(FEED_SECONDS, function()
+        if not widget.active or widget.token ~= token then return end
+        widget.entryFade:Play()
+        for _, fade in ipairs(widget.fades) do fade:Play() end
+        widget.entryFade.Completed:Wait()
+        if not widget.active or widget.token ~= token then return end
+        local index = table.find(entries, widget)
         if index then table.remove(entries, index) end
-        entry:Destroy()
+        hideRow(widget)
     end)
 end
 
@@ -220,7 +302,12 @@ script.Destroying:Connect(function()
     matchConnection:Disconnect()
     briefingConnection:Disconnect()
     if cameraConnection then cameraConnection:Disconnect() end
-    for _, row in ipairs(entries) do row:Destroy() end
+    for _, row in ipairs(rows) do
+        row.entryFade:Cancel()
+        for _, fade in ipairs(row.fades) do fade:Cancel() end
+        row.entry:Destroy()
+    end
+    table.clear(rows)
     table.clear(entries)
     gui:Destroy()
 end)

@@ -40,6 +40,7 @@ def main():
         "./luau scripts/test_contact_shadow_policy.luau",
         "./luau scripts/test_footstep_dust_policy.luau",
         "./luau scripts/test_controller_haptics_policy.luau",
+        "./luau scripts/test_kill_feed_row_pool.luau",
         "python3 scripts/check_footstep_dust_contract.py",
         "python3 scripts/check_controller_haptics_contract.py",
         "./luau scripts/test_hub_navigation.luau",

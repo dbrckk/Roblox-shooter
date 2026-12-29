@@ -64,6 +64,7 @@ jobs:
           ./luau scripts/test_contact_shadow_policy.luau
           ./luau scripts/test_footstep_dust_policy.luau
           ./luau scripts/test_controller_haptics_policy.luau
+          ./luau scripts/test_kill_feed_row_pool.luau
           ./luau scripts/test_hub_navigation.luau
           ./luau scripts/test_frame_time_stats.luau
           ./luau scripts/test_weapon_variant_finish.luau
