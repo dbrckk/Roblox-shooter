@@ -592,6 +592,10 @@ return function(hud,equip,practice,visuals,nativeJump)
                     or player:GetAttribute("IronYardProfileStatus") or "")
                     .. (modeNotice ~= "" and ("   ·   "..MatchLanguage.text(player, modeNotice)) or "")
                 if soloNow then baseFooter ..= "   ·   " .. t("SOLO · BOTS ACTIVE", "SEUL · BOTS ACTIFS") end
+                local pendingVote = workspace:GetAttribute("IronYardModeVote")
+                if type(pendingVote) == "string" and pendingVote ~= "" then
+                    baseFooter ..= "   ·   " .. t("MODE VOTE ", "VOTE MODE ") .. pendingVote
+                end
                 footer(baseFooter)
             elseif which=="shop" then
                 first=back

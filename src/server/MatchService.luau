@@ -22,6 +22,7 @@ local DuelRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local ModeCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModeCatalog"))
 local GunGame = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GunGame"))
 local SoloPlayPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SoloPlayPolicy"))
+local ModeRequest = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModeRequestPolicy"))
 local MatchLobbyPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MatchLobbyPolicy"))
 local RemoteGuard = require(script.Parent:WaitForChild("RemoteGuard"))
 local PrecisionNet = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PrecisionNet"))
@@ -44,6 +45,19 @@ local lastDuelArena = nil
 local lobbyMode = DuelRoom.isDedicated and "DUEL" or "FFA"
 local mode = lobbyMode
 local publicMode = "FFA"
+-- Fair public mode changes: one eligible human still decides alone, several
+-- humans need a strict majority (ModeRequestPolicy, pure and tested).
+local modeVotes = ModeRequest.new()
+
+local function voterPresent(userId)
+    return Players:GetPlayerByUserId(userId) ~= nil
+end
+
+local function voteAttribute(modeId, count, needed)
+    if not modeId or count <= 0 then return "" end
+    local label = modeId == "GUN_GAME" and "GUN GAME" or "FFA"
+    return string.format("%s %d/%d", label, count, needed)
+end
 
 local phase = "WAITING"
 local deadline = 0
@@ -287,6 +301,14 @@ local function transition(nextPhase, seconds, result, winningUserId)
     deadline = os.clock() + seconds
     lastPublishedSecond = nil
     publish(math.ceil(seconds))
+    -- A pending public mode request only lives for the lobby/results window;
+    -- starting a live round discards it until players ask again.
+    if nextPhase == "LIVE" and next(modeVotes.votes) ~= nil then
+        ModeRequest.clear(modeVotes)
+        if Workspace:GetAttribute("IronYardModeVote") ~= "" then
+            Workspace:SetAttribute("IronYardModeVote", "")
+        end
+    end
 end
 
 local function resetRoundScores()
@@ -645,6 +667,14 @@ local function tick()
     if Workspace:GetAttribute("IronYardSoloActive") ~= soloActive then
         Workspace:SetAttribute("IronYardSoloActive", soloActive)
     end
+    -- A pending mode vote stays visible while it is valid and drops departed
+    -- or expired voters; no extra network or per-frame work is involved.
+    local pendingMode, pendingCount, pendingNeeded =
+        ModeRequest.summary(modeVotes, os.clock(), eligible, voterPresent)
+    local pendingText = voteAttribute(pendingMode, pendingCount or 0, pendingNeeded or 0)
+    if Workspace:GetAttribute("IronYardModeVote") ~= pendingText then
+        Workspace:SetAttribute("IronYardModeVote", pendingText)
+    end
     local size = DuelRoom.requiredPlayers()
     if Workspace:GetAttribute("IronYardDuelSize") ~= size then
         Workspace:SetAttribute("IronYardDuelSize", size)
@@ -873,12 +903,26 @@ function MatchService.start()
             if not PracticeMode.active(other) then candidates += 1 end
         end
         if not SoloPlayPolicy.canRequest(requested, candidates) then return "NEED_PLAYERS" end
-        publicMode = requested
-        Workspace:SetAttribute("IronYardNextPublicMode", publicMode)
-        return "OK"
+        local decision = ModeRequest.request(modeVotes, player.UserId, requested,
+            candidates, os.clock(), publicMode, voterPresent)
+        if decision.status == "APPLY" then
+            publicMode = decision.mode
+            Workspace:SetAttribute("IronYardNextPublicMode", publicMode)
+            Workspace:SetAttribute("IronYardModeVote", "")
+            return "OK"
+        elseif decision.status == "VOTE" then
+            Workspace:SetAttribute("IronYardModeVote",
+                voteAttribute(decision.mode, decision.count, decision.needed))
+            return "VOTE"
+        elseif decision.status == "CURRENT" then
+            Workspace:SetAttribute("IronYardModeVote", "")
+            return "OK"
+        end
+        return "INVALID"
     end)
     ModeService.start()
     Workspace:SetAttribute("IronYardNextPublicMode", publicMode)
+    Workspace:SetAttribute("IronYardModeVote", "")
     local remotes = PrecisionNet.getRemotes(true)
     remotes.SetPracticeRange.OnServerEvent:Connect(setPractice)
     remotes.ResetPracticeStats.OnServerEvent:Connect(function(player, session, revision)

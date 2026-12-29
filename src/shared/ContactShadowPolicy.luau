@@ -19,4 +19,43 @@ function Policy.opacity(preset)
     if preset == "QUALITY" then return 0.34 end
     return 0.22
 end
+
+local function finite(value)
+    return type(value) == "number" and value == value
+        and value > -math.huge and value < math.huge
+end
+
+-- Sorts the candidate list in place by squared distance from the camera eye,
+-- then by discovery order. Each distance is computed once here: the client
+-- never calls Workspace.CurrentCamera inside a comparison and allocates no
+-- per-tick sort keys. Missing or invalid positions sort last.
+function Policy.order(entries, eyeX, eyeY, eyeZ)
+    if type(entries) ~= "table" then return 0 end
+    local count = #entries
+    if count == 0 then return 0 end
+    for _, entry in ipairs(entries) do
+        if type(entry) ~= "table" then return 0 end
+    end
+    local validEye = finite(eyeX) and finite(eyeY) and finite(eyeZ)
+    for index, entry in ipairs(entries) do
+        entry.order = index
+        local root = entry.root
+        local position = root and root.Position
+        if validEye and position ~= nil
+            and finite(position.X) and finite(position.Y) and finite(position.Z) then
+            local dx = position.X - eyeX
+            local dy = position.Y - eyeY
+            local dz = position.Z - eyeZ
+            entry.distance = dx * dx + dy * dy + dz * dz
+        else
+            entry.distance = math.huge
+        end
+    end
+    table.sort(entries, function(a, b)
+        if a.distance ~= b.distance then return a.distance < b.distance end
+        return a.order < b.order
+    end)
+    return count
+end
+
 return Policy

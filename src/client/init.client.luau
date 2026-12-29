@@ -1752,13 +1752,13 @@ RunService:BindToRenderStep("IronYardClientCameraFeel",
 
     -- Local-only reticle feedback. The scope/ADS dot hides hip-fire bars
     -- independently; authoritative spread/hits are still server-owned.
-    local _, movementHumanoid = getCharacterParts()
-    local moveAmount = movementHumanoid and movementHumanoid.Health > 0
-        and movementHumanoid.MoveDirection.Magnitude or 0
+    -- One character lookup serves reticle and boost for this frame only.
+    local _, humanoid = getCharacterParts()
+    local moveAmount = humanoid and humanoid.Health > 0
+        and humanoid.MoveDirection.Magnitude or 0
     hud:updateCrosshair(moveAmount, sprinting)
     hud:updateReloadProgress()
 
-	local _, humanoid = getCharacterParts()
 	if isGrounded(humanoid) then
 		lastGroundedAt = os.clock()
 		stopBoosting()
