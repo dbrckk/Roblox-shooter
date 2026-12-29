@@ -91,6 +91,8 @@ Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_cont
 
 - **Poussière de pas, glissade et atterrissage** : `FootstepDustPolicy` fixe les budgets 0/2/3/4/6 et les surfaces meubles (`STONE`, `EARTH`) ; `FootstepDust.luau` ne manipule qu'un pool de 8 `Part` locales non physiques, sans requête, ombre, lumière, `Tween`, `Debris` ni réseau, et aucune part n'est créée en ECO. Le cadencement est emprunté à `MovementAudio` (`contactListener`) et avancé par le pas caméra existant, sans boucle supplémentaire. Preuves : `test_footstep_dust_policy.luau`, `check_footstep_dust_contract.py`, compilation OK. Recette Roblox : comparer les trois presets en marche, sprint, glissade et atterrissage, vérifier l'absence de poussière en ECO et la discrétion autour du réticule.
 
+- **Retour haptique manette** : `ControllerHapticsPolicy` (pur, testé) borne sept événements (tir, tir lourd, touche, tir à la tête, élimination, dégâts subis, rechargement) sous 0,75 d'amplitude et 0,18 s. `ControllerHaptics.luau` ne pilote `HapticService` que sur la manette réellement utilisée, avec coupure au mouvement réduit, au menu Roblox/système, à la mort et en fin de manche ; les touches ne vibrent que sur confirmation serveur, le rechargement une seule fois, les dégâts via l'attribut `IronYardLastHitTime`. Aucun remote ni fichier serveur touché. Preuves : `test_controller_haptics_policy.luau`, `check_controller_haptics_contract.py`, compilation OK. Recette Roblox : manette Bluetooth PC/Android, tir unique et rafale, touche confirmée, dégâts, rechargement et bascule mouvement réduit.
+
 ## Preuves locales par pilier (23 décembre 2026)
 
 | Pilier | État local | Preuves | Reste à valider en Roblox |

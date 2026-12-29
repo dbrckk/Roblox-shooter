@@ -27,6 +27,7 @@ local HudController = require(script:WaitForChild("HudController"))
 local WeaponVisuals = require(script:WaitForChild("WeaponVisuals"))
 local MovementAudio = require(script:WaitForChild("MovementAudio"))
 local FootstepDust = require(script:WaitForChild("FootstepDust"))
+local ControllerHaptics = require(script:WaitForChild("ControllerHaptics"))
 
 local remotes = PrecisionNet.getRemotes(false)
 local currentWeaponId = "AssaultRifle"
@@ -989,6 +990,9 @@ local function fireWeapon(weaponId)
     hud:registerPredictedShot(weaponId, followUp)
     movementAudio:duckForShot(weaponId, now)
 	visuals:playFireSound(weaponId, ray.Origin, true, followUp)
+    -- Gamepad rumble mirrors the accepted local shot only; the server keeps
+    -- every damage, cadence and hit decision.
+    ControllerHaptics.fire(weaponId)
 
 
     if config.kind == "Raycast" or config.kind == "Pellet" then
@@ -1452,6 +1456,8 @@ remotes.WeaponFeedback.OnClientEvent:Connect(function(message)
                 playerGui:SetAttribute(PracticeMode.IMPACT_ATTRIBUTE,PracticeMode.packImpact(message))
             end
             hud:showHitFeedback(message)
+            -- Confirmed hit verdict only: predicted shots never vibrate as hits.
+            ControllerHaptics.hit(message.headshot == true, message.killed == true)
             if typeof(message.hitPosition) == "Vector3" then
                 visuals:drawConfirmedHit(message.hitPosition, message.headshot, message.killed)
             end
@@ -1467,6 +1473,7 @@ remotes.WeaponFeedback.OnClientEvent:Connect(function(message)
             workspace:GetAttribute("IronYardFireEpoch"), latestAmmoEpoch) then return end
         latestAmmoEpoch = message.epoch
         advanceFeedbackEpoch(message.epoch)
+        local previousAmmo = ammoByWeapon[message.weaponId]
         ammoByWeapon[message.weaponId] = {
             loaded = message.loaded,
             capacity = message.capacity,
@@ -1475,6 +1482,12 @@ remotes.WeaponFeedback.OnClientEvent:Connect(function(message)
         }
         hud:setAmmo(message.weaponId, message.loaded, message.capacity,
             message.reloading == true, message.reloadEndsAt)
+        -- One short confirmation when the server starts a reload, never on a
+        -- repeated snapshot of the same reload.
+        if message.reloading == true and message.weaponId == currentWeaponId
+            and not (previousAmmo and previousAmmo.reloading == true) then
+            ControllerHaptics.pulse("Reload")
+        end
         if not PracticeMode.active(player) and message.reloading == true and message.capacity > 0
             and workspace:GetAttribute("NeonMatchPhase") == "LIVE"
             and workspace:GetAttribute("IronYardMatchMode") == "FFA"
