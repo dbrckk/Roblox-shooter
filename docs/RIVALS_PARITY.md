@@ -26,6 +26,7 @@ Objectif : couvrir les systèmes de jeu qui font la complétude de RIVALS (modes
 - Chaque écriture de profil passe par `ProfileLedger.apply` dans `DataStore:UpdateAsync` avec un identifiant d'opération (GUID) : un rejeu ne crédite pas deux fois.
 - Les rolls de caisses sont générés serveur (`Random.new():NextNumber(0, 1)`).
 - Les remotes sont limités par `RemoteGuard` + `RemoteRatePolicy` (`ProfileAction`, `ModeRequest`, `Leaderboard`).
+- Les changements de mode public à plusieurs humains exigent une majorité stricte des humains éligibles dans une fenêtre de 45 s (`ModeRequestPolicy`, pur) ; un joueur seul conserve le changement immédiat.
 - Logique pure = modules `src/shared/` sans `GetService`, testés par `scripts/test_*.luau` ; contrats statiques = `scripts/check_*_contract.py`.
 
 ## Vérifications locales (CI)
@@ -90,6 +91,8 @@ Preuves locales : suites Luau `test_scrap_rewards`, `test_cosmetics`, `test_cont
 - **Carte de finisher et mouvement réduit** : `FinisherCardMotionPolicy` planifie l’entrée de la carte (0,25 s, montée 0,02, maintien 2,4 s) et un mode mouvement réduit immédiat (0,01 s, sans glissement, maintien 2 s), respecté par `FinisherCard` via `GuiService.ReducedMotionEnabled` avec repli sûr si la propriété est indisponible. Preuves : `test_finisher_card_motion.luau`, `check_finisher_card_motion_contract.py`, compilation OK. Recette Roblox : gagner une manche avec un finisher équipé, activer puis désactiver « Réduire les animations » dans les paramètres, vérifier l’entrée et la disparition de la carte.
 
 - **Particules ambiantes par arène** : `ArenaAmbiencePolicy` fixe cinq identités (poussière YARD/SORTING, braises FOUNDRY, brume SKY, embruns DOCK) avec budgets 0/3/4/5/8 selon preset et mobile ; `ArenaAmbience.client.luau` n'entretient un pool de 10 parts maximum et une boucle 30 Hz que tant qu'une particule est visible, sans collision, requête, ombre, lumière, `Tween`, `Debris`, rayon ni réseau. En ECO aucun budget n'est alloué. Preuves : `test_arena_ambience_policy.luau`, `check_arena_ambience_contract.py`, `check_parity_contract.py`. Recette Roblox : comparer les cinq arènes en ECO/BALANCED/QUALITY, vérifier l'absence de particules en ECO, la discrétion autour du réticule et la tenue du P95.
+
+- **Vote majoritaire pour le mode public** : un seul humain éligible change toujours le mode immédiatement (comportement solo inchangé) ; dès deux humains, `ModeRequestPolicy` exige une majorité stricte (2/2 à deux, 2/3 à trois, 3/4 à quatre) dans une fenêtre fixe de 45 s. Un votant parti, un vote expiré ou un vote répété n'est jamais compté deux fois, et la fenêtre n'est pas prolongée par un second vote. Le serveur publie `IronYardModeVote` (« GUN GAME 1/2 ») affiché dans le pied de la base du hub, et efface le vote en attente au passage en LIVE. Preuves : `test_mode_request_policy.luau` (4 000 requêtes simulées), `check_mode_request_contract.py`, `test_duel_network.py`, `check_solo_contract.py`, compilation OK. Recette Roblox : à deux joueurs, demander GUN GAME depuis la base, vérifier `GUN GAME 1/2` puis l'accord du second joueur ; vérifier aussi le changement immédiat en solo.
 
 ## Preuves locales par pilier (23 décembre 2026)
 

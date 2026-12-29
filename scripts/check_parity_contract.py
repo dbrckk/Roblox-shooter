@@ -36,6 +36,7 @@ def main():
         "./luau scripts/test_content_catalog.luau",
         "./luau scripts/test_hud_layout.luau",
         "./luau scripts/test_solo_play_policy.luau",
+        "./luau scripts/test_mode_request_policy.luau",
         "./luau scripts/test_render_pipeline_policy.luau",
         "./luau scripts/test_contact_shadow_policy.luau",
         "./luau scripts/test_hub_navigation.luau",

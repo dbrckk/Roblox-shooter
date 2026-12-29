@@ -60,6 +60,7 @@ jobs:
           ./luau scripts/test_content_catalog.luau
           ./luau scripts/test_hud_layout.luau
           ./luau scripts/test_solo_play_policy.luau
+          ./luau scripts/test_mode_request_policy.luau
           ./luau scripts/test_render_pipeline_policy.luau
           ./luau scripts/test_contact_shadow_policy.luau
           ./luau scripts/test_hub_navigation.luau
@@ -321,6 +322,7 @@ jobs:
           python3 scripts/check_profile_contract.py
           python3 scripts/check_gun_game_contract.py
           python3 scripts/check_solo_contract.py
+          python3 scripts/check_mode_request_contract.py
           python3 scripts/check_hub_navigation_contract.py
           python3 scripts/check_render_pipeline_contract.py
           python3 scripts/check_perf_probe_contract.py
