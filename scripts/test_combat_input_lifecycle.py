@@ -88,6 +88,14 @@ local weapon = {}
 local WeaponConfig = {get = function() return weapon end}
 local lastLocalFire, nextLocalGlobalFireAt = {}, 0
 local AutomaticFireCadence = {remaining = function() return 0.1 end, isAutomatic = function() return true end}
+local ShotBufferPolicy = {
+    new = function() return {} end,
+    cancel = function() return false end,
+    arm = function() return false end,
+    claim = function() return false end,
+}
+local pendingShot = ShotBufferPolicy.new()
+local bufferedShotCall = false
 local queued = {}
 local task = {spawn = function(fn) table.insert(queued, coroutine.create(fn)) end,
     wait = coroutine.yield, defer = function(fn) fn() end}

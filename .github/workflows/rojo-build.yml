@@ -61,6 +61,7 @@ jobs:
           ./luau scripts/test_hud_layout.luau
           ./luau scripts/test_solo_play_policy.luau
           ./luau scripts/test_mode_request_policy.luau
+          ./luau scripts/test_shot_buffer_policy.luau
           ./luau scripts/test_render_pipeline_policy.luau
           ./luau scripts/test_contact_shadow_policy.luau
           ./luau scripts/test_footstep_dust_policy.luau
@@ -330,6 +331,7 @@ jobs:
           python3 scripts/check_render_pipeline_contract.py
           python3 scripts/check_footstep_dust_contract.py
           python3 scripts/check_controller_haptics_contract.py
+          python3 scripts/check_shot_feel_contract.py
           python3 scripts/check_frame_budget_contract.py
           python3 scripts/check_perf_probe_contract.py
           python3 scripts/check_surface_vfx_contract.py

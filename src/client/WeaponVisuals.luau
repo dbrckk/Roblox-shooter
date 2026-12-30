@@ -5,6 +5,11 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local occlusionRaycastParams = RaycastParams.new()
+occlusionRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
+occlusionRaycastParams.RespectCanCollide = true
+occlusionRaycastParams.IgnoreWater = true
+local occlusionRaycastIgnore = {}
 local YardStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("YardStyle"))
 local Objectives = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SessionObjectives"))
 local OperatorFinishes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OperatorFinishes"))
@@ -1745,26 +1750,28 @@ end
 -- A short high-speed segment is more legible than a stationary full-range
 -- laser bar, especially on lower-resolution Android screens. The actual
 -- raycast/hit registration remains completely server-owned.
-function WeaponVisuals:drawTracer(origin, direction, range, accentColor)
+function WeaponVisuals:drawTracer(origin, direction, range, accentColor, weaponId)
     if typeof(origin) ~= "Vector3" or typeof(direction) ~= "Vector3"
         or direction.Magnitude < 0.01 then return end
     local profile = CombatVfxProfile.tracer(range)
     if not profile then return end
+    local style = CombatVfxProfile.tracerStyle(weaponId, range)
+    if not style then return end
     local aim = direction.Unit
     local distance = math.clamp(range, 0, 1500)
-    local half = profile.length * 0.5
+    local half = style.length * 0.5
     local startCenter = origin + aim * half
     local endCenter = origin + aim * math.max(half, distance - half)
     self:_spawnTransient({
         name = "IronYardFlightTracer",
         origin = CFrame.lookAt(startCenter, startCenter + aim),
         target = CFrame.lookAt(endCenter, endCenter + aim),
-        size = Vector3.new(0.047, 0.047, profile.length),
-        endSize = Vector3.new(0.025, 0.025, profile.length),
-        alpha = 0.13,
+        size = Vector3.new(style.width, style.width, style.length),
+        endSize = Vector3.new(style.endWidth, style.endWidth, style.length),
+        alpha = style.alpha,
         material = MATERIAL_NEON,
-        color = accentColor or Color3.fromRGB(248, 225, 174),
-        duration = profile.duration, priority = 2, linear = true,
+        color = accentColor or Color3.fromRGB(style.tint[1], style.tint[2], style.tint[3]),
+        duration = style.duration, priority = 2, linear = true,
     })
 end
 
@@ -2144,21 +2151,18 @@ function WeaponVisuals:playFireSound(weaponId, origin, localShot, followUp)
     -- fighters, the native camera and the viewmodel: their bodies do not
     -- acoustically block a shot. Collidable world cover does.
     if WeaponAudio.needsOcclusion(distance, ownShot) then
-        local params = RaycastParams.new()
-        params.FilterType = Enum.RaycastFilterType.Exclude
-        local ignore = { camera }
+        table.clear(occlusionRaycastIgnore)
+        table.insert(occlusionRaycastIgnore, camera)
         for _, participant in ipairs(Players:GetPlayers()) do
             if participant.Character then
-                table.insert(ignore, participant.Character)
+                table.insert(occlusionRaycastIgnore, participant.Character)
             end
         end
         local bots = workspace:FindFirstChild("NeonStrikeBots")
-        if bots then table.insert(ignore, bots) end
-        params.FilterDescendantsInstances = ignore
-        params.RespectCanCollide = true
-        params.IgnoreWater = true
+        if bots then table.insert(occlusionRaycastIgnore, bots) end
+        occlusionRaycastParams.FilterDescendantsInstances = occlusionRaycastIgnore
         local cover = workspace:Raycast(
-            camera.CFrame.Position, origin - camera.CFrame.Position, params)
+            camera.CFrame.Position, origin - camera.CFrame.Position, occlusionRaycastParams)
         mix = WeaponAudio.occludedMix(mix, cover ~= nil)
     end
 
