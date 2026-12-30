@@ -4,6 +4,8 @@
 local InsertService = game:GetService("InsertService")
 local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
+local DataStoreService = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
 
 local BlenderCoverAsset = {}
 local ASSET_ID = 83859410103335
@@ -131,6 +133,18 @@ function BlenderCoverAsset.decorate(folder, collider)
     lastScale = scale
     lastCollider = collider.Name
     lastPlacementAt = os.time()
+    if placements == 1 and not RunService:IsStudio() then
+        local snapshot = BlenderCoverAsset.status()
+        snapshot.jobId = game.JobId
+        snapshot.placeId = game.PlaceId
+        snapshot.placeVersion = game.PlaceVersion
+        task.spawn(function()
+            local ok, err = pcall(function()
+                DataStoreService:GetDataStore("IYBlenderDiagnosticsV1"):SetAsync("latest_success", snapshot)
+            end)
+            if not ok then warn("[IRON YARD] Blender telemetry write failed: " .. tostring(err)) end
+        end)
+    end
     print(("[IRON YARD] Blender cover placed on %s, parts=%d, scale=%.3f"):format(collider.Name, parts, scale))
     reportRuntime("placed")
     return true
