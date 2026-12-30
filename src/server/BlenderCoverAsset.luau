@@ -9,6 +9,10 @@ local cachedTemplate = nil
 local attempted = false
 local lastError = "not_attempted"
 local loadedPartCount = 0
+local placements = 0
+local lastScale = nil
+local lastCollider = nil
+local lastPlacementAt = nil
 
 local function template()
     if attempted then return cachedTemplate end
@@ -41,7 +45,9 @@ end
 
 function BlenderCoverAsset.status()
     return {assetId = ASSET_ID, attempted = attempted, loaded = cachedTemplate ~= nil,
-        partCount = loadedPartCount, error = lastError}
+        partCount = loadedPartCount, error = lastError,
+        placements = placements, lastScale = lastScale, lastCollider = lastCollider,
+        lastPlacementAt = lastPlacementAt}
 end
 
 function BlenderCoverAsset.decorate(folder, collider)
@@ -85,7 +91,15 @@ function BlenderCoverAsset.decorate(folder, collider)
     local pivot = clone:GetPivot()
     local boxCf = select(1, clone:GetBoundingBox())
     clone:PivotTo(collider.CFrame * boxCf:Inverse() * pivot)
+    clone:SetAttribute("IYAssetId", tostring(ASSET_ID))
+    clone:SetAttribute("IYSource", "Blender-MCP")
+    clone:SetAttribute("IYVisualOnly", true)
+    clone:SetAttribute("IYCollider", collider.Name)
     clone.Parent = folder
+    placements += 1
+    lastScale = scale
+    lastCollider = collider.Name
+    lastPlacementAt = os.time()
     print(("[IRON YARD] Blender cover placed on %s, parts=%d, scale=%.3f"):format(collider.Name, parts, scale))
     return true
 end
