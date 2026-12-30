@@ -2,6 +2,8 @@
 -- Authoritative collision, navigation, and bullet raycasts remain in MapService.
 -- If Roblox asset loading is unavailable, the caller retains native cover art.
 local InsertService = game:GetService("InsertService")
+local DataStoreService = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
 
 local BlenderCoverAsset = {}
 local ASSET_ID = 83859410103335
@@ -50,9 +52,35 @@ function BlenderCoverAsset.status()
         lastPlacementAt = lastPlacementAt}
 end
 
+local lastReport = -math.huge
+local function reportRuntime(outcome)
+    if RunService:IsStudio() or os.clock() - lastReport < 120 then return end
+    lastReport = os.clock()
+    local snapshot = BlenderCoverAsset.status()
+    snapshot.outcome = outcome
+    snapshot.timestamp = os.time()
+    snapshot.placeId = tostring(game.PlaceId)
+    snapshot.placeVersion = game.PlaceVersion
+    snapshot.schemaVersion = 1
+    -- Avoid persisting arbitrary exception strings.
+    snapshot.error = snapshot.error and "asset_or_placement_error" or nil
+    task.spawn(function()
+        local ok = pcall(function()
+            local store = DataStoreService:GetDataStore("IYBlenderDiagnosticsV1")
+            store:UpdateAsync("cover_a_latest", function(old)
+                if type(old) == "table" and type(old.timestamp) == "number" and old.timestamp > snapshot.timestamp then
+                    return nil
+                end
+                return snapshot
+            end)
+        end)
+        if not ok then warn("[IRON YARD] Blender diagnostics write unavailable") end
+    end)
+end
+
 function BlenderCoverAsset.decorate(folder, collider)
     local source = template()
-    if not source then return false end
+    if not source then reportRuntime("fallback"); return false end
     local clone = source:Clone()
     clone.Name = collider.Name .. " / Blender Cover A"
     local parts = 0
@@ -72,12 +100,14 @@ function BlenderCoverAsset.decorate(folder, collider)
     if parts == 0 then
         lastError = "clone_contains_no_parts"
         clone:Destroy()
+        reportRuntime("fallback")
         return false
     end
     local _, size = clone:GetBoundingBox()
     if size.X <= 0 or size.Y <= 0 or size.Z <= 0 then
         lastError = "invalid_bounding_box"
         clone:Destroy()
+        reportRuntime("fallback")
         return false
     end
     -- Uniform scaling avoids distorting authored Blender geometry.
@@ -85,6 +115,7 @@ function BlenderCoverAsset.decorate(folder, collider)
     if scale <= 0 or scale ~= scale then
         lastError = "invalid_scale"
         clone:Destroy()
+        reportRuntime("fallback")
         return false
     end
     clone:ScaleTo(scale)
@@ -101,6 +132,7 @@ function BlenderCoverAsset.decorate(folder, collider)
     lastCollider = collider.Name
     lastPlacementAt = os.time()
     print(("[IRON YARD] Blender cover placed on %s, parts=%d, scale=%.3f"):format(collider.Name, parts, scale))
+    reportRuntime("placed")
     return true
 end
 
