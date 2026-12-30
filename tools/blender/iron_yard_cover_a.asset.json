@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "asset_name": "iy_industrial_cover_a",
+  "roblox_asset_id": "83859410103335",
+  "creator_user_id": "9774173158",
+  "asset_type": "Model",
+  "moderation_state": "Approved",
+  "asset_state": "Active",
+  "asset_published": true,
+  "game_published": false,
+  "source_sha256": "a2f5ca1599da05f8375b7347f9ba61eca9a5d0fcfb8eb63b0cc46c1610c13f86",
+  "triangles": 1404,
+  "bytes": 70468,
+  "review_status": "studio_visual_collision_review_pending"
+}
