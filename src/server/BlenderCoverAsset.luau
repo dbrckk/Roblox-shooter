@@ -7,6 +7,8 @@ local BlenderCoverAsset = {}
 local ASSET_ID = 83859410103335
 local cachedTemplate = nil
 local attempted = false
+local lastError = "not_attempted"
+local loadedPartCount = 0
 
 local function template()
     if attempted then return cachedTemplate end
@@ -15,19 +17,31 @@ local function template()
         return InsertService:LoadAsset(ASSET_ID)
     end)
     if not ok or not container then
-        warn("[IRON YARD] Blender cover unavailable; native art fallback")
+        lastError = tostring(container)
+        warn("[IRON YARD] Blender cover unavailable; native art fallback: " .. lastError)
         return nil
     end
     local model = container:FindFirstChildWhichIsA("Model", true)
     if not model then
         container:Destroy()
+        lastError = "asset_contains_no_model"
         warn("[IRON YARD] Blender cover has no Model; native art fallback")
         return nil
     end
     model.Parent = nil
     container:Destroy()
     cachedTemplate = model
+    lastError = nil
+    for _, descendant in ipairs(model:GetDescendants()) do
+        if descendant:IsA("BasePart") then loadedPartCount += 1 end
+    end
+    print(("[IRON YARD] Blender asset %d loaded, %d visual parts"):format(ASSET_ID, loadedPartCount))
     return cachedTemplate
+end
+
+function BlenderCoverAsset.status()
+    return {assetId = ASSET_ID, attempted = attempted, loaded = cachedTemplate ~= nil,
+        partCount = loadedPartCount, error = lastError}
 end
 
 function BlenderCoverAsset.decorate(folder, collider)
@@ -49,20 +63,30 @@ function BlenderCoverAsset.decorate(folder, collider)
             descendant:Destroy()
         end
     end
-    if parts == 0 then clone:Destroy(); return false end
+    if parts == 0 then
+        lastError = "clone_contains_no_parts"
+        clone:Destroy()
+        return false
+    end
     local _, size = clone:GetBoundingBox()
     if size.X <= 0 or size.Y <= 0 or size.Z <= 0 then
+        lastError = "invalid_bounding_box"
         clone:Destroy()
         return false
     end
     -- Uniform scaling avoids distorting authored Blender geometry.
     local scale = math.min(collider.Size.X / size.X, collider.Size.Y / size.Y, collider.Size.Z / size.Z)
-    if scale <= 0 or scale ~= scale then clone:Destroy(); return false end
+    if scale <= 0 or scale ~= scale then
+        lastError = "invalid_scale"
+        clone:Destroy()
+        return false
+    end
     clone:ScaleTo(scale)
     local pivot = clone:GetPivot()
     local boxCf = select(1, clone:GetBoundingBox())
     clone:PivotTo(collider.CFrame * boxCf:Inverse() * pivot)
     clone.Parent = folder
+    print(("[IRON YARD] Blender cover placed on %s, parts=%d, scale=%.3f"):format(collider.Name, parts, scale))
     return true
 end
 
