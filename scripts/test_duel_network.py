@@ -668,6 +668,7 @@ local modules = {
     MapService = {prepareDuelArena = function(arena) table.insert(preparedArenas, arena) end},
     DuelRoom = Room, DuelRules = DuelRules, MatchLobbyPolicy = MatchLobbyPolicy, RoundStandings = RoundStandings,
     SoloPlayPolicy = SoloPlayPolicy,
+    ModeRequestPolicy = ModeRequestPolicy,
     BotService = {reconcileNow = noop, resetRound = noop, getScores = function() return {} end},
     SpawnService = {}, WeaponService = {}, MovementService = {},
     PracticeMode = PracticeMode, PracticeRange = {},
@@ -1109,6 +1110,7 @@ def run(luau):
         + readouts
         + module("MatchLobbyPolicy", "src/shared/MatchLobbyPolicy.luau")
         + module("SoloPlayPolicy", "src/shared/SoloPlayPolicy.luau")
+        + module("ModeRequestPolicy", "src/shared/ModeRequestPolicy.luau")
         + module("RoundStandings", "src/server/RoundStandings.luau")
         + DEDICATED_FIXTURE + module("MatchService", "src/server/MatchService.luau")
     )

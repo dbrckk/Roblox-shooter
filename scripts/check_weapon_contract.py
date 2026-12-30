@@ -740,7 +740,9 @@ def main():
     for token in ('nextGlobalFireAt = 0', 'if now < (state.nextGlobalFireAt or 0)',
                   'state.nextGlobalFireAt = WeaponConfig.nextGlobalFireAt(weaponId, now)'):
         has(server, token, "Server-only inter-weapon firing gate")
-    for token in ('nextLocalGlobalFireAt = 0', 'or now < nextLocalGlobalFireAt',
+    for token in ('nextLocalGlobalFireAt = 0',
+                  'local readyAt = math.max(lastShot + config.fireCooldown * 1.015, nextLocalGlobalFireAt)',
+                  'if now < readyAt then',
                   'nextLocalGlobalFireAt = WeaponConfig.nextGlobalFireAt(weaponId, now)',
                   'now - (lastLocalFire.Knife or -math.huge)'):
         has(client, token, "Predicted cadence and quick-knife feedback")

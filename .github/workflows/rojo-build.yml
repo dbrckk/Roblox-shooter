@@ -60,12 +60,22 @@ jobs:
           ./luau scripts/test_content_catalog.luau
           ./luau scripts/test_hud_layout.luau
           ./luau scripts/test_solo_play_policy.luau
+          ./luau scripts/test_mode_request_policy.luau
+          ./luau scripts/test_shot_buffer_policy.luau
+          ./luau scripts/test_auto_reload_policy.luau
+          ./luau scripts/test_character_part_cache.luau
+          ./luau scripts/test_muzzle_smoke_policy.luau
+          ./luau scripts/test_weapon_audio_voice_pool.luau
           ./luau scripts/test_render_pipeline_policy.luau
           ./luau scripts/test_contact_shadow_policy.luau
+          ./luau scripts/test_footstep_dust_policy.luau
+          ./luau scripts/test_controller_haptics_policy.luau
+          ./luau scripts/test_kill_feed_row_pool.luau
           ./luau scripts/test_hub_navigation.luau
           ./luau scripts/test_frame_time_stats.luau
           ./luau scripts/test_weapon_variant_finish.luau
           ./luau scripts/test_arena_mood_policy.luau
+          ./luau scripts/test_arena_ambience_policy.luau
           ./luau scripts/test_finisher_card_motion.luau
           ./luau scripts/test_mode_catalog.luau
           ./luau scripts/test_gun_game.luau
@@ -320,12 +330,19 @@ jobs:
           python3 scripts/check_profile_contract.py
           python3 scripts/check_gun_game_contract.py
           python3 scripts/check_solo_contract.py
+          python3 scripts/check_mode_request_contract.py
           python3 scripts/check_hub_navigation_contract.py
           python3 scripts/check_render_pipeline_contract.py
+          python3 scripts/check_footstep_dust_contract.py
+          python3 scripts/check_controller_haptics_contract.py
+          python3 scripts/check_shot_feel_contract.py
+          python3 scripts/check_frame_budget_contract.py
+          python3 scripts/check_combat_comfort_contract.py
           python3 scripts/check_perf_probe_contract.py
           python3 scripts/check_surface_vfx_contract.py
           python3 scripts/check_weapon_variant_finish_contract.py
           python3 scripts/check_arena_mood_contract.py
+          python3 scripts/check_arena_ambience_contract.py
           python3 scripts/check_finisher_card_motion_contract.py
           python3 scripts/check_leaderboard_contract.py
           python3 scripts/check_parity_contract.py

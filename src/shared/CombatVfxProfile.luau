@@ -187,4 +187,36 @@ function Profile.tracer(distance)
         duration = math.clamp(d / 2400, 0.045, 0.15) }
 end
 
+-- Each firearm keeps its existing muzzle tint but gets a distinct tracer
+-- silhouette: a wider, softer shotgun streak, a long bright sniper line and
+-- a thin quick SMG dash. Bounded values share the same pooled Part budget.
+local TRACER_STYLES = {
+    AssaultRifle = { width = 0.047, lengthScale = 1.00, alpha = 0.13, durationScale = 1.00 },
+    VectorSMG = { width = 0.036, lengthScale = 0.86, alpha = 0.12, durationScale = 0.86 },
+    Pistol = { width = 0.040, lengthScale = 0.92, alpha = 0.12, durationScale = 0.92 },
+    Shotgun = { width = 0.075, lengthScale = 0.80, alpha = 0.10, durationScale = 1.12 },
+    Sniper = { width = 0.060, lengthScale = 1.25, alpha = 0.16, durationScale = 1.20 },
+    Marksman = { width = 0.054, lengthScale = 1.15, alpha = 0.15, durationScale = 1.10 },
+    Revolver = { width = 0.052, lengthScale = 0.96, alpha = 0.14, durationScale = 1.00 },
+}
+Profile.TRACER_MAX_LENGTH = 36
+
+function Profile.tracerStyle(weaponId, distance)
+    local base = Profile.tracer(distance)
+    if not base then return nil end
+    local style = type(weaponId) == "string" and TRACER_STYLES[weaponId]
+        or TRACER_STYLES.AssaultRifle
+    local muzzle = type(weaponId) == "string" and MUZZLE_SIGNATURES[weaponId]
+        or MUZZLE_SIGNATURES.AssaultRifle
+    local tint = muzzle.tint
+    return {
+        length = math.min(Profile.TRACER_MAX_LENGTH, base.length * style.lengthScale),
+        duration = math.clamp(base.duration * style.durationScale, 0.045, 0.17),
+        width = style.width,
+        endWidth = style.width * 0.54,
+        alpha = style.alpha,
+        tint = { tint[1], tint[2], tint[3] },
+    }
+end
+
 return Profile

@@ -5,6 +5,11 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local occlusionRaycastParams = RaycastParams.new()
+occlusionRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
+occlusionRaycastParams.RespectCanCollide = true
+occlusionRaycastParams.IgnoreWater = true
+local occlusionRaycastIgnore = {}
 local YardStyle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("YardStyle"))
 local Objectives = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SessionObjectives"))
 local OperatorFinishes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OperatorFinishes"))
@@ -40,6 +45,16 @@ local WeaponMagazinePose = require(ReplicatedStorage:WaitForChild("Shared"):Wait
 local WeaponReloadFinishPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponReloadFinishPolicy"))
 local SniperBoltCycle = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SniperBoltCycle"))
 local WeaponInspectPolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponInspectPolicy"))
+local CharacterPartCache = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CharacterPartCache"))
+local MuzzleSmokePolicy = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MuzzleSmokePolicy"))
+
+local function findCharacterHumanoid(character)
+    return character:FindFirstChildOfClass("Humanoid")
+end
+
+local function findCharacterRoot(character)
+    return character:FindFirstChild("HumanoidRootPart")
+end
 
 local WeaponVisuals = {}
 WeaponVisuals.__index = WeaponVisuals
@@ -187,6 +202,10 @@ function WeaponVisuals.new(WeaponConfig)
     -- A bounded list of remote emitters only. The local weapon's feedback
     -- has absolute priority and does not consume these slots.
     self.remoteSoundEmitters = {}
+    -- Bounded local shot voice pool: fixed Parts/Sounds reused across fire.
+    self.localAudioVoices = {}
+    self.muzzleSmoke = MuzzleSmokePolicy.new()
+    self.characterParts = CharacterPartCache.new()
     self.cartridgeShots = {}
     self.pendingCartridge = nil
     self.pendingLocalFlashAt = nil
@@ -1122,7 +1141,8 @@ end
 -- touching the server ray, recoil, ammunition or accuracy.
 function WeaponVisuals:inspect()
     local character = Players.LocalPlayer.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local humanoid = CharacterPartCache.resolve(self.characterParts, character,
+        findCharacterHumanoid, findCharacterRoot)
     if not WeaponInspectPolicy.canStart({
         weaponId = self.currentWeaponId,
         reloading = self.reloadActive,
@@ -1441,9 +1461,11 @@ function WeaponVisuals:_render(deltaTime)
     local magazineDip = self.magazineDipBlend
     local reloadPose = self.reloadBlend * math.sin(math.pi * progress * 0.93)
 
-    local character = game:GetService("Players").LocalPlayer.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+    -- Cached character resolution: FindFirstChild only when the character
+    -- changes or a cached part leaves, never on every rendered frame.
+    local character = Players.LocalPlayer.Character
+    local humanoid, rootPart = CharacterPartCache.resolve(self.characterParts,
+        character, findCharacterHumanoid, findCharacterRoot)
     local moving = 0
     if humanoid and rootPart and humanoid.Health > 0
         and humanoid.FloorMaterial ~= Enum.Material.Air then
@@ -1742,26 +1764,28 @@ end
 -- A short high-speed segment is more legible than a stationary full-range
 -- laser bar, especially on lower-resolution Android screens. The actual
 -- raycast/hit registration remains completely server-owned.
-function WeaponVisuals:drawTracer(origin, direction, range, accentColor)
+function WeaponVisuals:drawTracer(origin, direction, range, accentColor, weaponId)
     if typeof(origin) ~= "Vector3" or typeof(direction) ~= "Vector3"
         or direction.Magnitude < 0.01 then return end
     local profile = CombatVfxProfile.tracer(range)
     if not profile then return end
+    local style = CombatVfxProfile.tracerStyle(weaponId, range)
+    if not style then return end
     local aim = direction.Unit
     local distance = math.clamp(range, 0, 1500)
-    local half = profile.length * 0.5
+    local half = style.length * 0.5
     local startCenter = origin + aim * half
     local endCenter = origin + aim * math.max(half, distance - half)
     self:_spawnTransient({
         name = "IronYardFlightTracer",
         origin = CFrame.lookAt(startCenter, startCenter + aim),
         target = CFrame.lookAt(endCenter, endCenter + aim),
-        size = Vector3.new(0.047, 0.047, profile.length),
-        endSize = Vector3.new(0.025, 0.025, profile.length),
-        alpha = 0.13,
+        size = Vector3.new(style.width, style.width, style.length),
+        endSize = Vector3.new(style.endWidth, style.endWidth, style.length),
+        alpha = style.alpha,
         material = MATERIAL_NEON,
-        color = accentColor or Color3.fromRGB(248, 225, 174),
-        duration = profile.duration, priority = 2, linear = true,
+        color = accentColor or Color3.fromRGB(style.tint[1], style.tint[2], style.tint[3]),
+        duration = style.duration, priority = 2, linear = true,
     })
 end
 
@@ -2048,6 +2072,29 @@ function WeaponVisuals:drawLocalMuzzleFlash()
             local advance = WeaponPbrFxSockets.muzzleAdvance(self.currentWeaponImported)
             self:drawMuzzleFlash(entry.part.Position + direction * advance,
                 nil, direction, true, self.currentWeaponId)
+            -- Subtle pooled smoke wisp on desktop BALANCED/QUALITY only.
+            if MuzzleSmokePolicy.shouldEmit(self.muzzleSmoke, os.clock(),
+                Players.LocalPlayer:GetAttribute("IronYardGraphicsPreset"),
+                UserInputService.TouchEnabled, self.currentWeaponId) then
+                local spec = MuzzleSmokePolicy.spec(self.currentWeaponId)
+                local muzzle = entry.part.Position + direction * advance
+                local start = muzzle + direction * 0.16
+                local finish = start + direction * spec.length
+                    + Vector3.new(0, spec.rise, 0)
+                self:_spawnTransient({
+                    name = "IronYardMuzzleSmoke",
+                    origin = CFrame.lookAt(start, start + direction),
+                    target = CFrame.lookAt(finish, finish + direction),
+                    size = Vector3.new(spec.startSize, spec.startSize, spec.startSize),
+                    endSize = Vector3.new(spec.endSize, spec.endSize, spec.endSize),
+                    shape = Enum.PartType.Ball,
+                    material = MATERIAL_SMOOTH,
+                    color = Color3.fromRGB(174, 170, 158),
+                    alpha = spec.alpha,
+                    duration = spec.duration,
+                    priority = 1,
+                })
+            end
             return
         end
     end
@@ -2119,6 +2166,77 @@ function WeaponVisuals:playImpactSound(position, materialName, weaponId)
     sound:Play()
 end
 
+-- First-person shots reuse fixed emitter/sound voices. Previously every
+-- bullet created a Part, two Sounds and a Debris task, then destroyed them.
+function WeaponVisuals:_playLocalFireSound(config, origin, mix)
+    local voice = WeaponAudio.claimLocalVoice(self.localAudioVoices, os.clock())
+    if not voice then return end
+    local emitter = voice.emitter
+    if not emitter or emitter.Parent == nil then
+        emitter = Instance.new("Part")
+        emitter.Name = "IronYardLocalFireVoice"
+        configurePart(emitter)
+        emitter.Transparency = 1
+        emitter.Size = Vector3.new(0.2, 0.2, 0.2)
+        emitter.Parent = workspace
+        voice.emitter = emitter
+        voice.sounds = {}
+    end
+    emitter.Position = origin
+    local sounds = voice.sounds
+    if not sounds then
+        sounds = {}
+        voice.sounds = sounds
+    end
+
+    local layers = config.soundLayers
+    local count = 0
+    if layers and #layers > 0 then
+        count = math.min(#layers, mix.layers or #layers)
+        for index = 1, count do
+            local layer = layers[index]
+            local sound = sounds[index]
+            if not sound or sound.Parent ~= emitter then
+                sound = Instance.new("Sound")
+                sound.Name = "FireLayer" .. index
+                sound.Parent = emitter
+                sounds[index] = sound
+            end
+            sound.SoundGroup = CombatMix.Guns
+            sound.SoundId = layer.soundId
+            sound.Volume = math.clamp((layer.volume or 0.5) * mix.volume, 0, 2)
+            sound.PlaybackSpeed = math.clamp((layer.playbackSpeed or 1)
+                + self.random:NextNumber(-0.035, 0.035), 0.25, 3)
+            sound.RollOffMaxDistance = mix.maxDistance
+            sound.RollOffMinDistance = 6
+            sound:Stop()
+            sound:Play()
+        end
+    elseif config.fireSoundId then
+        count = 1
+        local sound = sounds[1]
+        if not sound or sound.Parent ~= emitter then
+            sound = Instance.new("Sound")
+            sound.Name = "FireLayer1"
+            sound.Parent = emitter
+            sounds[1] = sound
+        end
+        sound.SoundGroup = CombatMix.Guns
+        sound.SoundId = config.fireSoundId
+        sound.Volume = math.clamp((config.fireVolume or 0.5) * mix.volume, 0, 2)
+        sound.PlaybackSpeed = math.clamp((config.firePlaybackSpeed or 1)
+            + self.random:NextNumber(-0.035, 0.035), 0.25, 3)
+        sound.RollOffMaxDistance = mix.maxDistance
+        sound.RollOffMinDistance = 6
+        sound:Stop()
+        sound:Play()
+    end
+    for index = count + 1, #sounds do
+        local extra = sounds[index]
+        if extra and extra.IsPlaying then extra:Stop() end
+    end
+end
+
 function WeaponVisuals:playFireSound(weaponId, origin, localShot, followUp)
     local config = self.WeaponConfig.get(weaponId)
     if not config or typeof(origin) ~= "Vector3" then return end
@@ -2136,26 +2254,27 @@ function WeaponVisuals:playFireSound(weaponId, origin, localShot, followUp)
         Players.LocalPlayer:GetAttribute("IronYardGraphicsPreset"),
         UserInputService.TouchEnabled, distance, ownShot, #self.remoteSoundEmitters, weaponId, followUp)
     if not mix then return end
+    if ownShot then
+        self:_playLocalFireSound(config, origin, mix)
+        return
+    end
 
     -- One cover ray ONLY for an admitted, distant remote sound. Ignore all
     -- fighters, the native camera and the viewmodel: their bodies do not
     -- acoustically block a shot. Collidable world cover does.
     if WeaponAudio.needsOcclusion(distance, ownShot) then
-        local params = RaycastParams.new()
-        params.FilterType = Enum.RaycastFilterType.Exclude
-        local ignore = { camera }
+        table.clear(occlusionRaycastIgnore)
+        table.insert(occlusionRaycastIgnore, camera)
         for _, participant in ipairs(Players:GetPlayers()) do
             if participant.Character then
-                table.insert(ignore, participant.Character)
+                table.insert(occlusionRaycastIgnore, participant.Character)
             end
         end
         local bots = workspace:FindFirstChild("NeonStrikeBots")
-        if bots then table.insert(ignore, bots) end
-        params.FilterDescendantsInstances = ignore
-        params.RespectCanCollide = true
-        params.IgnoreWater = true
+        if bots then table.insert(occlusionRaycastIgnore, bots) end
+        occlusionRaycastParams.FilterDescendantsInstances = occlusionRaycastIgnore
         local cover = workspace:Raycast(
-            camera.CFrame.Position, origin - camera.CFrame.Position, params)
+            camera.CFrame.Position, origin - camera.CFrame.Position, occlusionRaycastParams)
         mix = WeaponAudio.occludedMix(mix, cover ~= nil)
     end
 

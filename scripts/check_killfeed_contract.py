@@ -50,4 +50,22 @@ assert "attackerUserId = 0" in bot_payload
 assert "attackerIsBot = true" in bot_payload
 
 assert "./luau scripts/test_kill_feed_policy.luau" in WORKFLOW
-print("IRON YARD kill feed contract: validation, identity, weapon tags and mobile fit OK")
+
+# Pooled rows: a fixed set of widgets is built once; an elimination only
+# rewrites text/colours and replays the pre-created tweens.
+POOL = (ROOT / "src/shared/KillFeedRowPool.luau").read_text(encoding="utf-8")
+for forbidden in ("game:GetService", "Instance.new", "Workspace", "Players", "TweenService"):
+    assert forbidden not in POOL, f"KillFeedRowPool must stay pure: {forbidden}"
+assert 'WaitForChild("KillFeedRowPool")' in CLIENT
+assert "KillFeedRowPool.create(MAX_ENTRIES)" in CLIENT
+assert "KillFeedRowPool.acquire(pool)" in CLIENT
+assert "KillFeedRowPool.release(pool, row.index)" in CLIENT
+add_entry = CLIENT.split("local function addEntry(info)", 1)[1].split("local killFeedConnection", 1)[0]
+assert "Instance.new" not in add_entry, "an elimination must not create an Instance"
+assert ":Destroy()" not in add_entry, "an elimination must not destroy an Instance"
+assert "TweenService:Create" not in add_entry, "fades reuse the pooled tweens"
+assert "task.delay(FEED_SECONDS" in add_entry
+assert "for _, fade in ipairs(row.fades) do fade:Cancel() end" in CLIENT
+assert "if not widget.active or widget.token ~= token then return end" in CLIENT
+assert "./luau scripts/test_kill_feed_row_pool.luau" in WORKFLOW
+print("IRON YARD kill feed contract: validation, identity, weapon tags, mobile fit and pooled rows OK")
