@@ -1,0 +1,25 @@
+[Unit]
+Description=IRON YARD GitHub read-only control bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=iron-yard
+Group=iron-yard
+EnvironmentFile=/etc/iron-yard/control.env
+ExecStart=/usr/bin/python3 /opt/iron-yard/control-agent.py
+Restart=on-failure
+RestartSec=20
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+ReadWritePaths=/var/lib/iron-yard-control
+Environment=IRON_YARD_STATE_DIR=/var/lib/iron-yard-control
+UMask=0077
+MemoryMax=128M
+CPUQuota=25%
+
+[Install]
+WantedBy=multi-user.target
