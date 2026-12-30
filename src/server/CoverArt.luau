@@ -4,6 +4,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared:WaitForChild("CoverSurfacePlan"))
 local WorldPbr = require(script.Parent:WaitForChild("WorldPbrMaterials"))
 local WarehousePowerArt = require(script.Parent:WaitForChild("WarehousePowerArt"))
+local BlenderCoverAsset = require(script.Parent:WaitForChild("BlenderCoverAsset"))
 local CoverArt = {}
 
 local PALETTES = {
@@ -113,7 +114,11 @@ function CoverArt.build(arena)
                 if powerSide then
                     WarehousePowerArt.build(folder, item, powerSide)
                 elseif item.Transparency < 1 then
-                    dress(folder, item, plan)
+                    -- Pilot on a single existing authoritative collider; fallback is native art.
+                    local useBlender = item.Name == "COVER / movable roadblock 1"
+                    if not (useBlender and BlenderCoverAsset.decorate(folder, item)) then
+                        dress(folder, item, plan)
+                    end
                 end
             end
         end
