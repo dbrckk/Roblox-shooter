@@ -29,6 +29,11 @@ end
 -- then by discovery order. Each distance is computed once here: the client
 -- never calls Workspace.CurrentCamera inside a comparison and allocates no
 -- per-tick sort keys. Missing or invalid positions sort last.
+local function closer(a, b)
+    if a.distance ~= b.distance then return a.distance < b.distance end
+    return a.order < b.order
+end
+
 function Policy.order(entries, eyeX, eyeY, eyeZ)
     if type(entries) ~= "table" then return 0 end
     local count = #entries
@@ -51,10 +56,7 @@ function Policy.order(entries, eyeX, eyeY, eyeZ)
             entry.distance = math.huge
         end
     end
-    table.sort(entries, function(a, b)
-        if a.distance ~= b.distance then return a.distance < b.distance end
-        return a.order < b.order
-    end)
+    table.sort(entries, closer)
     return count
 end
 

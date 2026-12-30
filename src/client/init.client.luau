@@ -21,6 +21,8 @@ local TouchAimPolicy = require(shared:WaitForChild("TouchAimPolicy"))
 local GamepadCombatPolicy = require(shared:WaitForChild("GamepadCombatPolicy"))
 local AutomaticFireCadence = require(shared:WaitForChild("AutomaticFireCadence"))
 local ShotBufferPolicy = require(shared:WaitForChild("ShotBufferPolicy"))
+local AutoReloadPolicy = require(shared:WaitForChild("AutoReloadPolicy"))
+local CharacterPartCache = require(shared:WaitForChild("CharacterPartCache"))
 local FireEpochPolicy = require(shared:WaitForChild("FireEpochPolicy"))
 local FirstPersonBodyCache = require(shared:WaitForChild("FirstPersonBodyCache"))
 local PrecisionNet = require(shared:WaitForChild("PrecisionNet"))
@@ -41,6 +43,8 @@ local lastLocalFire = {}
 local nextLocalGlobalFireAt = 0
 local pendingShot = ShotBufferPolicy.new()
 local bufferedShotCall = false
+local autoReload = AutoReloadPolicy.new()
+local characterPartsCache = CharacterPartCache.new()
 local shotRaycastParams = RaycastParams.new()
 shotRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
 shotRaycastParams.IgnoreWater = true
@@ -212,14 +216,18 @@ local function combatInputBlocked()
         or playerGui:GetAttribute("IronYardSpectating") == true
 end
 
+local function findCharacterHumanoid(character)
+	return character:FindFirstChildOfClass("Humanoid")
+end
+
+local function findCharacterRoot(character)
+	return character:FindFirstChild("HumanoidRootPart")
+end
+
 local function getCharacterParts()
 	local character = player.Character
-	if not character then
-		return nil, nil, nil
-	end
-
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local root = character:FindFirstChild("HumanoidRootPart")
+	local humanoid, root = CharacterPartCache.resolve(characterPartsCache,
+		character, findCharacterHumanoid, findCharacterRoot)
 	return character, humanoid, root
 end
 
@@ -273,8 +281,7 @@ local function getInputMoveDirection()
         -- Humanoid.MoveDirection. Use that server-observable movement for
         -- boost, airborne steering and wallruns without a second joystick
         -- implementation or any client-controlled speed multiplier.
-        local character = player.Character
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local _, humanoid = getCharacterParts()
         local native = humanoid and humanoid.MoveDirection
         if native and native.Magnitude >= 0.15 then
             local planar = Vector3.new(native.X, 0, native.Z)
@@ -1534,6 +1541,17 @@ remotes.WeaponFeedback.OnClientEvent:Connect(function(message)
         end
         visuals:setReloading(message.weaponId, message.reloading == true,
             message.loaded, message.capacity, message.reloadEndsAt)
+        -- Server-confirmed empty magazine: ask for the reload once without
+        -- requiring another trigger press. The server still owns acceptance.
+        local _, humanoid = getCharacterParts()
+        if AutoReloadPolicy.shouldReload(autoReload, os.clock(),
+            message.weaponId, currentWeaponId, message.loaded, message.capacity,
+            message.reloading == true, humanoid ~= nil and humanoid.Health > 0,
+            not combatInputBlocked()
+                and (workspace:GetAttribute("NeonMatchPhase") == "LIVE"
+                    or PracticeMode.active(player))) then
+            requestReload()
+        end
     elseif message.kind == "OutOfAmmo" and message.weaponId == currentWeaponId then
         requestReload()
 	end
@@ -1700,6 +1718,7 @@ player.CharacterAdded:Connect(function(character)
 		lastGroundedAt = os.clock()
         ammoByWeapon = {}
         lastLocalFire = {}
+        AutoReloadPolicy.reset(autoReload)
         equipWeapon(currentWeaponId)
 		hud:setBoostFuel(1)
 		applyLocalMoveSpeed()
@@ -1728,6 +1747,7 @@ workspace:GetAttributeChangedSignal("IronYardFireEpoch"):Connect(function()
     lastLocalFire = {}
     nextLocalGlobalFireAt = 0
     lastReloadRequestAt = -math.huge
+    AutoReloadPolicy.reset(autoReload)
     if latestAmmoEpoch < epoch then
         ammoByWeapon = {}
         local config = WeaponConfig.get(currentWeaponId)
@@ -1762,6 +1782,7 @@ player:GetAttributeChangedSignal(PracticeMode.ATTRIBUTE):Connect(function()
     hud:resetCombatFeedback()
     lastLocalFire = {}
     ammoByWeapon = {}
+    AutoReloadPolicy.reset(autoReload)
     ShotBufferPolicy.cancel(pendingShot)
     bufferedShotCall = false
     lastReloadRequestAt = -math.huge

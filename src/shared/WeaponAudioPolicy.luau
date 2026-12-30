@@ -24,6 +24,47 @@ local REACH = {
     Knife = 0.38,
 }
 
+-- Local shooter shots reuse a fixed set of emitter/sound voices instead of
+-- creating and Debris-destroying a Part plus several Sounds per bullet.
+Audio.LOCAL_VOICE_COUNT = 8
+Audio.LOCAL_VOICE_SECONDS = 0.65
+
+-- Claim one bounded local shot voice. A free voice is preferred, otherwise
+-- the oldest busy voice is recycled; the table never grows past the cap.
+function Audio.claimLocalVoice(voices, now, seconds)
+    if type(voices) ~= "table" or not finite(now) or now < 0 then return nil end
+    for _, voice in ipairs(voices) do
+        if type(voice) ~= "table" then return nil end
+    end
+    local duration = seconds == nil and Audio.LOCAL_VOICE_SECONDS or seconds
+    if not finite(duration) or duration <= 0 or duration > 2 then return nil end
+    local freeIndex
+    local oldestIndex, oldestUntil
+    for index = 1, #voices do
+        local busyUntil = voices[index].busyUntil
+        if not finite(busyUntil) or busyUntil <= now then
+            freeIndex = index
+            break
+        end
+        if not oldestIndex or busyUntil < oldestUntil then
+            oldestIndex, oldestUntil = index, busyUntil
+        end
+    end
+    if not freeIndex then
+        if #voices < Audio.LOCAL_VOICE_COUNT then
+            voices[#voices + 1] = {}
+            freeIndex = #voices
+        else
+            freeIndex = oldestIndex
+        end
+    end
+    if not freeIndex then return nil end
+    local voice = voices[freeIndex]
+    voice.busyUntil = now + duration
+    voice.claimedAt = now
+    return voice, freeIndex
+end
+
 function Audio.select(preset, mobile, distance, localShot, activeVoices, weaponId, followUp)
     if localShot then
         -- Your weapon sound must never be gated by other players' audio.

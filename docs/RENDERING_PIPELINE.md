@@ -60,3 +60,7 @@ Preuves : `scripts/test_arena_ambience_policy.luau`, `scripts/check_arena_ambien
 ## Poussière de pas, glissade et atterrissage
 
 `src/shared/FootstepDustPolicy.luau` (pur, testé) réutilise l'identité de matière de `CombatVfxProfile.surfaceKind` : seules les surfaces meubles `STONE` et `EARTH` soulèvent une poussière brève, avec budgets 0/2/3/4/6 et un pool maximal de 8 `Part` locales. `src/client/FootstepDust.luau` crée ses parts à la demande (aucune en ECO), sans collision, requête, toucher, ombre, lumière, `Tween`, `Debris` ni réseau. Le cadencement vient de `MovementAudio` (`contactListener` sur `STEP`, `LANDING`, `SLIDE`) et l'avancement du pool est appelé par le pas caméra existant : aucune boucle supplémentaire, aucun raycast. Preuves : `scripts/test_footstep_dust_policy.luau`, `scripts/check_footstep_dust_contract.py`. Vérification visuelle en Roblox à faire.
+
+## Fumée de bouche poolée
+
+`src/shared/MuzzleSmokePolicy.luau` (pur, testé) autorise un souffle translucide après les tirs locaux uniquement sur bureau BALANCED (0,32 s) et QUALITY (0,20 s) ; aucune émission en ECO, sur tactile, au couteau ou pour les tirs distants. `WeaponVisuals:drawLocalMuzzleFlash` réutilise `TransientFxPool` avec une priorité basse et des dimensions/durées bornées (≤ 0,5 s), sans nouvelle instance au-delà du pool, sans asset ni réseau. Preuves : `scripts/test_muzzle_smoke_policy.luau`, `scripts/check_combat_comfort_contract.py`. Vérification visuelle en Roblox à faire.

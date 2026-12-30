@@ -91,6 +91,9 @@ end
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 rayParams.IgnoreWater = true
+local RAY_START_LIFT = Vector3.new(0, 2, 0)
+local RAY_DOWN = Vector3.new(0, -7, 0)
+local GROUND_LIFT = Vector3.new(0, 0.02, 0)
 
 local function refresh()
     local preset = player:GetAttribute("IronYardGraphicsPreset")
@@ -103,16 +106,17 @@ local function refresh()
     local camera = Workspace.CurrentCamera
     local eye = camera and camera.CFrame.Position
     local candidatesList = candidates(eye)
+    local opacity = Policy.opacity(preset)
     for i, blob in ipairs(blobs) do
         local entry = candidatesList[i]
         if i <= budget and entry then
             filterList[1] = entry.model
             rayParams.FilterDescendantsInstances = filterList
-            local origin = entry.root.Position + Vector3.new(0, 2, 0)
-            local hit = Workspace:Raycast(origin, Vector3.new(0, -7, 0), rayParams)
+            local origin = entry.root.Position + RAY_START_LIFT
+            local hit = Workspace:Raycast(origin, RAY_DOWN, rayParams)
             if hit then
-                blob.CFrame = CFrame.new(hit.Position + Vector3.new(0, 0.02, 0))
-                blob.Transparency = 1 - Policy.opacity(preset)
+                blob.CFrame = CFrame.new(hit.Position + GROUND_LIFT)
+                blob.Transparency = 1 - opacity
             else
                 blob.Transparency = 1
             end
