@@ -79,6 +79,43 @@ assert(Vfx.tracer(12).length < 6, "Short tracer stays compact")
 eq(Vfx.tracer(180).length, 29, "Long tracer retains cap")
 eq(Vfx.tracer(0/0), nil, "Reject NaN ray length")
 eq(Vfx.tracer(math.huge), nil, "Reject infinite ray length")
+-- Weapon-specific tracer silhouettes stay bounded and reuse muzzle tints.
+local rifleStyle = Vfx.tracerStyle("AssaultRifle", 180)
+local sniperStyle = Vfx.tracerStyle("Sniper", 180)
+local smgStyle = Vfx.tracerStyle("VectorSMG", 180)
+local shotgunStyle = Vfx.tracerStyle("Shotgun", 180)
+assert(rifleStyle and sniperStyle and smgStyle and shotgunStyle)
+assert(sniperStyle.length > rifleStyle.length
+    and sniperStyle.length <= Vfx.TRACER_MAX_LENGTH,
+    "sniper tracer is longer but still compact")
+assert(smgStyle.width < rifleStyle.width,
+    "SMG tracer is thinner than the assault rifle")
+assert(shotgunStyle.width > rifleStyle.width
+    and shotgunStyle.alpha < rifleStyle.alpha,
+    "shotgun tracer is wider and softer so it never masks the target")
+assert(shotgunStyle.duration > rifleStyle.duration,
+    "shotgun tracer persists a little longer")
+assert(sniperStyle.duration > rifleStyle.duration,
+    "sniper tracer remains readable in flight")
+eq(Vfx.tracerStyle("AssaultRifle", 0), nil, "no style without tracer")
+eq(Vfx.tracerStyle("Unknown", 180).width, rifleStyle.width,
+    "unknown weapon falls back to the rifle tracer")
+eq(Vfx.tracerStyle(nil, 180).length, rifleStyle.length,
+    "missing weapon id falls back to the rifle tracer")
+assert(rifleStyle.tint[1] == Vfx.muzzleSignature("AssaultRifle").tint[1]
+    and sniperStyle.tint[2] == Vfx.muzzleSignature("Sniper").tint[2],
+    "tracer color matches each weapon muzzle tint")
+for _, weaponId in ipairs({"AssaultRifle", "VectorSMG", "Pistol", "Shotgun",
+    "Sniper", "Marksman", "Revolver"}) do
+    local style = Vfx.tracerStyle(weaponId, 180)
+    assert(style, "missing tracer style for " .. weaponId)
+    assert(style.width >= 0.03 and style.width <= 0.09)
+    assert(style.endWidth > 0 and style.endWidth < style.width)
+    assert(style.alpha >= 0.08 and style.alpha <= 0.18)
+    assert(style.duration >= 0.045 and style.duration <= 0.17)
+    assert(style.length > 5 and style.length <= Vfx.TRACER_MAX_LENGTH)
+    assert(#style.tint == 3)
+end
 local closeHit = Vfx.hitFeedback("BALANCED", true, 3, true, true)
 assert(closeHit and closeHit.radius < killHit.radius and closeHit.ticks == 2,
     "Point-blank kills cannot overwhelm small phone screens")

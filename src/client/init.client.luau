@@ -20,6 +20,7 @@ local TouchLayout = require(shared:WaitForChild("TouchLayout"))
 local TouchAimPolicy = require(shared:WaitForChild("TouchAimPolicy"))
 local GamepadCombatPolicy = require(shared:WaitForChild("GamepadCombatPolicy"))
 local AutomaticFireCadence = require(shared:WaitForChild("AutomaticFireCadence"))
+local ShotBufferPolicy = require(shared:WaitForChild("ShotBufferPolicy"))
 local FireEpochPolicy = require(shared:WaitForChild("FireEpochPolicy"))
 local FirstPersonBodyCache = require(shared:WaitForChild("FirstPersonBodyCache"))
 local PrecisionNet = require(shared:WaitForChild("PrecisionNet"))
@@ -38,6 +39,16 @@ local baseFieldOfView = 70
 local mouseSensitivity = 1
 local lastLocalFire = {}
 local nextLocalGlobalFireAt = 0
+local pendingShot = ShotBufferPolicy.new()
+local bufferedShotCall = false
+local shotRaycastParams = RaycastParams.new()
+shotRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
+shotRaycastParams.IgnoreWater = true
+local shotRaycastIgnore = {}
+local movementRaycastParams = RaycastParams.new()
+movementRaycastParams.FilterType = Enum.RaycastFilterType.Exclude
+movementRaycastParams.IgnoreWater = true
+local movementRaycastIgnore = {}
 local ammoByWeapon = {}
 local latestAmmoEpoch = 0
 local observedFireEpoch = 0
@@ -286,11 +297,12 @@ local function getMoveDirection()
 end
 
 local function makeMovementRaycastParams(character)
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { character, workspace.CurrentCamera }
-	params.IgnoreWater = true
-	return params
+	-- Reused every wallrun/mantle probe: no RaycastParams or filter table
+	-- allocation on the movement hot path. Both entries are rewritten first.
+	movementRaycastIgnore[1] = character
+	movementRaycastIgnore[2] = workspace.CurrentCamera
+	movementRaycastParams.FilterDescendantsInstances = movementRaycastIgnore
+	return movementRaycastParams
 end
 
 local function isWallRunnable(part)
@@ -868,6 +880,8 @@ local function equipWeapon(weaponId, fromServer, slotInput)
     if lockedWeapon and lockedWeapon ~= weaponId then return end
     local forcedWeapon = player:GetAttribute("IronYardForcedWeapon")
     if type(forcedWeapon) == "string" and forcedWeapon ~= weaponId then return end
+    -- A buffered single-shot press never follows a weapon swap.
+    ShotBufferPolicy.cancel(pendingShot)
 
     -- Release old FOV and scope HUD BEFORE changing the selected weapon.
     -- Pistol ADS -> sniper previously inherited the old gun's magnification.
@@ -918,6 +932,8 @@ end
 local function requestReload()
     local config = WeaponConfig.get(currentWeaponId)
     if not config or not config.magazineSize then return end
+    -- Starting a reload abandons any queued shot instead of firing after it.
+    ShotBufferPolicy.cancel(pendingShot)
     local now = os.clock()
     if now - lastReloadRequestAt < 0.24 then return end
     local state = ammoByWeapon[currentWeaponId]
@@ -964,8 +980,23 @@ local function fireWeapon(weaponId)
 
 	local now = os.clock()
 	local lastShot = lastLocalFire[weaponId] or -math.huge
-	if now - lastShot < config.fireCooldown * 1.015
-        or now < nextLocalGlobalFireAt then
+	local readyAt = math.max(lastShot + config.fireCooldown * 1.015, nextLocalGlobalFireAt)
+	if now < readyAt then
+		-- One press during the remaining local cooldown is buffered once for
+		-- semi-automatic weapons. No re-arm while a buffered shot wakes.
+		if not bufferedShotCall
+			and ShotBufferPolicy.arm(pendingShot, weaponId, config, now, readyAt) then
+			local token = pendingShot.token
+			local waitSeconds = math.max(0, readyAt - now)
+			task.delay(waitSeconds + 0.004, function()
+				if not ShotBufferPolicy.claim(pendingShot, weaponId, token, os.clock()) then
+					return
+				end
+				bufferedShotCall = true
+				fireWeapon(weaponId)
+				bufferedShotCall = false
+			end)
+		end
 		return
 	end
 
@@ -980,6 +1011,7 @@ local function fireWeapon(weaponId)
     -- Presentation uses the same pause window as the server burst policy.
     -- The server still classifies its own admitted shots independently.
     local followUp = (weaponId == "AssaultRifle" or weaponId == "VectorSMG") and now - lastShot < WeaponSpreadPolicy.RESET_SECONDS
+	ShotBufferPolicy.cancel(pendingShot)
 	lastLocalFire[weaponId] = now
     nextLocalGlobalFireAt = WeaponConfig.nextGlobalFireAt(weaponId, now)
     if ammo and ammo.capacity > 0 then
@@ -998,15 +1030,13 @@ local function fireWeapon(weaponId)
     if config.kind == "Raycast" or config.kind == "Pellet" then
         -- Predicted tracers are immediate but visually stop at local cover.
         -- Actual hit registration still uses the authoritative server ray.
-        local params = RaycastParams.new()
-        params.FilterType = Enum.RaycastFilterType.Exclude
-        local ignore = { player.Character }
-        if workspace.CurrentCamera then table.insert(ignore, workspace.CurrentCamera) end
-        params.FilterDescendantsInstances = ignore
-        params.IgnoreWater = true
-        local hit = workspace:Raycast(ray.Origin, ray.Direction.Unit * config.range, params)
+        -- Persistent params and filter table: no allocation per fired shot.
+        shotRaycastIgnore[1] = player.Character
+        shotRaycastIgnore[2] = workspace.CurrentCamera
+        shotRaycastParams.FilterDescendantsInstances = shotRaycastIgnore
+        local hit = workspace:Raycast(ray.Origin, ray.Direction.Unit * config.range, shotRaycastParams)
         local length = hit and (hit.Position - ray.Origin).Magnitude or config.range
-        visuals:drawTracer(ray.Origin, ray.Direction.Unit, length)
+        visuals:drawTracer(ray.Origin, ray.Direction.Unit, length, nil, weaponId)
         -- Neither a character-hit cue nor a world mark is predicted:
         -- server spread and camera convergence can pick a different surface.
     end
@@ -1301,6 +1331,8 @@ clearHeldCombatInput = function()
     setScoped(false)
     setSprinting(false)
     if visuals and visuals.cancelInspect then visuals:cancelInspect() end
+    ShotBufferPolicy.cancel(pendingShot)
+    bufferedShotCall = false
 end
 
 UserInputService.WindowFocusReleased:Connect(clearHeldCombatInput)
@@ -1560,7 +1592,7 @@ remotes.WeaponFx.OnClientEvent:Connect(function(message)
             end
         elseif remoteAccepted then
             if fullLength > 0.1 then
-                visuals:drawTracer(message.origin, unit, fullLength, Color3.fromRGB(240, 213, 165))
+                visuals:drawTracer(message.origin, unit, fullLength, nil, message.weaponId)
                 visuals:drawMuzzleFlash(message.origin, nil, unit, nil, message.weaponId)
             end
             if primaryPosition then
@@ -1643,6 +1675,8 @@ local function bindReloadLife(character)
     if reloadDeathConnection then reloadDeathConnection:Disconnect() end
     reloadDeathConnection = humanoid.Died:Connect(function()
         visuals:setReloading(currentWeaponId, false)
+        ShotBufferPolicy.cancel(pendingShot)
+        bufferedShotCall = false
     end)
 end
 player.CharacterAdded:Connect(bindReloadLife)
@@ -1728,6 +1762,8 @@ player:GetAttributeChangedSignal(PracticeMode.ATTRIBUTE):Connect(function()
     hud:resetCombatFeedback()
     lastLocalFire = {}
     ammoByWeapon = {}
+    ShotBufferPolicy.cancel(pendingShot)
+    bufferedShotCall = false
     lastReloadRequestAt = -math.huge
     visuals:setReloading(currentWeaponId, false)
     equipWeapon(currentWeaponId)
