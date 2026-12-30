@@ -35,9 +35,9 @@ def main():
         "asset_upload_attempted": False,
         "public_game_modified": False,
     }
-    if args.check_network and key:
+    if args.check_network and key and creator_type == "user" and creator_id.isdecimal():
         # Read-only user info endpoint checks authentication, NOT asset-upload permissions.
-        req = urllib.request.Request("https://apis.roblox.com/cloud/v2/users/me", headers={"x-api-key": key})
+        req = urllib.request.Request(f"https://apis.roblox.com/cloud/v2/users/{creator_id}", headers={"x-api-key": key})
         try:
             with urllib.request.urlopen(req, timeout=15) as response:
                 report["read_only_http_status"] = response.status
@@ -45,6 +45,9 @@ def main():
             report["read_only_http_status"] = error.code
         except urllib.error.URLError:
             report["read_only_network_error"] = True
+        report["asset_write_permissions_verified"] = False
+    elif args.check_network:
+        report["read_only_check_skipped"] = "numeric user creator ID required"
         report["asset_write_permissions_verified"] = False
     print(json.dumps(report, indent=2))
     if not key:
