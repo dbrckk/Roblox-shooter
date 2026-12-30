@@ -15,8 +15,23 @@ def request(method, path, payload=None):
         "Authorization": "Bearer " + TOKEN, "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "iron-yard-control/1",
         "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=15) as res:
-        return json.load(res)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as res:
+            return json.load(res)
+    except urllib.error.HTTPError as exc:
+        # Keep credentials and full response bodies out of the journal.
+        try:
+            msg = json.loads(exc.read(4096)).get("message", "")
+        except (ValueError, AttributeError):
+            msg = ""
+        msg = str(msg).replace(TOKEN, "[REDACTED]") if TOKEN else str(msg)
+        msg = " ".join(msg.split())[:300]
+        required = exc.headers.get("X-Accepted-GitHub-Permissions", "")
+        remaining = exc.headers.get("X-RateLimit-Remaining", "?")
+        print(f"github_http_error method={method} status={exc.code} "
+              f"message={msg!r} required_permissions={required!r} "
+              f"rate_remaining={remaining}", file=sys.stderr, flush=True)
+        raise
 def run(argv):
     try:
         p = subprocess.run(argv, capture_output=True, text=True, timeout=12, check=False,
@@ -57,14 +72,21 @@ def handle(issue, seen):
               "result": result, "completed_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
     # Persist before posting to prevent duplicate execution on restart. Failed posts are retried.
     pending = STATE / ("pending-" + str(number) + ".json")
-    pending.write_text(json.dumps(output))
-    post_pending(pending)
-    seen.add(key)
-    (STATE / "seen.json").write_text(json.dumps(sorted(seen)))
-def post_pending(path):
+    atomic_write(pending, output)
+    post_pending(pending, seen)
+def atomic_write(path, data):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data))
+    tmp.replace(path)
+def post_pending(path, seen):
     data = json.loads(path.read_text())
-    body = "IRON_YARD_CONTROL_RESULT\\n\\x60\\x60\\x60json\\n" + json.dumps(data, indent=2) + "\\n\\x60\\x60\\x60"
-    request("POST", "/repos/" + REPO + "/issues/" + str(data["issue"]) + "/comments", {"body": body})
+    key = str(data["issue"]) + ":" + data["action"]
+    if key not in seen:
+        body = "IRON_YARD_CONTROL_RESULT\n" + "```json\n" + json.dumps(data, indent=2) + "\n```"
+        request("POST", "/repos/" + REPO + "/issues/" + str(data["issue"]) + "/comments", {"body": body})
+        seen.add(key)
+        atomic_write(STATE / "seen.json", sorted(seen))
+        print(f"control_result_posted issue={data['issue']} action={data['action']}", flush=True)
     path.unlink()
 def main():
     if not TOKEN:
@@ -76,7 +98,7 @@ def main():
             seen_path = STATE / "seen.json"
             seen = set(json.loads(seen_path.read_text())) if seen_path.exists() else set()
             for pending in sorted(STATE.glob("pending-*.json")):
-                post_pending(pending)
+                post_pending(pending, seen)
             issues = request("GET", "/repos/" + REPO + "/issues?state=open&labels=iron-yard-control&per_page=50")
             for issue in issues:
                 handle(issue, seen)
