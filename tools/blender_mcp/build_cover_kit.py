@@ -7,7 +7,6 @@ Purely visual assets: Roblox gameplay collision must be authored separately.
 """
 import argparse
 import importlib.util
-import math
 from pathlib import Path
 import bpy
 
@@ -93,11 +92,25 @@ def build(out):
     out = Path(out).expanduser().resolve()
     if not out.is_dir():
         raise ValueError("Create output directory before running: " + str(out))
+    if bpy.context.mode != "OBJECT":
+        raise RuntimeError("Run cover-kit generation in Blender Object mode")
+    # Fail before creating any mesh if even one export would overwrite an asset.
+    expected = [
+        out / ("iron_yard_cover_" + name + "_lod" + str(lod) + ext)
+        for name in BUILDERS for lod in (0, 1)
+        for ext in (".glb", ".handoff.json")
+    ]
+    existing = [str(path) for path in expected if path.exists()]
+    if existing:
+        raise FileExistsError("Refusing partial kit export; existing: " + ", ".join(existing))
     for name, builder in BUILDERS.items():
         for lod in (0,1):
             bpy.ops.object.select_all(action="DESELECT")
             # Avoid overwriting scene content; this kit is generated in a clean scene.
             parts = builder(lod)
+            for part in parts:
+                if not part.data.uv_layers:
+                    raise RuntimeError("Missing UVs after bevel: " + part.name)
             bpy.ops.object.select_all(action="DESELECT")
             for part in parts:
                 part.select_set(True)
