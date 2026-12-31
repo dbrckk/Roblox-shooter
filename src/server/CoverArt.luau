@@ -5,7 +5,15 @@ local Plan = require(Shared:WaitForChild("CoverSurfacePlan"))
 local WorldPbr = require(script.Parent:WaitForChild("WorldPbrMaterials"))
 local WarehousePowerArt = require(script.Parent:WaitForChild("WarehousePowerArt"))
 local BlenderCoverAsset = require(script.Parent:WaitForChild("BlenderCoverAsset"))
+local IndustrialAssetLoader = require(script.Parent:WaitForChild("IndustrialAssetLoader"))
 local CoverArt = {}
+local registryModule = script.Parent:FindFirstChild("IndustrialAssetRegistry")
+local registry = {}
+if registryModule and registryModule:IsA("ModuleScript") then
+    local ok, value = pcall(require, registryModule)
+    if ok and type(value) == "table" then registry = value end
+end
+local V2_BY_STYLE = {ARMED_ROADBLOCK = "iy_v2_barricade", CARGO_BARRIER = "iy_v2_crate"}
 
 local PALETTES = {
     CAST_CONCRETE = {
@@ -116,9 +124,14 @@ function CoverArt.build(arena)
                 elseif item.Transparency < 1 then
                     -- Pilot on a single existing authoritative collider; fallback is native art.
                     local useBlender = item.Name == "COVER / movable roadblock 1"
-                    if not (useBlender and BlenderCoverAsset.decorate(folder, item)) then
-                        dress(folder, item, plan)
+                    local asset = registry[V2_BY_STYLE[plan.style] or ""]
+                    local placed = false
+                    if useBlender then
+                        placed = BlenderCoverAsset.decorate(folder, item)
+                    elseif asset then
+                        placed = IndustrialAssetLoader.decorate(folder, item, asset)
                     end
+                    if not placed then dress(folder, item, plan) end
                 end
             end
         end
