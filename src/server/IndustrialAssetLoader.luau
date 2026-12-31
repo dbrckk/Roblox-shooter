@@ -14,9 +14,10 @@ local function template(assetId)
     entry = {loading = true, retryAt = math.huge}
     cache[assetId] = entry
     local container
+    local result
     local ok, model = pcall(function()
         container = InsertService:LoadAsset(assetId)
-        local result = Instance.new("Model")
+        result = Instance.new("Model")
         result.Name = "IndustrialVisual"
         local count = 0
         -- Copy only visual parts; no imported scripts, constraints or prompts.
@@ -43,6 +44,7 @@ local function template(assetId)
         return result
     end)
     if container then container:Destroy() end
+    if not ok and result then result:Destroy() end
     entry.loading = false
     entry.retryAt = os.clock() + RETRY_SECONDS
     if ok and model then entry.model = model end
@@ -60,6 +62,11 @@ function Loader.decorate(folder, collider, asset)
         local _, size = clone:GetBoundingBox()
         if math.min(size.X,size.Y,size.Z) <= 0 then error("invalid bounds") end
         local scale = math.min(collider.Size.X/size.X,collider.Size.Y/size.Y,collider.Size.Z/size.Z)
+        -- Reject mismatched proportions rather than visually shrinking solid cover.
+        local fitted = size * scale
+        if fitted.X < collider.Size.X * 0.8 or fitted.Y < collider.Size.Y * 0.8 or fitted.Z < collider.Size.Z * 0.65 then
+            error("visual coverage mismatch")
+        end
         if scale <= 0 or scale ~= scale or scale == math.huge then error("invalid scale") end
         clone:ScaleTo(clone:GetScale()*scale)
         local box = select(1,clone:GetBoundingBox())
@@ -68,6 +75,7 @@ function Loader.decorate(folder, collider, asset)
         clone:SetAttribute("IYAssetId",tostring(id))
         clone:SetAttribute("IYVisualOnly",true)
         clone:SetAttribute("IYSource","Blender-MCP")
+        clone:SetAttribute("IYCollider",collider.Name)
         clone.Parent = folder
     end)
     if not ok then clone:Destroy(); return false end
