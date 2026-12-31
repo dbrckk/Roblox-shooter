@@ -4,8 +4,6 @@
 local InsertService = game:GetService("InsertService")
 local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
-local DataStoreService = game:GetService("DataStoreService")
-local RunService = game:GetService("RunService")
 
 local BlenderCoverAsset = {}
 local ASSET_ID = 83859410103335
@@ -55,15 +53,18 @@ function BlenderCoverAsset.status()
 end
 
 local lastReport = -math.huge
+local lastOutcome = nil
 local function reportRuntime(outcome)
-    if RunService:IsStudio() or os.clock() - lastReport < 120 then return end
+    if RunService:IsStudio() or (lastOutcome == outcome and os.clock() - lastReport < 120) then return end
+    lastOutcome = outcome
     lastReport = os.clock()
     local snapshot = BlenderCoverAsset.status()
     snapshot.outcome = outcome
     snapshot.timestamp = os.time()
     snapshot.placeId = tostring(game.PlaceId)
     snapshot.placeVersion = game.PlaceVersion
-    snapshot.schemaVersion = 1
+    snapshot.schemaVersion = 2
+    snapshot.jobId = game.JobId
     -- Avoid persisting arbitrary exception strings.
     snapshot.error = snapshot.error and "asset_or_placement_error" or nil
     task.spawn(function()
@@ -95,7 +96,7 @@ function BlenderCoverAsset.decorate(folder, collider)
             descendant.CastShadow = true
             descendant:SetAttribute("NeonArtTier", "Core")
             parts += 1
-        elseif descendant:IsA("Script") or descendant:IsA("LocalScript") then
+        elseif descendant:IsA("LuaSourceContainer") then
             descendant:Destroy()
         end
     end
@@ -120,7 +121,7 @@ function BlenderCoverAsset.decorate(folder, collider)
         reportRuntime("fallback")
         return false
     end
-    clone:ScaleTo(scale)
+    clone:ScaleTo(clone:GetScale() * scale)
     local pivot = clone:GetPivot()
     local boxCf = select(1, clone:GetBoundingBox())
     clone:PivotTo(collider.CFrame * boxCf:Inverse() * pivot)
@@ -129,22 +130,11 @@ function BlenderCoverAsset.decorate(folder, collider)
     clone:SetAttribute("IYVisualOnly", true)
     clone:SetAttribute("IYCollider", collider.Name)
     clone.Parent = folder
+    lastError = nil
     placements += 1
     lastScale = scale
     lastCollider = collider.Name
     lastPlacementAt = os.time()
-    if placements == 1 and not RunService:IsStudio() then
-        local snapshot = BlenderCoverAsset.status()
-        snapshot.jobId = game.JobId
-        snapshot.placeId = game.PlaceId
-        snapshot.placeVersion = game.PlaceVersion
-        task.spawn(function()
-            local ok, err = pcall(function()
-                DataStoreService:GetDataStore("IYBlenderDiagnosticsV1"):SetAsync("latest_success", snapshot)
-            end)
-            if not ok then warn("[IRON YARD] Blender telemetry write failed: " .. tostring(err)) end
-        end)
-    end
     print(("[IRON YARD] Blender cover placed on %s, parts=%d, scale=%.3f"):format(collider.Name, parts, scale))
     reportRuntime("placed")
     return true
