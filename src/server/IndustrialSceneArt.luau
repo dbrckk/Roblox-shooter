@@ -25,8 +25,8 @@ function Art.build(arena)
         -- Thin facade panel on the front face; no solid collision replacement.
         local proxy = Instance.new("Part")
         proxy.Name = part.Name .. " / facade overlay"
-        proxy.Size = Vector3.new(12,12,1.3)
-        proxy.CFrame = part.CFrame * CFrame.new(0,0,-part.Size.Z/2-0.65)
+        proxy.Size = Vector3.new(12,12,1.58)
+        proxy.CFrame = part.CFrame * CFrame.new(0,0,-part.Size.Z/2-0.79)
         local ok = Loader.decorate(folder,proxy,Registry.iy_v2_facade)
         proxy:Destroy()
         if ok then placed += 1 end
