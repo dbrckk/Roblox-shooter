@@ -14,6 +14,20 @@ function Plan.deploymentStep(ready, connected, now, deadline)
 end
 Plan.RESTART = 10
 Plan.TIME_LIMIT = 180
+Plan.WAVE_WARNING = 20
+
+function Plan.waveFailure(alive, now, deadline)
+	if alive < 1 then return "TEAM_DOWN" end
+	if now >= deadline then return "TIMEOUT" end
+	return nil
+end
+
+function Plan.waveClock(deadline, now)
+	local seconds = math.max(0,math.ceil(deadline-now))
+	return ("%d:%02d"):format(math.floor(seconds/60),seconds%60),
+		seconds > 0 and seconds <= Plan.WAVE_WARNING
+end
+
 
 function Plan.forWave(wave, players)
 	wave = math.clamp(math.floor(wave), 1, 200)

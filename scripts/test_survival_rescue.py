@@ -109,6 +109,18 @@ for damage=1,60 do
         assert(hp+armor-left==damage and hp>=math.ceil(damage/2) and left>=0 and left<=armor)
     end
 end
+assert(Plan.waveFailure(1,279.99,280)==nil)
+assert(Plan.waveFailure(2,280,280)=="TIMEOUT")
+assert(Plan.waveFailure(0,200,280)=="TEAM_DOWN")
+assert(Plan.waveFailure(0,280,280)=="TEAM_DOWN")
+local clock,warning=Plan.waveClock(280,100)
+assert(clock=="3:00" and not warning)
+clock,warning=Plan.waveClock(280,259.99)
+assert(clock=="0:21" and not warning)
+clock,warning=Plan.waveClock(280,260)
+assert(clock=="0:20" and warning)
+clock,warning=Plan.waveClock(280,281)
+assert(clock=="0:00" and not warning)
 assert(Plan.deploymentStep(0,1,100,120)=="LOADING")
 assert(Plan.deploymentStep(0,1,119.99,120)=="LOADING")
 assert(Plan.deploymentStep(0,1,120,120)=="RETRY")
@@ -183,6 +195,28 @@ do
     scenario(130,104,false,104)
 end
 print("PASS: live deployment code handles instant and slow loading, deadline, and disconnection")
+'''
+wave = director[director.index("local function runWave("):director.index("local function validInteraction")]
+program += r'''
+do
+    local enemies,waveReentries,nextReentryAt
+    local team = {true}
+    local rescue = {tick=function() end}
+    local workspace = {GetServerTimeNow=function() return now end, SetAttribute=function() end}
+    local function living() return team end
+    local function status(phase,stage,wave,left,deadline)
+        assert(phase=="LIVE" and stage=="WAVE" and wave==1 and left==6 and deadline==280)
+        now=280
+    end
+''' + wave + r'''
+    now,enemies=100,{}
+    local ok,reason,left = runWave(1,{enemies=6})
+    assert(not ok and reason=="TIMEOUT" and left==6)
+    now,team=100,{}
+    ok,reason,left = runWave(1,{enemies=6})
+    assert(not ok and reason=="TEAM_DOWN" and left==6)
+end
+print("PASS: the wave director distinguishes deadline from team defeat")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"

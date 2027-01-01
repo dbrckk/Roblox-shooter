@@ -1,4 +1,6 @@
 -- Survivor HUD; uses the same server clock as the wave director.
+local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalPlan)
+
 return function(parent, localPlayer, cycleKit)
 	local label = Instance.new("TextLabel")
 	label.Name = "SurvivalStatus"
@@ -49,7 +51,8 @@ return function(parent, localPlayer, cycleKit)
 			local wave = workspace:GetAttribute("IYSurvivalWave") or 0
 			local remaining = workspace:GetAttribute("IYSurvivalRemaining") or 0
 			local deadline = workspace:GetAttribute("IYSurvivalDeadline") or 0
-			local time = math.max(0,math.ceil(deadline-workspace:GetServerTimeNow()))
+			local now = workspace:GetServerTimeNow()
+			local time = math.max(0,math.ceil(deadline-now))
 			local surge = workspace:GetAttribute("IYSurvivalSurge") == true
 			local points = localPlayer:GetAttribute("IYSurvivalPoints") or 0
 			loadout.Visible = localPlayer.Character ~= nil and (stage == "WAVE" or stage == "PREPARE")
@@ -79,23 +82,27 @@ return function(parent, localPlayer, cycleKit)
 					label.Text ..= "\n" .. (waveAward > 0 and ("+" .. waveAward .. "  ·  ") or "") .. kit
 				end
 			elseif stage == "WAVE" then
+				local clock,urgent = Plan.waveClock(deadline,now)
 				local c = localPlayer.Character
 				local h = c and c:FindFirstChildOfClass("Humanoid")
 				local untilRescue = localPlayer:GetAttribute("IYSurvivalDownUntil")
 				if typeof(untilRescue) == "number" and h and h.Health > 0 then
-					local left = math.max(0,math.ceil(untilRescue-workspace:GetServerTimeNow()))
+					local left = math.max(0,math.ceil(untilRescue-now))
 					label.TextColor3 = Color3.fromRGB(255,159,153)
 					label.Text = (fr and "À TERRE  ·  SECOURS %ds" or "DOWNED  ·  RESCUE %ds"):format(left)
+						.. ("\n%d %s · %s"):format(remaining,fr and "INFECTÉS" or "INFECTED",clock)
 				elseif localPlayer:GetAttribute("IYSurvivalMember") ~= true or not h or h.Health <= 0 then
-					label.Text = fr and "EN ATTENTE DE LA PROCHAINE VAGUE" or "WAITING FOR THE NEXT WAVE"
+					label.Text = (fr and "RETOUR SI L’ÉQUIPE TIENT" or "RETURN IF THE TEAM HOLDS")
+						.. ("\n%d %s · %s"):format(remaining,fr and "INFECTÉS" or "INFECTED",clock)
 				else
 					local title = surge and (fr and "ASSAUT" or "SURGE") or (fr and "VAGUE" or "WAVE")
-					if surge then label.TextColor3 = Color3.fromRGB(255,176,132) end
+					if urgent then label.TextColor3 = colors.DEFEAT
+					elseif surge then label.TextColor3 = Color3.fromRGB(255,176,132) end
 					local hintUntil = playerGui:GetAttribute("IYSurvivalKitHintUntil") or 0
 					local hint = playerGui:GetAttribute("IYSurvivalKitHint")
 					local line = os.clock() < hintUntil and type(hint) == "string" and hint or kit
-					label.Text = (fr and "%s %d  ·  %d INFECTÉS" or "%s %d  ·  %d INFECTED")
-						:format(title,wave,remaining) .. "\n" .. line
+					label.Text = (fr and "%s %d · %d INFECTÉS · %s" or "%s %d · %d INFECTED · %s")
+						:format(title,wave,remaining,clock) .. "\n" .. line
 				end
 			elseif stage == "EXTRACT" then
 				label.TextColor3 = Color3.fromRGB(164,245,219)
@@ -113,8 +120,11 @@ return function(parent, localPlayer, cycleKit)
 						:format(localPlayer:GetAttribute("IYSurvivalBestExtraction") or wave)
 					.. (sessionOnly and " · SESSION" or "")
 			elseif stage == "DEFEAT" then
-				label.Text = (fr and "QUAI PERDU  ·  %d VAGUES TENUES" or "YARD LOST  ·  %d WAVES CLEARED"):format(math.max(0,wave-1))
-					.. ("\n%s · %ds"):format(recordText,time)
+				local timeout = workspace:GetAttribute("IYSurvivalFailure") == "TIMEOUT"
+				local cause = timeout and (fr and "TEMPS ÉCOULÉ · %d RESTANTS" or "TIME UP · %d LEFT"):format(remaining)
+					or (fr and "ÉQUIPE TOMBÉE" or "SQUAD DOWN")
+				label.Text = cause .. ("\n%d %s · %s · %ds"):format(math.max(0,wave-1),
+					fr and "VAGUES" or "WAVES",recordText,time)
 			else
 				label.Text = fr and "IRON YARD  /  SURVIE" or "IRON YARD  /  SURVIVAL"
 			end

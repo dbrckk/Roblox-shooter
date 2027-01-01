@@ -29,12 +29,13 @@ for _, sign in ipairs({-1,1}) do
 	end
 end
 
-local function status(phase, detail, wave, left, untilTime)
-	workspace:SetAttribute("IYSurvivalStage",detail)
+local function status(phase, detail, wave, left, untilTime, reason)
+	workspace:SetAttribute("IYSurvivalFailure",reason)
 	workspace:SetAttribute("IYSurvivalWave",wave)
 	workspace:SetAttribute("IYSurvivalSurge",Plan.isSurge(wave))
 	workspace:SetAttribute("IYSurvivalRemaining",left)
 	workspace:SetAttribute("IYSurvivalDeadline",untilTime or 0)
+	workspace:SetAttribute("IYSurvivalStage",detail)
 	workspace:SetAttribute("NeonMatchPhase",phase)
 end
 
@@ -302,7 +303,14 @@ local function runWave(wave, spec)
 		local now = workspace:GetServerTimeNow()
 		rescue:tick(now)
 		local team = living()
-		if #team == 0 or now >= deadline then return false end
+		local failure = Plan.waveFailure(#team,now,deadline)
+		if failure then
+			local left = spec.enemies-spawned
+			for _, enemy in ipairs(enemies) do
+				if enemy.humanoid.Health > 0 then left += 1 end
+			end
+			return false,failure,left
+		end
 		for i = #enemies,1,-1 do
 			local e = enemies[i]
 			if e.humanoid.Health <= 0 then
@@ -602,7 +610,12 @@ function Service.start()
 					task.wait(1)
 					continue
 				end
-				local ok = #team > 0 and runWave(wave,Plan.forWave(wave,#team))
+				local ok, failure, left
+				if #team > 0 then
+					ok,failure,left = runWave(wave,Plan.forWave(wave,#team))
+				else
+					failure = "TEAM_DOWN"
+				end
 				if ok then
 					rescue:finish(true)
 					rewardWave(wave)
@@ -621,7 +634,7 @@ function Service.start()
 					rescue:finish(false)
 					Records.flushRound()
 					clearEnemies()
-					status("RESULTS","DEFEAT",wave,0,workspace:GetServerTimeNow()+Plan.RESTART)
+					status("RESULTS","DEFEAT",wave,left or 0,workspace:GetServerTimeNow()+Plan.RESTART,failure)
 					task.wait(Plan.RESTART)
 					wave = 1
 				end

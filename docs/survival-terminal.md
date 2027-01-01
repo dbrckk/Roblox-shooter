@@ -24,6 +24,8 @@ Dans une copie locale du jeu, importer les quatre GLB ajustés et les deux varia
 
 Vérifier `IYFittedVisualState` sur Workspace : `ACTIVE` confirme le placement serveur des visuels présents dans la copie ; `NATIVE_FALLBACK` indique que le décor natif est utilisé. Le code n’attribue aucun ID Roblox fictif et ne crée aucun asset dans le compte.
 
+Le HUD affiche le temps restant pendant la vague à partir de l’horloge serveur et signale les vingt dernières secondes sans animation. Le bilan distingue le temps écoulé de la chute de l’équipe, et affiche le nombre d’infectés restants quand le délai est dépassé.
+
 ## Début de manche
 
 Le compte à rebours complet de neuf secondes commence dès qu’au moins un personnage est chargé côté serveur. Si aucun personnage n’est prêt au bout de 20 secondes, le serveur réessaie sans annoncer de défaite. Le HUD présente l’objectif de départ et le repère des relais en français et en anglais. Le temps de chargement côté serveur ne réduit plus la préparation ; l’affichage sur un client mobile plus lent reste à vérifier.
