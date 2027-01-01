@@ -92,6 +92,13 @@ return function(parent, localPlayer, cycleKit)
 			if power==2 and gatePresent and gateOpen then
 				kit = (fr and "%d PTS · PROT. %d · NORD OUVERT" or "%d PTS · ARMOR %d · NORTH OPEN"):format(points,armor)
 			end
+			local supplyNotice=nil
+			if (localPlayer:GetAttribute("TZSupplyUntil") or 0)>now then
+				local n=localPlayer:GetAttribute("TZSupplyAmount") or 0
+				local kind=localPlayer:GetAttribute("TZSupplyKind")
+				if kind=="AID" then supplyNotice=(fr and "TROUSSE PARTAGÉE · +%g PV" or "SHARED MEDKIT · +%g HP"):format(n)
+				elseif kind=="ARMOR" then supplyNotice=(fr and "PLAQUE PARTAGÉE · +%g ARMURE" or "SHARED PLATE · +%g ARMOR"):format(n) end
+			end
 			label.TextColor3 = colors[stage] or colors.WAVE
 			stay.Visible=false
 			if stage == "DEPLOY" then
@@ -108,6 +115,8 @@ return function(parent, localPlayer, cycleKit)
 				if wave == 1 and localPlayer:GetAttribute("IYSurvivalMember") == true then
 					label.Text ..= fr and "\nTenez le terminal · Le repère indique les relais"
 						or "\nHold the terminal · Follow the relay marker"
+				elseif supplyNotice then
+					label.Text ..= "\n" .. supplyNotice
 				elseif pattern then
 					label.Text ..= "\n" .. (fr and pattern.hintFr or pattern.hintEn)
 				else
@@ -149,6 +158,8 @@ return function(parent, localPlayer, cycleKit)
 						local award = localPlayer:GetAttribute("IYSurvivalRescueAward") or 0
 						line = fr and "ALLIÉ RELEVÉ" or "TEAMMATE REVIVED"
 						if award > 0 then line ..= (" · +%d PTS"):format(award) end
+					elseif supplyNotice then
+						line=supplyNotice
 					elseif (localPlayer:GetAttribute("TZBuildNoticeUntil") or 0)>now then
 						local id=localPlayer:GetAttribute("TZBuildNotice")
 						local amount=localPlayer:GetAttribute("TZBuildAmount") or 0

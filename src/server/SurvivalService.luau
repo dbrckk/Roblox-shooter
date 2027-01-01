@@ -14,6 +14,8 @@ local RunStats = require(script.Parent.SurvivalRunStats)
 local Replay = require(script.Parent.SurvivalReplay)
 local Shockwave = require(script.Parent.SurvivalShockwave)
 local Fracture = require(script.Parent.SurvivalFracture)
+local Supply = require(Shared.SurvivalFieldSupply)
+local Drops = require(script.Parent.SurvivalFieldDrops)
 local Rig = require(script.Parent.SurvivalRig)
 local Wayfinding = require(script.Parent.SurvivalWayfinding)
 local ObjectiveArt = require(script.Parent.SurvivalObjectiveArt)
@@ -85,6 +87,9 @@ local function preparePlayers(reset)
 		if reset then
 			ModuleService.reset(player)
 			RunStats.reset(player)
+			player:SetAttribute("TZSupplyUntil",nil)
+			player:SetAttribute("TZSupplyKind",nil)
+			player:SetAttribute("TZSupplyAmount",nil)
 			player:SetAttribute("IYSurvivalPoints",0)
 			player:SetAttribute("IYSurvivalLastWaveAward",0)
 			player:SetAttribute("IYSurvivalLastClearedWave",nil)
@@ -336,8 +341,23 @@ local function clearEnemies()
 	enemies = {}
 end
 
+local function createFieldDrop(wave,kills,enemy,now,team)
+	local kind=enemy.spec.kind
+	if kills~=6 and kills~=14 and kind~="BREAKER" and kind~="PHASER" then return end
+	local healthNeed,armorNeed=0,0
+	for _,t in ipairs(team) do
+		healthNeed+=1-t.humanoid.Health/t.humanoid.MaxHealth
+		armorNeed+=1-(t.player:GetAttribute("IYSurvivalArmor") or 0)/Plan.ARMOR_CAPACITY
+	end
+	local reward,boss=Supply.afterKill(wave,kills,kind,healthNeed,armorNeed)
+	if reward and enemy.model.Parent==folder and enemy.root.Position.Y>-20 then
+		Drops.spawn(enemy.root.Position,reward,boss,now,living)
+	end
+end
+
 local function runWave(wave, spec)
-	local spawned, nextSpawn = 0, 0
+	Drops.clear()
+	local spawned, nextSpawn, kills = 0, 0, 0
 	local remount={}
 	local pattern=Plan.wavePattern(wave)
 	local lastFrontPoint=nil
@@ -364,6 +384,8 @@ local function runWave(wave, spec)
 		for i = #enemies,1,-1 do
 			local e = enemies[i]
 			if e.humanoid.Health <= 0 then
+				kills+=1
+				createFieldDrop(wave,kills,e,now,team)
 				if e.spec.fracture then workspace:SetAttribute("IYPhaseWarningUntil",nil) end
 				e.model:Destroy()
 				table.remove(enemies,i)
@@ -738,6 +760,7 @@ local function offerEvacuation(wave)
 end
 
 local function finishExtraction(wave)
+	Drops.clear()
 	local extracted = {}
 	for _, t in ipairs(living()) do
 		if inEvacuation(t.root) then
@@ -788,6 +811,7 @@ function Service.start()
 		while true do
 			clearEnemies()
 			if #Players:GetPlayers() == 0 then
+				Drops.clear()
 				wave = 1
 				status("WAITING","WAITING",0,0)
 				task.wait(1)
@@ -855,6 +879,7 @@ function Service.start()
 					RunStats.finish(members,nil)
 					if not scenarioRun then Records.flushRound() end
 					clearEnemies()
+					Drops.clear()
 					status("RESULTS","DEFEAT",wave,left or 0,Replay.open(members,Plan.RESTART),failure)
 					Replay.waitForNext()
 					wave = 1

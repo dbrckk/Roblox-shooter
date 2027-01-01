@@ -75,3 +75,9 @@ La description de la variante apparaît au compte à rebours. La limite totale d
 À la fin d’une vague de boss, le bandeau indique le choix. L’équipe peut toujours rejoindre le repère et armer la balise comme avant. Tant qu’elle n’est pas armée, **Rester** permet de passer à la vague suivante dès que tous les survivants connectés ont voté et maintenu leur choix pendant 1,5 s. Un nouveau toucher retire la voix. Armer la balise ferme le vote ; l’expiration de la fenêtre sans extraction lance la suite comme auparavant.
 
 Avec `IYStudioScenario=EXTRACTION`, contrôler en solo qu’un vote suffit, puis à deux qu’une voix seule ne suffit pas. Retirer un vote pendant la confirmation, déconnecter un votant, et armer la balise avant la fin du compte à rebours. Les non-participants et les demandes d’une ancienne fenêtre doivent être ignorés. Aucun vote ne paye de bonus ni ne valide le record d’extraction.
+
+### Ravitaillements de terrain
+
+À partir de la vague 2, les 6e et 14e éliminations peuvent laisser une trousse ou une plaque sur un sol accessible. Le boss laisse le type dont l’équipe manque le plus : **trousse (+24 PV maximum)** ou **plaque (+18 armure maximum)**. Il reste au plus deux caisses visibles, pendant 19 secondes maximum ou jusqu’au démarrage de la prochaine vague. La préparation et la fenêtre d’extraction laissent le temps de récupérer la dernière caisse.
+
+Tester avec deux joueurs : le bouton **Partager** bénéficie aux survivants à portée qui en ont besoin, mais pas à un joueur à terre, hors de portée ou derrière un mur. Une caisse n’est pas dépensée si personne ne peut en profiter, ne peut pas être prise deux fois, et disparaît à la fin de la manche. Vérifier la lisibilité de la croix de soins et du losange d’armure sur téléphone.

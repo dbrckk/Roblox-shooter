@@ -11,6 +11,22 @@ stats_source = (root / "src/server/SurvivalRunStats.luau").read_text(encoding="u
 stats_body = stats_source[stats_source.index("local Stats = {}"):]
 program = r'''
 local Plan = require("../src/shared/SurvivalPlan")
+
+local Supply=require("../src/shared/SurvivalFieldSupply")
+assert(Supply.afterKill(1,6,"WALKER",0,0)==nil)
+assert(Supply.afterKill(2,6,"WALKER",0,0)=="ARMOR")
+assert(Supply.afterKill(2,14,"WALKER",0,0)=="AID")
+assert(Supply.afterKill(2,7,"WALKER",0,0)==nil)
+assert(Supply.afterKill(5,2,"BREAKER",3,1)=="AID")
+assert(Supply.afterKill(10,9,"PHASER",1,3)=="ARMOR")
+assert(Supply.gain("ARMOR",40,100,54,60)==6)
+assert(Supply.gain("AID",90,100,35,60)==10)
+assert(Supply.gain("AID",20,100,35,60)==24)
+assert(Supply.gain("ARMOR",20,100,0,60)==18)
+assert(Supply.gain("AID",0,100,0,60)==0 and Supply.gain("ARMOR",100,100,60,60)==0)
+assert(Supply.activePhase("WAVE") and Supply.activePhase("PREPARE") and Supply.activePhase("EXTRACT"))
+assert(not Supply.activePhase("DEFEAT") and not Supply.activePhase("EXTRACTED"))
+print("PASS: supply thresholds, need-based boss reward and capped health or armor")
 local Modules = require("../src/shared/SurvivalModules")
 local Summary = require("../src/shared/SurvivalRunSummary")
 local RunStats = (function()
@@ -192,6 +208,93 @@ r:hit(t,100,now);r:finish(false);assert(t.humanoid.Health==0 and not r:isDown(a)
 t.humanoid.Health=100;allow=false;r:hit(t,100,now);assert(t.humanoid.Health==0 and not r:isDown(a))
 print("PASS: coop rescue enforces team, distance, line of sight, expiry, wave cleanup, and solo defeat")
 '''
+drop_source=(root / "src/server/SurvivalFieldDrops.luau").read_text(encoding="utf-8")
+drop_body=drop_source[drop_source.index("local Drops={}"):].removesuffix("return Drops\n")
+program += r'''
+do
+    local function v(x,y,z)
+        return setmetatable({X=x,Y=y,Z=z,Magnitude=math.sqrt(x*x+y*y+z*z)},{
+            __add=function(a,b) return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end,
+            __sub=function(a,b) return v(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end,
+        })
+    end
+    local Vector3={new=v}
+    local CFrame={new=function() return setmetatable({},{__mul=function(a) return a end}) end,
+        Angles=function() return {} end}
+    local UDim2={fromOffset=function() return {} end,fromScale=function() return {} end}
+    local Color3={fromRGB=function(...) return {...} end}
+    local Enum={Material={SmoothPlastic=true},Font={GothamBold=true},RaycastFilterType={Include=true}}
+    local wallX,floor,stage=nil,true,"WAVE"
+    local arena={}
+    local workspace={FindFirstChild=function() return arena end,
+        GetServerTimeNow=function() return now end,GetAttribute=function() return stage end,
+        Raycast=function(_,from,delta)
+            if delta.Y==-10 then
+                return floor and {Normal=v(0,1,0),Position=v(from.X,0,from.Z)} or nil
+            end
+            return from.X==wallX and {} or nil
+        end}
+    local RaycastParams={new=function() return {} end}
+    local prompts,expiry={},{}
+    local Instance={new=function(class)
+        local e={Destroy=function(self) self.Parent=nil;self.destroyed=true end}
+        if class=="ProximityPrompt" then
+            table.insert(prompts,e)
+            e.Triggered={Connect=function(_,fn) e.click=fn end}
+        end
+        return e
+    end}
+    local task={delay=function(_,fn) table.insert(expiry,fn) end}
+    local Stats={note=function() end}
+''' + drop_body + r'''
+    local a,ta=operator(1)
+    local b,tb=operator(4)
+    local c,tc=operator(17)
+    local ghost=operator(0)
+    ta.root.Position,tb.root.Position,tc.root.Position=v(1,3,0),v(4,3,0),v(17,3,0)
+    local team=function() return {ta,tb,tc} end
+    now=300
+    assert(Drops.spawn(v(0,3,0),"AID",false,now,team))
+    local first=prompts[1]
+    first.click(a) -- all health full; the drop must remain
+    assert(a:GetAttribute("TZSupplyUntil")==nil)
+    ta.humanoid.Health,tb.humanoid.Health,tc.humanoid.Health=82,50,45
+    first.click(ghost)
+    assert(ta.humanoid.Health==82)
+    wallX=1
+    first.click(a) -- collector blocked
+    assert(ta.humanoid.Health==82)
+    wallX=4
+    first.click(a) -- teammate behind cover or too far
+    assert(ta.humanoid.Health==100 and tb.humanoid.Health==50 and tc.humanoid.Health==45)
+    assert(a:GetAttribute("TZSupplyAmount")==18)
+    ta.humanoid.Health=43
+    first.click(a)
+    assert(ta.humanoid.Health==43)
+    wallX=nil
+    assert(Drops.spawn(v(0,3,0),"ARMOR",false,now,team))
+    assert(Drops.spawn(v(0,3,0),"AID",false,now,team))
+    assert(not Drops.spawn(v(0,3,0),"AID",false,now,team))
+    floor=false
+    assert(not Drops.spawn(v(0,3,0),"ARMOR",true,now,team))
+    floor=true
+    assert(Drops.spawn(v(0,3,0),"ARMOR",true,now,team))
+    a:SetAttribute("IYSurvivalArmor",48)
+    b:SetAttribute("IYSurvivalArmor",20)
+    prompts[2].click(a) -- old normal drop was replaced by the boss drop
+    assert(a:GetAttribute("IYSurvivalArmor")==48)
+    stage="EXTRACT"
+    prompts[4].click(a)
+    assert(a:GetAttribute("IYSurvivalArmor")==60 and b:GetAttribute("IYSurvivalArmor")==38)
+    assert(a:GetAttribute("TZSupplyAmount")==12 and b:GetAttribute("TZSupplyAmount")==18)
+    now=320
+    prompts[3].click(a)
+    assert(ta.humanoid.Health==43)
+    for _,fn in ipairs(expiry) do fn() end
+    Drops.clear()
+end
+print("PASS: supply runtime rejects blocked, expired and duplicate pickup, shares only in range, prioritizes boss drops")
+'''
 director = (root / "src/server/SurvivalService.luau").read_text(encoding="utf-8")
 deployment = director[director.index("local function deployFirstWave("):director.index("local spawnOverlap")]
 program += r'''
@@ -231,6 +334,8 @@ print("PASS: live deployment code handles instant and slow loading, deadline, an
 wave = director[director.index("local function runWave("):director.index("local function validInteraction")]
 program += r'''
 do
+    local Drops={clear=function() end}
+    local function createFieldDrop() end
     local enemies,waveReentries,nextReentryAt
     local team = {true}
     local rescue = {tick=function() end,beginWave=function() end}
@@ -266,6 +371,8 @@ do
     assert(Plan.spawnDirectionPenalty("SPLIT",8,4)==0)
     assert(Plan.spawnDirectionPenalty("STANDARD",8,8)==0)
 
+    local Drops={clear=function() end}
+    local function createFieldDrop() end
     local enemies,waveReentries,nextReentryAt={},0,0
     local team = {true}
     local rescue = {tick=function() end,beginWave=function() end}
