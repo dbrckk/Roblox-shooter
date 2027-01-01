@@ -13,6 +13,37 @@ Modules.FROST_SPEED = .72
 Modules.FROST_RECOVERY = 2
 Modules.MEDIC_ARMOR = 20
 Modules.MEDIC_SHIELD = 5
+Modules.CAPACITOR_ARMOR = 12
+Modules.CRYO_HEAL = 14
+
+Modules.BUILDS = table.freeze({
+	COLD={fr="Surtension froide",en="Cold Surge",
+		previewFr="Surtension froide : onde renforcée sur une cible gelée.",
+		previewEn="Cold Surge: stronger pulse on a chilled target."},
+	CAPACITOR={fr="Blindage capacitif",en="Capacitor Armor",
+		previewFr="Onde réussie : +12 armure, une fois par vague.",
+		previewEn="Land a pulse: +12 armor, once per wave."},
+	CRYO={fr="Givre réparateur",en="Restorative Frost",
+		previewFr="Élimination d’une cible gelée : +14 PV, 1×/vague.",
+		previewEn="Finish a chilled target: +14 HP, once per wave."},
+})
+
+function Modules.pair(first,second)
+	if first==second or type(first)~="string" or type(second)~="string" then return nil end
+	if first=="COIL" and second=="FROST" or first=="FROST" and second=="COIL" then return "COLD" end
+	if first=="COIL" and second=="MEDIC" or first=="MEDIC" and second=="COIL" then return "CAPACITOR" end
+	if first=="FROST" and second=="MEDIC" or first=="MEDIC" and second=="FROST" then return "CRYO" end
+	return nil
+end
+
+function Modules.loadout(player)
+	return Modules.pair(player:GetAttribute("IYSurvivalModule"),player:GetAttribute("IYSurvivalModuleSecondary"))
+end
+
+function Modules.refill(amount,maximum,bonus)
+	return math.max(0,math.min(bonus,maximum-amount))
+end
+
 
 Modules.CARDS = {
 	COIL={fr="Bobine",en="Coil",detailFr="Une élimination affaiblit jusqu’à 2 infectés proches.",

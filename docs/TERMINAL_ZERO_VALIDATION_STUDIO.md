@@ -48,3 +48,15 @@ La place native contient six secteurs : aire de secours, cour des conteneurs, ha
 - Vérifier avec deux clients les marques séparées, une esquive à la limite du cercle, un changement d’étage et une protection de réapparition. Confirmer que tuer le boss retire ses marqueurs et que l’extraction reste optionnelle après chaque cinquième vague.
 
 Les tests Luau simulent ces règles, pas le moteur de navigation ni le rendu dans Roblox Studio.
+
+## Trois synergies de manche
+
+Les combinaisons se construisent avec les choix d’avant-vague 2 et 4. Le choix reste facultatif et la vague démarre à la fin du compte à rebours. La seconde carte annonce le résultat de la paire avant de la valider.
+
+| Paire | Résultat et limites |
+|---|---|
+| Bobine + Cryogivre | **Surtension froide** : un impact suivant sur une cible gelée déclenche une onde renforcée. La coopération entre deux builds distincts est toujours possible. |
+| Bobine + Secouriste | **Blindage capacitif** : la première onde qui touche réellement et pour laquelle il manque de l’armure en remet jusqu’à 12. Une activation par vague. |
+| Cryogivre + Secouriste | **Givre réparateur** : achever une cible encore ralentie rend jusqu’à 14 PV au porteur blessé. Une activation par vague ; ne relève pas un joueur à terre. |
+
+Le scénario local `BUILD` commence avant la vague 4 avec Cryogivre : comparer les aperçus Bobine/Secouriste, puis poursuivre sans que le choix bloque la vague. Vérifier en partie solo et à deux que les caps, le signal HUD et les décomptes de fin reflètent les gains réels. Un déclenchement qui ne restaure rien n’épuise pas le bonus de la vague.

@@ -75,7 +75,10 @@ return function(parent,player)
 			local module = Modules.CARDS[player:GetAttribute(attribute)]
 			if module then table.insert(loadout,fr and module.fr or module.en) end
 		end
-		modules.Text = #loadout>0 and table.concat(loadout," + ") or (fr and "Aucun module" or "No modules")
+		local pair=Modules.loadout(player)
+		local build=pair and Modules.BUILDS[pair]
+		modules.Text = build and (fr and build.fr or build.en)
+			or (#loadout>0 and table.concat(loadout," + ") or (fr and "Aucun module" or "No modules"))
 		numbers.Text = (fr and "%d élim. · %d secours · %d relais" or "%d kills · %d revives · %d relays")
 			:format(data.kills,data.revives,data.relays)
 		local key,amount = Summary.feature(data)

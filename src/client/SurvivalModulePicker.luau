@@ -103,11 +103,10 @@ return function(parent,player)
 						card.detail.Size=UDim2.new(1,hasArt and -60 or -16,0,24)
 					end
 					local chosen = fr and "Déjà équipé" or "Already equipped"
-					local combo = n==2 and ((id=="COIL" and Modules.has(player,"FROST"))
-						or (id=="FROST" and Modules.has(player,"COIL")))
-					card.detail.Text = owned and chosen or combo
-							and (fr and "Active la synergie Surtension froide." or "Enables the Cold Surge synergy.")
-						or (fr and card.data.detailFr or card.data.detailEn)
+					local idPair=n==2 and Modules.pair(player:GetAttribute("IYSurvivalModule"),id)
+					local build=idPair and Modules.BUILDS[idPair]
+					local pairText=build and (fr and build.previewFr or build.previewEn)
+					card.detail.Text = owned and chosen or pairText or (fr and card.data.detailFr or card.data.detailEn)
 				end
 			else
 				for _,card in pairs(cards) do card.artCheckedThisOffer=false end

@@ -55,6 +55,10 @@ function Service.reset(player)
 	player:SetAttribute("IYSurvivalCoilAt",nil)
 	player:SetAttribute("IYSurvivalModuleFlashUntil",nil)
 	player:SetAttribute("IYSurvivalComboUntil",nil)
+	player:SetAttribute("TZBuildWaveSpent",nil)
+	player:SetAttribute("TZBuildNoticeUntil",nil)
+	player:SetAttribute("TZBuildAmount",nil)
+	player:SetAttribute("TZBuildNotice",nil)
 end
 
 function Service.waveClear(player)
@@ -68,6 +72,32 @@ function Service.waveClear(player)
 	end
 end
 
+local function applyBuild(player,id,now)
+	local wave=workspace:GetAttribute("IYSurvivalWave")
+	if workspace:GetAttribute("IYSurvivalStage")~="WAVE" or player:GetAttribute("IYSurvivalMember")~=true
+		or type(wave)~="number" or wave<1 or player:GetAttribute("TZBuildWaveSpent")==wave then return end
+	local character=player.Character
+	local hum=character and character:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health<=0 or character:GetAttribute("IYSurvivalDowned")==true then return end
+	local amount
+	if id=="CAPACITOR" then
+		local armor=player:GetAttribute("IYSurvivalArmor") or 0
+		amount=Modules.refill(armor,Plan.ARMOR_CAPACITY,Modules.CAPACITOR_ARMOR)
+		if amount<=0 then return end
+		player:SetAttribute("IYSurvivalArmor",armor+amount)
+		RunStats.note(player,"armor",amount)
+	elseif id=="CRYO" then
+		amount=Modules.refill(hum.Health,hum.MaxHealth,Modules.CRYO_HEAL)
+		if amount<=0 then return end
+		hum.Health+=amount
+	else return end
+	player:SetAttribute("TZBuildWaveSpent",wave)
+	player:SetAttribute("TZBuildNotice",id)
+	player:SetAttribute("TZBuildAmount",math.round(amount*10)/10)
+	player:SetAttribute("TZBuildNoticeUntil",now+2.4)
+	RunStats.note(player,"combos")
+end
+
 function Service.onHit(player, target, killed)
 	local coil,frost = Modules.has(player,"COIL"),Modules.has(player,"FROST")
 	if not coil and not frost then return end
@@ -79,6 +109,10 @@ function Service.onHit(player, target, killed)
 	-- therefore needs a second confirmed hit, not the initial frost hit.
 	local owner = FrostOwners[target]
 	local chilledUntil = target:GetAttribute("IYFrostUntil") or 0
+	local build=Modules.loadout(player)
+	if build=="CRYO" and killed and now<chilledUntil then
+		applyBuild(player,build,now)
+	end
 	local combo = owner~=nil and owner.Parent==Players and owner:GetAttribute("IYSurvivalMember")==true
 		and Modules.has(owner,"FROST") and now<chilledUntil
 	if frost and not killed and now >= (target:GetAttribute("IYFrostReadyAt") or 0) then
@@ -131,7 +165,10 @@ function Service.onHit(player, target, killed)
 			if hits>=Modules.COIL_LIMIT then break end
 		end
 	end
-	if hits>0 then RunStats.note(player,"pulse",hits) end
+	if hits>0 then
+		RunStats.note(player,"pulse",hits)
+		if build=="CAPACITOR" then applyBuild(player,build,now) end
+	end
 	if combo or hits>0 then
 		player:SetAttribute("IYSurvivalCoilAt",now+Modules.COIL_COOLDOWN)
 		if not combo then player:SetAttribute("IYSurvivalModuleFlashUntil",now+1.4) end

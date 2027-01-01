@@ -111,14 +111,26 @@ return function(parent, localPlayer, cycleKit)
 					local reviveUntil = localPlayer:GetAttribute("IYSurvivalReviveNoticeUntil") or 0
 					local rescueUntil = localPlayer:GetAttribute("IYSurvivalRescueNoticeUntil") or 0
 					local module = Modules.CARDS[localPlayer:GetAttribute("IYSurvivalModule")]
-					if module and not Modules.CARDS[localPlayer:GetAttribute("IYSurvivalModuleSecondary")]
-						and os.clock()>=hintUntil then line ..= " · " .. (fr and module.fr or module.en) end
+					local pair=Modules.loadout(localPlayer)
+					local build=pair and Modules.BUILDS[pair]
+					if os.clock()>=hintUntil then
+						if build then line ..= " · " .. (fr and build.fr or build.en)
+						elseif module then line ..= " · " .. (fr and module.fr or module.en) end
+					end
 					if reviveUntil > now then
 						line = fr and "RELEVÉ · PROTECTION TEMPORAIRE" or "REVIVED · TEMPORARY SHIELD"
 					elseif rescueUntil > now then
 						local award = localPlayer:GetAttribute("IYSurvivalRescueAward") or 0
 						line = fr and "ALLIÉ RELEVÉ" or "TEAMMATE REVIVED"
 						if award > 0 then line ..= (" · +%d PTS"):format(award) end
+					elseif (localPlayer:GetAttribute("TZBuildNoticeUntil") or 0)>now then
+						local id=localPlayer:GetAttribute("TZBuildNotice")
+						local amount=localPlayer:GetAttribute("TZBuildAmount") or 0
+						if id=="CAPACITOR" then
+							line=(fr and "BLINDAGE CAPACITIF · +%g ARMURE" or "CAPACITOR ARMOR · +%g ARMOR"):format(amount)
+						elseif id=="CRYO" then
+							line=(fr and "GIVRE RÉPARATEUR · +%g PV" or "RESTORATIVE FROST · +%g HP"):format(amount)
+						end
 					elseif (localPlayer:GetAttribute("IYSurvivalComboUntil") or 0)>now then
 						line = fr and "SYNERGIE · SURTENSION FROIDE" or "SYNERGY · COLD SURGE"
 					elseif (localPlayer:GetAttribute("IYSurvivalModuleFlashUntil") or 0)>now then

@@ -434,8 +434,81 @@ do
     p:SetAttribute("IYSurvivalArmor",0)
     ModuleService.waveClear(p)
     assert(p:GetAttribute("IYSurvivalArmor")==20)
+
+    assert(Modules.pair("FROST","COIL")=="COLD" and Modules.pair("COIL","FROST")=="COLD")
+    assert(Modules.pair("MEDIC","COIL")=="CAPACITOR" and Modules.pair("COIL","MEDIC")=="CAPACITOR")
+    assert(Modules.pair("MEDIC","FROST")=="CRYO" and Modules.pair("FROST","MEDIC")=="CRYO")
+    assert(not Modules.pair("COIL","COIL") and not Modules.pair("PASS","MEDIC") and not Modules.pair(nil,"FROST"))
+
+    local engineer=operator(4)
+    function engineer.Character:GetAttribute(k) return engineer:GetAttribute(k) end
+    engineer:SetAttribute("IYSurvivalMember",true)
+    engineer:SetAttribute("IYSurvivalModule","MEDIC")
+    engineer:SetAttribute("IYSurvivalModuleSecondary","COIL")
+    local kill=fighter(0,0)
+    local other,otherHum=fighter(3,120)
+    children={kill,other}
+    state.IYSurvivalWave=6
+    now=200
+    engineer:SetAttribute("IYSurvivalArmor",40)
+    ModuleService.onHit(engineer,kill,true)
+    assert(otherHum.Health==102 and engineer:GetAttribute("IYSurvivalArmor")==40, "no build during prep")
+    state.IYSurvivalStage="WAVE"
+    engineer:SetAttribute("IYSurvivalArmor",60)
+    now=204
+    ModuleService.onHit(engineer,kill,true)
+    assert(engineer:GetAttribute("TZBuildWaveSpent")==nil, "full armor must not consume the per-wave benefit")
+    engineer:SetAttribute("IYSurvivalArmor",54)
+    now=208
+    ModuleService.onHit(engineer,kill,true)
+    assert(engineer:GetAttribute("IYSurvivalArmor")==60 and engineer:GetAttribute("TZBuildAmount")==6)
+    assert(engineer:GetAttribute("TZBuildWaveSpent")==6 and engineer:GetAttribute("TZBuildNotice")=="CAPACITOR")
+    engineer:SetAttribute("IYSurvivalArmor",20)
+    now=212
+    ModuleService.onHit(engineer,kill,true)
+    assert(engineer:GetAttribute("IYSurvivalArmor")==20, "cannot accrue armor twice in the same wave")
+    state.IYSurvivalWave=7
+    now=216
+    blocked=true
+    ModuleService.onHit(engineer,kill,true)
+    assert(engineer:GetAttribute("IYSurvivalArmor")==20, "a pulse that hits nothing gives no armor")
+    blocked=false
+    ModuleService.onHit(engineer,kill,true)
+    assert(engineer:GetAttribute("IYSurvivalArmor")==32 and engineer:GetAttribute("TZBuildWaveSpent")==7)
+
+    local healer,member=operator(5)
+    function healer.Character:GetAttribute(k) return healer:GetAttribute(k) end
+    healer:SetAttribute("IYSurvivalMember",true)
+    healer:SetAttribute("IYSurvivalModule","FROST")
+    healer:SetAttribute("IYSurvivalModuleSecondary","MEDIC")
+    member.humanoid.Health=82
+    state.IYSurvivalWave=6
+    now=250
+    ModuleService.onHit(healer,kill,true)
+    assert(member.humanoid.Health==82, "unchilled kills never heal")
+    kill:SetAttribute("IYFrostUntil",now+1)
+    healer:SetAttribute("IYSurvivalDowned",true)
+    ModuleService.onHit(healer,kill,true)
+    assert(member.humanoid.Health==82, "healing must not revive downed players")
+    healer:SetAttribute("IYSurvivalDowned",nil)
+    ModuleService.onHit(healer,kill,true)
+    assert(member.humanoid.Health==96 and healer:GetAttribute("TZBuildNotice")=="CRYO")
+    ModuleService.onHit(healer,kill,true)
+    assert(member.humanoid.Health==96, "a second kill this wave never heals again")
+    state.IYSurvivalWave=7
+    now=252
+    ModuleService.onHit(healer,kill,true)
+    assert(member.humanoid.Health==96, "expired chill cannot proc")
+    kill:SetAttribute("IYFrostUntil",now+1)
+    ModuleService.onHit(healer,kill,true)
+    assert(member.humanoid.Health==100 and healer:GetAttribute("TZBuildAmount")==4)
+    RunStats.finish({[engineer]=true,[healer]=true},{})
+    assert(Summary.decode(engineer:GetAttribute(Summary.ATTRIBUTE)).combos==2)
+    assert(Summary.decode(healer:GetAttribute(Summary.ATTRIBUTE)).combos==2)
+    ModuleService.reset(healer)
+    assert(healer:GetAttribute("TZBuildWaveSpent")==nil and healer:GetAttribute("TZBuildNotice")==nil)
 end
-print("PASS: module selection, stale requests, bounded nonlethal pulse, freeze recovery, armor cap and cold surge in co-op and solo")
+print("PASS: three module pairs; solo/co-op cold surge, capacitor and cryo gates, exact caps, wave renewal and reset")
 '''
 gate_src = (root / "src/server/SurvivalGate.luau").read_text(encoding="utf-8")
 gate_state = gate_src[gate_src.index("local function setOpen("):gate_src.index("function Gate.build(")]
