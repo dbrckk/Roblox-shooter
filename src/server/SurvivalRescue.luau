@@ -73,8 +73,12 @@ function Rescue:hit(target, amount, now)
 	local player, char, hum, root = target.player,target.character,target.humanoid,target.root
 	if not player or not self.isMember(player) or self.pending[player]
 		or player.Character ~= char or hum.Health <= 0 then return end
-	if hum.Health > amount or not self.hasStandingAlly(player)
-		or char:FindFirstChildOfClass("ForceField") then
+	if char:FindFirstChildOfClass("ForceField") then return end
+	local armor = player:GetAttribute("IYSurvivalArmor") or 0
+	local healthDamage, armorLeft = Plan.splitDamage(amount,armor)
+	if armorLeft ~= armor then player:SetAttribute("IYSurvivalArmor",armorLeft) end
+	amount = healthDamage
+	if hum.Health > amount or not self.hasStandingAlly(player) then
 		hum:TakeDamage(amount)
 		return
 	end

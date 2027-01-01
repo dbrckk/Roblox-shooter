@@ -40,12 +40,31 @@ local function operator(x)
     return p,{player=p,character=c,root=r,humanoid=h}
 end
 ''' + "local Rescue = (function()\n" + body + "\nend)()\n" + r'''
+assert(Plan.clearBonus(1)==60 and Plan.clearBonus(50)==150)
+for damage=1,60 do
+    for armor=0,Plan.ARMOR_CAPACITY do
+        local hp,left=Plan.splitDamage(damage,armor)
+        assert(hp+armor-left==damage and hp>=math.ceil(damage/2) and left>=0 and left<=armor)
+    end
+end
 local a,t=operator(0)
 local b,bState=operator(5)
 local outsider=operator(2)
 local allies={[a]=true,[b]=true}
 local allow=true
 local r=Rescue.new(function(player) return allies[player]==true end,function() return allow end)
+a:SetAttribute("IYSurvivalArmor",60)
+r:hit(t,40,now)
+assert(t.humanoid.Health==80 and a:GetAttribute("IYSurvivalArmor")==40 and not r:isDown(a))
+local originalFind = t.character.FindFirstChildOfClass
+t.character.FindFirstChildOfClass=function(self,kind)
+    if kind=="ForceField" then return {} end
+    return originalFind(self,kind)
+end
+r:hit(t,40,now)
+assert(t.humanoid.Health==80 and a:GetAttribute("IYSurvivalArmor")==40)
+t.character.FindFirstChildOfClass=originalFind
+a:SetAttribute("IYSurvivalArmor",0)
 r:hit(t,100,now)
 assert(r:isDown(a) and t.humanoid.Health==1 and t.root.Anchored and a:GetAttribute("IYSurvivalDownUntil")==118)
 local prompt=r.pending[a].prompt

@@ -52,9 +52,13 @@ local function preparePlayers(reset)
 		count += 1
 		nextMembers[player] = true
 		player:SetAttribute("IYSurvivalMember",true)
-		if reset then player:SetAttribute("IYSurvivalPoints",0) end
+		if reset then
+			player:SetAttribute("IYSurvivalPoints",0)
+			player:SetAttribute("IYSurvivalLastWaveAward",0)
+		end
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if not loading[player] and (reset or not hum or hum.Health <= 0) then
+			player:SetAttribute("IYSurvivalArmor",0)
 			loading[player] = true
 			task.spawn(function()
 				pcall(function()
@@ -196,29 +200,63 @@ local function runWave(wave, spec)
 	end
 end
 
-local function createAidStation()
+local function createStation(config)
 	local station = Instance.new("Part")
-	station.Name = "Survival aid station"
+	station.Name = config.name
 	station.Anchored, station.CanCollide, station.CanTouch, station.CanQuery = true,false,false,false
-	station.Material, station.Color = Enum.Material.Metal, Color3.fromRGB(72,108,90)
-	station.Size, station.Position = Vector3.new(4.5,3,2), Vector3.new(7,1.5,142)
+	station.Material, station.Color = Enum.Material.Metal, config.color
+	station.Size, station.Position = Vector3.new(4.5,3,2), config.position
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name, prompt.ObjectText = "AidStation", "POSTE DE SOINS / AID STATION"
-	prompt.ActionText, prompt.MaxActivationDistance, prompt.HoldDuration = "Soins / Heal · 200 PTS", 9, .65
+	prompt.Name, prompt.ObjectText = config.prompt, config.label
+	prompt.ActionText = config.action .. " · " .. config.cost .. " PTS"
+	prompt.MaxActivationDistance, prompt.HoldDuration, prompt.RequiresLineOfSight = 9,.65,true
 	prompt.Parent = station
 	prompt.Triggered:Connect(function(player)
+		local phase = workspace:GetAttribute("NeonMatchPhase")
 		if members[player] ~= true or rescue:isDown(player)
-			or workspace:GetAttribute("NeonMatchPhase") ~= "LIVE" then return end
+			or (phase ~= "LIVE" and phase ~= "COUNTDOWN") then return end
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		local root = ch and ch:FindFirstChild("HumanoidRootPart")
 		local points = player:GetAttribute("IYSurvivalPoints") or 0
-		if not hum or not root or hum.Health <= 0 or hum.Health >= hum.MaxHealth
-			or points < 200 or (root.Position-station.Position).Magnitude > 9.5 then return end
-		player:SetAttribute("IYSurvivalPoints",points-200)
-		hum.Health = math.min(hum.MaxHealth,hum.Health+45)
+		if not hum or not root or hum.Health <= 0 or points < config.cost then return end
+		local offset = station.Position - root.Position
+		if offset.Magnitude > 9.5 or not config.canBuy(player,hum) then return end
+		local ray = RaycastParams.new()
+		ray.FilterType = Enum.RaycastFilterType.Exclude
+		ray.FilterDescendantsInstances = {ch,folder}
+		ray.RespectCanCollide, ray.IgnoreWater = true,true
+		if offset.Magnitude >= .001 and workspace:Raycast(root.Position,offset,ray) then return end
+		player:SetAttribute("IYSurvivalPoints",points-config.cost)
+		config.grant(player,hum)
 	end)
 	station.Parent = workspace
+end
+
+local function createStations()
+	createStation({
+		name="Survival aid station", prompt="AidStation", label="POSTE DE SOINS / AID STATION",
+		action="Soins / Heal", cost=Plan.AID_COST,
+		color=Color3.fromRGB(72,108,90), position=Vector3.new(7,1.5,142),
+		canBuy=function(_,hum) return hum.Health < hum.MaxHealth end,
+		grant=function(_,hum) hum.Health=math.min(hum.MaxHealth,hum.Health+Plan.AID_HEAL) end,
+	})
+	createStation({
+		name="Survival armor station", prompt="ArmorStation", label="PROTECTION / ARMOR",
+		action="Protection / Armor", cost=Plan.ARMOR_COST,
+		color=Color3.fromRGB(64,88,133), position=Vector3.new(-7,1.5,142),
+		canBuy=function(player) return (player:GetAttribute("IYSurvivalArmor") or 0) < Plan.ARMOR_CAPACITY end,
+		grant=function(player) player:SetAttribute("IYSurvivalArmor",Plan.ARMOR_CAPACITY) end,
+	})
+end
+
+local function rewardWave(wave)
+	local bonus = Plan.clearBonus(wave)
+	for _, t in ipairs(living()) do
+		local player = t.player
+		player:SetAttribute("IYSurvivalLastWaveAward",bonus)
+		player:SetAttribute("IYSurvivalPoints",(player:GetAttribute("IYSurvivalPoints") or 0)+bonus)
+	end
 end
 
 function Service.start()
@@ -235,7 +273,7 @@ function Service.start()
 			end
 			return false
 		end)
-	createAidStation()
+	createStations()
 	Players.PlayerAdded:Connect(function(player) player:SetAttribute("IYSurvivalMember",false) end)
 	Players.PlayerRemoving:Connect(function(player)
 		rescue:resolve(player,"leave")
@@ -257,6 +295,7 @@ function Service.start()
 				local ok = #team > 0 and runWave(wave,Plan.forWave(wave,#team))
 				if ok then
 					rescue:finish(true)
+					rewardWave(wave)
 					wave += 1
 				else
 					rescue:finish(false)

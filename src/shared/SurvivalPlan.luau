@@ -48,4 +48,19 @@ Plan.RESCUE_REACH = 8.5
 function Plan.withinRescueWindow(now, deadline, distance)
 	return now < deadline and distance >= 0 and distance <= Plan.RESCUE_REACH
 end
+Plan.ARMOR_CAPACITY = 60
+Plan.ARMOR_COST = 350
+Plan.AID_COST = 200
+Plan.AID_HEAL = 45
+
+function Plan.splitDamage(damage, armor)
+	damage = math.max(0, math.floor(damage))
+	armor = math.clamp(math.floor(armor), 0, Plan.ARMOR_CAPACITY)
+	local absorbed = math.min(armor, math.floor(damage / 2))
+	return damage - absorbed, armor - absorbed
+end
+
+function Plan.clearBonus(wave)
+	return math.min(150, 50 + 10 * math.max(1, math.floor(wave)))
+end
 return Plan
