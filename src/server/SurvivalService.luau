@@ -272,6 +272,7 @@ end
 local function refreshPower()
 	local count = Plan.relayCount(relayMask)
 	workspace:SetAttribute("IYSurvivalPowerCount",count)
+	workspace:SetAttribute("IYSurvivalRelayMask",relayMask)
 	for index, relay in ipairs(relays) do
 		local lit = relayMask == index or relayMask == 3
 		relay.prompt.Enabled = not lit

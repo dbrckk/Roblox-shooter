@@ -124,4 +124,23 @@ function Plan.kitAvailable(weaponId, unlocked)
 	return weaponId=="AssaultRifle" or weaponId=="Pistol" or weaponId=="Knife"
 		or (STOCK[weaponId] ~= nil and unlocked == true)
 end
+function Plan.routeGoal(stage, rescue, relay, aid, armor)
+	if stage == "EXTRACT" then return "EXTRACT" end
+	if stage ~= "PREPARE" and stage ~= "WAVE" then return nil end
+	if stage == "WAVE" and rescue then return "RESCUE" end
+	if aid then return "AID" end
+	if relay then return "RELAY" end
+	if armor then return "ARMOR" end
+	return nil
+end
+
+function Plan.routeSector(right, forward)
+	local angle = math.atan2(right, forward)
+	local index = math.floor((angle+math.pi/8)/(math.pi/4)) % 8 + 1
+	return index, math.deg(angle)
+end
+
+function Plan.relayActive(mask, index)
+	return mask == 3 or mask == index
+end
 return Plan

@@ -2226,6 +2226,7 @@ if SurvivalPlan.ENABLED then
         end
     end)
     require(script:WaitForChild("SurvivalEnemyAnimation"))()
+    require(script:WaitForChild("SurvivalRouteGuide"))(gui,player)
 else
     require(script:WaitForChild("OperationsHub"))(hud,equipWeapon,function()
         remotes.SetPracticeRange:FireServer(not PracticeMode.active(player),PracticeMode.session(player))
