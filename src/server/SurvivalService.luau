@@ -5,6 +5,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalPlan)
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
+local Gate = require(script.Parent.SurvivalGate)
 local Rig = require(script.Parent.SurvivalRig)
 local Wayfinding = require(script.Parent.SurvivalWayfinding)
 local Rescue = require(script.Parent.SurvivalRescue)
@@ -378,6 +379,13 @@ local function refreshPower()
 	local count = Plan.relayCount(relayMask)
 	workspace:SetAttribute("IYSurvivalPowerCount",count)
 	workspace:SetAttribute("IYSurvivalRelayMask",relayMask)
+	if Gate.setPowered(count==2) then
+		-- Let active enemies recalculate instead of following a stale detour.
+		for _, enemy in ipairs(enemies) do
+			enemy.routeVersion = (enemy.routeVersion or 0)+1
+			enemy.waypoints,enemy.pathAt = nil,0
+		end
+	end
 	for index, relay in ipairs(relays) do
 		local lit = relayMask == index or relayMask == 3
 		relay.prompt.Enabled = not lit

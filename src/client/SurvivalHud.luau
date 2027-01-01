@@ -61,12 +61,17 @@ return function(parent, localPlayer, cycleKit)
 			local armor = localPlayer:GetAttribute("IYSurvivalArmor") or 0
 			local waveAward = localPlayer:GetAttribute("IYSurvivalLastWaveAward") or 0
 			local power = workspace:GetAttribute("IYSurvivalPowerCount") or 0
+			local gatePresent = workspace:GetAttribute("IYSurvivalGatePresent")==true
+			local gateOpen = workspace:GetAttribute("IYSurvivalGateOpen")==true
 			local record = localPlayer:GetAttribute("IYSurvivalBestCleared") or 0
 			local recordState = localPlayer:GetAttribute("IYSurvivalRecordStatus")
 			local sessionOnly = recordState == "LOCAL" or recordState == "OFFLINE"
 			local recordText = (sessionOnly and (fr and "RECORD SESSION %d" or "SESSION BEST %d")
 				or (fr and "RECORD %d" or "BEST %d")):format(record)
 			local kit = (fr and "%d PTS · PROT. %d · RÉSEAU %d/2" or "%d PTS · ARMOR %d · GRID %d/2"):format(points,armor,power)
+			if power==2 and gatePresent and gateOpen then
+				kit = (fr and "%d PTS · PROT. %d · NORD OUVERT" or "%d PTS · ARMOR %d · NORTH OPEN"):format(points,armor)
+			end
 			label.TextColor3 = colors[stage] or colors.WAVE
 			if stage == "DEPLOY" then
 				label.Text = fr and "DÉPLOIEMENT DU GROUPE\nEn attente du premier survivant"

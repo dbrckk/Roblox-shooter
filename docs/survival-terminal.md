@@ -10,6 +10,8 @@ Les attaques sont annoncées par un mouvement des bras, plus lent chez les infec
 
 Deux relais A/B peuvent être rétablis dans n’importe quel ordre. Le courant est alors rétabli pour toute l’équipe jusqu’à la fin de la manche : soins à 150 points, armure à 250. Avant cela, les deux services restent disponibles au tarif normal. La remise se calcule au moment de l’achat, côté serveur.
 
+Le second relais ouvre aussi le passage nord à travers la cloison du hangar. La porte laisse passer les joueurs et les infectés, et le contournement reste praticable hors courant. Le prix des postes ne dépend pas du franchissement. La porte attend qu’aucun joueur n’occupe le seuil avant de se refermer au début d’une nouvelle manche.
+
 L’équipement de départ inclut la carabine, le pistolet et le couteau. Les casiers près du départ débloquent des armes avec les points de la manche : revolver (320), Vector SMG (360), pompe (460), carabine de précision (620) et fusil de précision (780). Les achats ne sont pas débités une seconde fois, restent acquis jusqu’à la fin de la manche et ne touchent ni le compte ni le PvP. Le bouton « Arme suiv. » fait défiler uniquement les armes disponibles.
 
 Le repère HUD privilégie l’extraction pendant sa fenêtre et un allié à terre pendant une vague. Sinon il indique les soins s’ils sont nécessaires et abordables, le prochain relais ou l’armure. Il indique direction et distance sans signaler la position des infectés.

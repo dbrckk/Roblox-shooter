@@ -392,6 +392,45 @@ do
 end
 print("PASS: module selection, stale requests, bounded nonlethal pulse, freeze recovery, armor cap and two-player cold surge")
 '''
+gate_src = (root / "src/server/SurvivalGate.luau").read_text(encoding="utf-8")
+gate_state = gate_src[gate_src.index("local function setOpen("):gate_src.index("function Gate.build(")]
+program += r'''
+do
+    local Layout=require("../src/shared/SurvivalGatePlan")
+    local Deck=require("../src/shared/LoadingDeckPlan")
+    local parts=Layout.sections()
+    local side,lintel=parts[1],parts[3]
+    assert(side.x-side.w/2==-32 and side.x+side.w/2==-5.5)
+    assert(parts[2].x-parts[2].w/2==5.5 and parts[2].x+parts[2].w/2==32)
+    assert(lintel.y-lintel.h/2==11 and lintel.y+lintel.h/2==16)
+    -- Clear straight line through the gap and between the two known fixtures at x=-10/+13.
+    assert(-10+14/2==-3 and Deck.x-Deck.width/2==4.5)
+    assert(Layout.WIDTH/2>1.6 and Layout.HEIGHT>5)
+    assert(Layout.inClosingZone(8.5,3,5.5) and not Layout.inClosingZone(8.501,3,5.5))
+    assert(not Layout.inClosingZone(0,3,-5.51) and not Layout.inClosingZone(0,14.01,0))
+    local shutter={CanCollide=true,CanQuery=true,Transparency=0}
+    local shadow=shutter
+    local signal,Gate,amber,cyan={},{},1,2
+    local AMBER,CYAN=amber,cyan
+    local open,wanted,polling,occupied=false,false,false,true
+    local queued
+    local task={spawn=function(fn) queued=fn end,wait=function() occupied=false end}
+    local actor={Position={X=0,Y=3,Z=61}}
+    local character={FindFirstChild=function() return occupied and actor or nil end}
+    local Players={GetPlayers=function() return {{Character=character}} end}
+    local attr,plate
+    local function setPlate(value) plate=value end
+    local workspace={SetAttribute=function(_,_,value) attr=value end}
+''' + gate_state + r'''
+    assert(Gate.setPowered(true) and attr and not shutter.CanCollide and not shutter.CanQuery)
+    assert(shutter.Transparency==1 and not shadow.CastShadow and signal.Color==cyan)
+    assert(not Gate.setPowered(false) and attr and queued and plate=="PASSAGE OUVERT / OPEN")
+    queued()
+    assert(not attr and shutter.CanCollide and shutter.CanQuery and shutter.Transparency==0)
+    assert(shadow.CastShadow and signal.Color==amber and plate=="2 RELAIS REQUIS / 2 RELAYS")
+end
+print("PASS: warehouse gate split, clear corridor and non-blocking reset")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")
