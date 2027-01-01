@@ -159,7 +159,7 @@ return function(parent, localPlayer, cycleKit)
 				label.Text = cause .. ("\n%d %s · %s · %ds"):format(math.max(0,wave-1),
 					fr and "VAGUES" or "WAVES",recordText,time)
 			else
-				label.Text = fr and "IRON YARD  /  SURVIE" or "IRON YARD  /  SURVIVAL"
+				label.Text = Plan.TITLE .. (fr and "  /  SURVIE" or "  /  SURVIVAL")
 			end
 			task.wait(.25)
 		end

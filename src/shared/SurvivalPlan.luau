@@ -1,5 +1,6 @@
 -- Pure difficulty rules shared by the survival director and offline checks.
 local Plan = {}
+Plan.TITLE = "TERMINAL ZÉRO"
 Plan.ENABLED = true -- active only on the dedicated survival development branch
 Plan.MAX_PLAYERS = 8
 Plan.INTERMISSION = 9

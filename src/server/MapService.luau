@@ -4,6 +4,7 @@ local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local SurvivalPlan = require(Shared:WaitForChild("SurvivalPlan"))
 local CatwalkDeckPlan = require(Shared:WaitForChild("CatwalkDeckPlan"))
 local LoadingDeckPlan = require(Shared:WaitForChild("LoadingDeckPlan"))
 local ArenaArt = require(script.Parent:WaitForChild("ArenaArt"))
@@ -255,7 +256,7 @@ local function buildArena(folder)
     signText.TextScaled = true
     signText.TextWrapped = true
     signText.Text = workspace:GetAttribute("IronYardMatchMode") == "SURVIVAL"
-        and "IRON YARD\nTERMINAL SURVIVAL\nHOLD OUT AGAINST THE INFECTED"
+        and (SurvivalPlan.TITLE .. "\nSURVIE / SURVIVAL\nRÉSISTEZ AUX INFECTÉS / HOLD THE TERMINAL")
         or "IRON YARD\nFREIGHT TERMINAL\nFIRST TO 15 ELIMINATIONS"
     signText.TextColor3 = P.pale
     signText.Parent = signGui

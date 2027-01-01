@@ -1,10 +1,19 @@
-# IRON YARD — Roblox FPS tactique compétitif
+# TERMINAL ZÉRO — Survie zombies coopérative sur Roblox
+
+**Survivez aux vagues, combinez vos modules et décidez quand extraire l’équipe.** TERMINAL ZÉRO est le nouveau nom et la direction de la branche PvE, de 1 à 8 joueurs. La version publique historique IRON YARD et le nom du dépôt ne changent pas ici.
+
+- **[Cahier des charges en vigueur](docs/CAHIER_DES_CHARGES_TERMINAL_ZERO.md)** : fonctionnalités, jalons, critères de sortie et objectifs de rétention.
+- **[État de la survie et validation Studio](docs/survival-terminal.md)** : fonctionnement présent sur la branche et import des modèles industriels.
+
+## Archive : IRON YARD, branche compétitive historique
+
+Les notes ci-dessous documentent l’ancien produit et ses outils réutilisables. Elles ne fixent plus les priorités de TERMINAL ZÉRO.
 
 [Version locale à tester dans Roblox Studio — nouveautés, commandes et vérifications](docs/EXTENSION.md)
 
-## Pilotage du projet — feuille de route en vigueur
+### Feuilles de route historiques
 
-- **[Prompt d’amélioration — niveau de qualité RIVALS](docs/PROMPT_AMELIORATION_RIVALS.md)** : référence pour choisir et vérifier les prochains lots d’IRON YARD, de la première partie aux modes compétitifs.
+- **[Prompt d’amélioration — niveau de qualité RIVALS](docs/PROMPT_AMELIORATION_RIVALS.md)** : ancienne référence pour choisir et vérifier les lots d’IRON YARD, de la première partie aux modes compétitifs.
 - **[Audit Android et critères de validation](docs/AUDIT_ANDROID_VISUAL_2026-11-13.md)** : défauts de HUD, d'étiquettes et de chargement PBR traités depuis v60 ; **[silhouettes VANGUARD corrigées en v61](docs/VANGUARD_MOBILE_CORE_VISIBILITY_2026-11-13.md)** et **[toit PBR + diagnostic des trois familles en v62](docs/WORLD_PBR_ROOF_ANDROID_QA_2026-11-13.md)**. Mesures de rendu réel et FPS toujours ouvertes.
 - **[Correction production v66 — nettoyage garanti des bots morts](docs/BOT_DEATH_CLEANUP_PRODUCTION_2026-11-14.md)** : conservation des quatre emplacements IA après des erreurs d'animation, délai normal de 2,5 secondes et garde contre les callbacks obsolètes.
 - **[Correction production v63 — réapparitions physiquement sûres](docs/PRODUCTION_SAFE_SPAWNS_2026-11-13.md)** : 49 positions de secours évaluées si les 12 pads et le centre sont bloqués ; refus des téléports dangereux, tests FFA/duel CI intégrés.

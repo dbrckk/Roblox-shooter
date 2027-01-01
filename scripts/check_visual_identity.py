@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build-time identity guard for IRON YARD (no Roblox runtime required).
+"""Build-time identity guard for TERMINAL ZÉRO (no Roblox runtime required).
 
 This is a static consistency check, not a substitute for Studio / Android playtests.
 The old Neon* network attributes and folder IDs are intentionally retained for
@@ -32,7 +32,12 @@ def find_py_palette(code, field):
 
 def main():
     project = json.loads(source("default.project.json"))
-    check("IRON YARD" in project["name"], "Place title does not match art direction")
+    title = re.search(r'^Plan\.TITLE = "([^"]+)"', source("src/shared/SurvivalPlan.luau"), re.M)
+    check(title is not None and title.group(1) == "TERMINAL ZÉRO", "Wrong survival brand")
+    check(project["name"].split(" | ")[0] == title.group(1), "Place title does not match survival brand")
+    check("Plan.TITLE" in source("src/client/SurvivalHud.luau"), "Survival HUD diverges from brand")
+    check("SurvivalPlan.TITLE" in source("src/server/MapService.luau"), "Spawn sign diverges from brand")
+    check("SurvivalPlan.TITLE" in source("src/server/ArenaArt.luau"), "Yard signs diverge from brand")
 
     for filename in (
         "src/server/MapService.luau",
@@ -635,7 +640,7 @@ def main():
     check("VanguardAssetLoader.start()" in init_server,
           "Server must initialize optional imported PBR kit before spawning bots")
 
-    print("IRON YARD visual identity / four PBR palettes / public UI: OK")
+    print("TERMINAL ZÉRO visual identity / four PBR palettes / public UI: OK")
 
 if __name__ == "__main__":
     main()

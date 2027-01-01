@@ -1,4 +1,6 @@
-# IRON YARD : Survie au terminal
+# TERMINAL ZÉRO : Survie au terminal
+
+Voir le [cahier des charges produit](CAHIER_DES_CHARGES_TERMINAL_ZERO.md) pour les objectifs et critères de sortie.
 
 Branche de développement PvE, indépendante du jeu publié. Ambiance et contenu originaux : une équipe de 1 à 8 joueurs défend un terminal industriel contre des infectés. La difficulté monte par vagues. Un joueur à terre a 18 secondes pour être relevé par un coéquipier proche. Il ne peut pas tirer ni utiliser le poste de soins avant d’être relevé. Les joueurs éliminés peuvent revenir entre deux vagues ; si l’équipe tombe ou dépasse le temps de vague, elle repart de la vague 1. Les éliminations donnent 100 points de manche, sans XP ou classement PvP. Le poste de soins coûte 200 points et rend jusqu’à 45 PV. Le poste de protection coûte 350 points et fournit 60 points d’armure. L’armure absorbe au plus la moitié de chaque attaque, tient d’une vague à l’autre tant que le personnage survit et repart à zéro à la réapparition. La fin de vague crédite 60 à 150 points aux survivants ; le HUD affiche le solde et l’armure.
 
