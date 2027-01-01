@@ -46,6 +46,40 @@ function Plan.isSurge(wave)
 	return wave > 0 and wave % 5 == 0
 end
 
+Plan.WAVE_PATTERNS = table.freeze({
+	RUSH={fr="RUÉE",en="RUSH",hintFr="Sprinteurs par groupes",hintEn="Sprinters in bursts"},
+	HEAVY={fr="COGNEURS",en="BRUISERS",hintFr="Renforts plus lourds",hintEn="Heavier reinforcements"},
+	SPLIT={fr="ENCERCLEMENT",en="PINCER",hintFr="Deux fronts : surveillez les accès",hintEn="Two fronts: watch the approaches"},
+})
+function Plan.wavePattern(wave)
+	if wave<3 then return "STANDARD" end
+	local cycle=wave%5
+	if cycle==0 then return "BOSS" end
+	if cycle==3 then return "RUSH" end
+	if cycle==4 then return "HEAVY" end
+	if cycle==2 then return "SPLIT" end
+	return "STANDARD"
+end
+
+function Plan.spawnCadence(pattern,ordinal,base)
+	if pattern=="RUSH" then
+		return ordinal%3==0 and base+.88 or math.max(.34,base*.46)
+	end
+	if pattern=="HEAVY" then return base+.17 end
+	if pattern=="SPLIT" then
+		return ordinal%2==0 and base+.42 or math.max(.40,base*.59)
+	end
+	return base
+end
+
+-- The penalty only ranks otherwise safe pads. It cannot admit a close or occupied pad.
+function Plan.spawnDirectionPenalty(pattern,previous,sector)
+	if pattern~="SPLIT" or not previous then return 0 end
+	local angle=math.abs(sector-previous)
+	angle=math.min(angle,8-angle)
+	return (4-angle)*12
+end
+
 function Plan.enemyFor(wave, ordinal, base)
 	local surge = Plan.isSurge(wave)
 	if surge and ordinal==5 then
@@ -60,12 +94,16 @@ function Plan.enemyFor(wave, ordinal, base)
 			attackDelay=1.6,windup=.70,scale=1.32,
 			shockwave=math.min(42,base.damage+11)}
 	end
-	if wave >= 4 and ordinal % (surge and 4 or 7) == 0 then
+	local pattern=Plan.wavePattern(wave)
+	local bruiserEvery=(surge or pattern=="HEAVY") and 4 or 7
+	if wave >= 4 and ordinal % bruiserEvery == 0 then
 		return { kind = "BRUISER", health = math.min(380, math.floor(base.health * 1.65)),
 			speed = base.speed * .72, damage = math.min(43, base.damage + 8),
 			attackDelay = 1.55, windup = .65, scale = 1.18 }
 	end
-	if wave >= 2 and ordinal % (surge and 3 or 4) == 0 then
+	local fast=ordinal%(surge and 3 or 4)==0
+	if pattern=="RUSH" then fast=ordinal%3~=2 end
+	if wave >= 2 and fast then
 		return { kind = "SPRINTER", health = math.floor(base.health * .72),
 			speed = math.min(21, base.speed + 4.5), damage = math.max(8, base.damage - 3),
 			attackDelay = 1.0, windup = .35, scale = .94 }

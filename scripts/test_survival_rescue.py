@@ -250,6 +250,61 @@ do
 end
 print("PASS: the wave director distinguishes deadline from team defeat")
 '''
+program += r'''
+do
+    assert(Plan.wavePattern(1)=="STANDARD" and Plan.wavePattern(2)=="STANDARD")
+    assert(Plan.wavePattern(3)=="RUSH" and Plan.wavePattern(4)=="HEAVY")
+    assert(Plan.wavePattern(5)=="BOSS" and Plan.wavePattern(7)=="SPLIT" and Plan.wavePattern(10)=="BOSS")
+    local spec=Plan.forWave(3,1)
+    local runners=0
+    for i=1,spec.enemies do if Plan.enemyFor(3,i,spec).kind=="SPRINTER" then runners+=1 end end
+    assert(runners==7 and spec.enemies==10)
+    assert(Plan.enemyFor(4,4,Plan.forWave(4,1)).kind=="BRUISER")
+    assert(Plan.spawnCadence("RUSH",2,1.1)<1.1 and Plan.spawnCadence("RUSH",3,1.1)>1.1)
+    assert(Plan.spawnCadence("SPLIT",1,1.1)<Plan.spawnCadence("SPLIT",2,1.1))
+    assert(Plan.spawnDirectionPenalty("SPLIT",8,8)==48)
+    assert(Plan.spawnDirectionPenalty("SPLIT",8,4)==0)
+    assert(Plan.spawnDirectionPenalty("STANDARD",8,8)==0)
+
+    local enemies,waveReentries,nextReentryAt={},0,0
+    local team = {true}
+    local rescue = {tick=function() end,beginWave=function() end}
+    local workspace = {GetServerTimeNow=function() return now end, SetAttribute=function() end,
+        GetAttribute=function() return -1 end}
+    local function living() return team end
+    local function status() end
+    local folder={}
+    local RaycastParams = {new=function() return {} end}
+    local Enum={RaycastFilterType={Exclude="Exclude"}}
+    local function spawnPosition() return true end
+    local serial,bossCount,byOrdinal=0,0,{}
+    local Rig={create=function(_,_,spec)
+        if spec.kind=="BREAKER" then bossCount+=1 end
+        local model={Parent=folder,Destroy=function(self) self.Parent=nil end}
+        return {model=model,humanoid={Health=100},root={Position={Y=3}},spec=spec}
+    end}
+    local vanished=false
+    local function updateEnemy(enemy)
+        if not enemy.counted then
+            enemy.counted=true
+            byOrdinal[enemy.ordinal]=(byOrdinal[enemy.ordinal] or 0)+1
+        end
+        if serial>=5 and enemy.ordinal==2 and not vanished then
+            vanished=true
+            enemy.model.Parent=nil
+        elseif enemy.ordinal~=2 or vanished then
+            enemy.humanoid.Health=0
+        end
+    end
+    local task={wait=function(dt) now+=dt; assert(now<180) end}
+''' + wave + r'''
+    now=0
+    assert(runWave(5,Plan.forWave(5,1))==true)
+    assert(vanished and bossCount==1 and serial==Plan.forWave(5,1).enemies+1)
+    assert(byOrdinal[2]==2 and byOrdinal[5]==1)
+end
+print("PASS: structured wave variants, cadence and replacement preserve one boss even when a rig disappears")
+'''
 evacuation = director[director.index("local function offerEvacuation("):director.index("function Service.start()")]
 program += r'''
 do

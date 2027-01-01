@@ -56,6 +56,7 @@ return function(parent, localPlayer, cycleKit)
 			local now = workspace:GetServerTimeNow()
 			local time = math.max(0,math.ceil(deadline-now))
 			local surge = workspace:GetAttribute("IYSurvivalSurge") == true
+			local pattern=Plan.WAVE_PATTERNS[Plan.wavePattern(wave)]
 			local points = localPlayer:GetAttribute("IYSurvivalPoints") or 0
 			loadout.Visible = localPlayer.Character ~= nil and (stage == "WAVE" or stage == "PREPARE")
 			local armor = localPlayer:GetAttribute("IYSurvivalArmor") or 0
@@ -79,12 +80,16 @@ return function(parent, localPlayer, cycleKit)
 			elseif stage == "PREPARE" then
 				if surge then
 					label.Text = (fr and "ASSAUT %d DANS %ds" or "SURGE %d IN %ds"):format(wave,time)
+				elseif pattern then
+					label.Text = ("%s %d · %ds"):format(fr and pattern.fr or pattern.en,wave,time)
 				else
 					label.Text = (fr and "VAGUE %d DANS %ds" or "WAVE %d IN %ds"):format(wave,time)
 				end
 				if wave == 1 and localPlayer:GetAttribute("IYSurvivalMember") == true then
 					label.Text ..= fr and "\nTenez le terminal · Le repère indique les relais"
 						or "\nHold the terminal · Follow the relay marker"
+				elseif pattern then
+					label.Text ..= "\n" .. (fr and pattern.hintFr or pattern.hintEn)
 				else
 					label.Text ..= "\n" .. (waveAward > 0 and ("+" .. waveAward .. "  ·  ") or "") .. kit
 				end
@@ -102,7 +107,8 @@ return function(parent, localPlayer, cycleKit)
 					label.Text = (fr and "RETOUR SI L’ÉQUIPE TIENT" or "RETURN IF THE TEAM HOLDS")
 						.. ("\n%d %s · %s"):format(remaining,fr and "INFECTÉS" or "INFECTED",clock)
 				else
-					local title = surge and (fr and "ASSAUT" or "SURGE") or (fr and "VAGUE" or "WAVE")
+					local title = surge and (fr and "ASSAUT" or "SURGE")
+						or (pattern and (fr and pattern.fr or pattern.en)) or (fr and "VAGUE" or "WAVE")
 					if urgent then label.TextColor3 = colors.DEFEAT
 					elseif surge then label.TextColor3 = Color3.fromRGB(255,176,132) end
 					local hintUntil = playerGui:GetAttribute("IYSurvivalKitHintUntil") or 0

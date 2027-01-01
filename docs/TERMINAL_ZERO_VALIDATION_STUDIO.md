@@ -60,3 +60,12 @@ Les combinaisons se construisent avec les choix d’avant-vague 2 et 4. Le choix
 | Cryogivre + Secouriste | **Givre réparateur** : achever une cible encore ralentie rend jusqu’à 14 PV au porteur blessé. Une activation par vague ; ne relève pas un joueur à terre. |
 
 Le scénario local `BUILD` commence avant la vague 4 avec Cryogivre : comparer les aperçus Bobine/Secouriste, puis poursuivre sans que le choix bloque la vague. Vérifier en partie solo et à deux que les caps, le signal HUD et les décomptes de fin reflètent les gains réels. Un déclenchement qui ne restaure rien n’épuise pas le bonus de la vague.
+
+## Variantes d’assaut et cadence
+
+- **Ruée (3, 8, 13…)** : les sprinteurs arrivent en petits groupes, avec une respiration après chaque groupe de trois. Vérifier qu’on peut reprendre ses appuis et que le plafond d’infectés actifs tient.
+- **Cogneurs (4, 9, 14…)** : davantage d’infectés lourds, arrivées un peu plus espacées. Les dégâts de chaque type ne sont pas augmentés par la variante.
+- **Encerclement (7, 12, 17…)** : arrivées par paires et préférence pour changer de front. Une entrée trop proche ou obstruée reste exclue ; les routes disponibles priment sur l’alternance.
+- **Assauts de boss (5, 10, 15…)** : ordre et extraction inchangés. Si un infecté disparaît hors carte, il est remplacé au même rang sans avancer ou rembobiner les rangs de la vague. Tester qu’un infecté ordinaire disparu ne fait pas réapparaître le boss.
+
+La description de la variante apparaît au compte à rebours. La limite totale de 42 infectés et le maximum de 12 actifs restent inchangés.

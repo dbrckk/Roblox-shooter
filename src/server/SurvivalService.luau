@@ -125,8 +125,15 @@ end
 local spawnOverlap = OverlapParams.new()
 spawnOverlap.RespectCanCollide = true
 spawnOverlap.MaxParts = 1
-local function spawnPosition(team, recovering)
+local function spawnPosition(team, recovering, pattern, lastFrontPoint)
 	local ranked = {}
+	local center=Vector3.zero
+	local previous=nil
+	if pattern=="SPLIT" and lastFrontPoint and not recovering and #team>0 then
+		for _,t in ipairs(team) do center+=t.root.Position end
+		center/= #team
+		previous=Plan.routeSector(lastFrontPoint.X-center.X,lastFrontPoint.Z-center.Z)
+	end
 	for advance = 1,#pads do
 		local index = (cursor+advance-1) % #pads+1
 		local pos = pads[index]
@@ -138,7 +145,9 @@ local function spawnPosition(team, recovering)
 		if score and (not recovering or nearest >= 30) then
 			local repeated = index == cursor and 8 or 0
 			local preferred = recovering and math.abs(nearest-(Plan.NAV_VISIBLE_LIMIT+6)) or score
-			table.insert(ranked,{index=index,score=preferred+repeated,advance=advance})
+			local offset = previous and Plan.spawnDirectionPenalty(pattern,previous,
+				Plan.routeSector(pos.X-center.X,pos.Z-center.Z)) or 0
+			table.insert(ranked,{index=index,score=preferred+repeated+offset,advance=advance})
 		end
 	end
 	table.sort(ranked,function(a,b)
@@ -325,6 +334,9 @@ end
 
 local function runWave(wave, spec)
 	local spawned, nextSpawn = 0, 0
+	local remount={}
+	local pattern=Plan.wavePattern(wave)
+	local lastFrontPoint=nil
 	rescue:beginWave()
 	waveReentries, nextReentryAt = 0,0
 	workspace:SetAttribute("IYSurvivalReentries",0)
@@ -339,7 +351,7 @@ local function runWave(wave, spec)
 		local team = living()
 		local failure = Plan.waveFailure(#team,now,deadline)
 		if failure then
-			local left = spec.enemies-spawned
+			local left = spec.enemies-spawned+#remount
 			for _, enemy in ipairs(enemies) do
 				if enemy.humanoid.Health > 0 then left += 1 end
 			end
@@ -356,18 +368,25 @@ local function runWave(wave, spec)
 				if e.spec.fracture then workspace:SetAttribute("IYPhaseWarningUntil",nil) end
 				e.model:Destroy()
 				table.remove(enemies,i)
-				spawned -= 1
+				-- Restore the same slot instead of rewinding the global schedule.
+				-- A missing ordinary rig must never generate a second boss.
+				table.insert(remount,e.ordinal)
 			else
 				updateEnemy(e,team,now)
 			end
 		end
-		if spawned == spec.enemies and #enemies == 0 then return true end
-		if spawned < spec.enemies and #enemies < spec.activeCap and now >= nextSpawn then
-			local pos = spawnPosition(team)
-			nextSpawn = now + spec.spawnDelay
+		if spawned == spec.enemies and #enemies == 0 and #remount==0 then return true end
+		if (spawned < spec.enemies or #remount>0) and #enemies < spec.activeCap and now >= nextSpawn then
+			local retry=remount[1]
+			local ordinal=retry or spawned+1
+			local nextGroup=pattern=="SPLIT" and not retry
+			local pos = spawnPosition(team,false,pattern,nextGroup and lastFrontPoint or nil)
+			nextSpawn = now+(pos and Plan.spawnCadence(pattern,ordinal,spec.spawnDelay) or spec.spawnDelay)
 			if pos then
 				serial += 1
-				local e = Rig.create(folder,pos,Plan.enemyFor(wave,spawned+1,spec),serial)
+				local e = Rig.create(folder,pos,Plan.enemyFor(wave,ordinal,spec),serial)
+				e.ordinal=ordinal
+				if nextGroup then lastFrontPoint=pos end
 				e.sight = RaycastParams.new()
 				e.sight.FilterType = Enum.RaycastFilterType.Exclude
 				e.sight.RespectCanCollide, e.sight.IgnoreWater = true, true
@@ -377,10 +396,10 @@ local function runWave(wave, spec)
 				elseif e.spec.kind=="PHASER" then
 					workspace:SetAttribute("IYPhaserArrivalUntil",now+5)
 				end
-				spawned += 1
+				if retry then table.remove(remount,1) else spawned+=1 end
 			end
 		end
-		local left = spec.enemies - spawned + #enemies
+		local left = spec.enemies - spawned + #remount + #enemies
 		if workspace:GetAttribute("IYSurvivalRemaining") ~= left then
 			workspace:SetAttribute("IYSurvivalRemaining",left)
 		end
