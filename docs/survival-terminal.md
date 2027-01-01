@@ -48,6 +48,8 @@ Le compte à rebours complet de neuf secondes commence dès qu’au moins un per
 
 ## Jalon Studio
 
+Voir le [protocole reproductible des quatre scénarios](TERMINAL_ZERO_VALIDATION_STUDIO.md). Les scénarios locaux n’enregistrent pas de records et ne remplacent pas une partie normale.
+
 - Démarrer en solo puis à deux clients ; vérifier l’entrée en vague 1 et le passage en vague 2.
 - Simuler un chargement de personnage lent et vérifier que le compte à rebours ne démarre pas à zéro.
 - Confirmer dégâts contre les infectés, absence de dégâts alliés, réapparition entre vagues et reprise après défaite.

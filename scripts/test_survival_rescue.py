@@ -193,7 +193,7 @@ t.humanoid.Health=100;allow=false;r:hit(t,100,now);assert(t.humanoid.Health==0 a
 print("PASS: coop rescue enforces team, distance, line of sight, expiry, wave cleanup, and solo defeat")
 '''
 director = (root / "src/server/SurvivalService.luau").read_text(encoding="utf-8")
-deployment = director[director.index("local function deployFirstWave()"):director.index("local spawnOverlap")]
+deployment = director[director.index("local function deployFirstWave("):director.index("local spawnOverlap")]
 program += r'''
 do
     local readyAt, disconnectAt, expectedDeadline, calls, checks
@@ -214,9 +214,9 @@ do
         calls += 1
     end
 ''' + deployment + r'''
-    local function scenario(ready, disconnect, expected, finished)
+    local function scenario(ready, disconnect, expected, finished,minimum)
         now,readyAt,disconnectAt,expectedDeadline,calls,checks=100,ready,disconnect,120,0,0
-        assert(deployFirstWave()==expected and now==finished)
+        assert(deployFirstWave(minimum)==expected and now==finished)
         assert(calls==2 and checks<=81)
     end
     scenario(100,999,true,100)
@@ -224,6 +224,7 @@ do
     scenario(121,999,false,120)
     scenario(120,999,true,120)
     scenario(130,104,false,104)
+    scenario(100,999,false,120,2)
 end
 print("PASS: live deployment code handles instant and slow loading, deadline, and disconnection")
 '''
@@ -616,6 +617,28 @@ do
     assert(now>=403 and now<403.21)
 end
 print("PASS: solo replay, group consent, timeout, departure, stale and spectator votes")
+'''
+program += r'''
+do
+    local Scenario=require("../src/shared/SurvivalStudioScenario")
+    local expected={MODULES=2,BUILD=4,ASSAULT=5,EXTRACTION=5}
+    for name,wave in pairs(expected) do
+        assert(Scenario.select(false,name,2)==nil and Scenario.select(nil,name,2)==nil)
+        local scenario=Scenario.select(true,name,2)
+        assert(scenario.wave==wave and scenario.minimum==2 and scenario.name==name)
+        local p=operator(1)
+        Scenario.seed(p,scenario)
+        assert(p:GetAttribute("IYSurvivalLastClearedWave")==wave-1)
+        assert(p:GetAttribute("IYSurvivalModule")==scenario.first)
+        assert(p:GetAttribute("IYSurvivalModuleSecondary")==scenario.second)
+        assert(p:GetAttribute("IYSurvivalPoints")==scenario.points)
+    end
+    assert(not Scenario.select(true,"LIVE",1) and not Scenario.select(true,{},1))
+    assert(Scenario.select(true,"EXTRACTION",99).minimum==1)
+    assert(Scenario.select(true,"ASSAULT",1).extract==nil)
+    assert(Scenario.select(true,"EXTRACTION",1).extract==true)
+end
+print("PASS: named Studio scenarios do not activate outside Studio")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"

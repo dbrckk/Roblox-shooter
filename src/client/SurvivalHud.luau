@@ -178,6 +178,8 @@ return function(parent, localPlayer, cycleKit)
 			else
 				label.Text = Plan.TITLE .. (fr and "  /  SURVIE" or "  /  SURVIVAL")
 			end
+			local scenario = workspace:GetAttribute("IYStudioScenarioActive")
+			if scenario then label.Text = "[STUDIO · " .. scenario .. "]  " .. label.Text end
 			task.wait(.25)
 		end
 	end)

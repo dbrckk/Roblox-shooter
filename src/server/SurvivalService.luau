@@ -1,8 +1,10 @@
 -- Authoritative co-op wave scheduler. Clients only read replicated status.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local Pathfinding = game:GetService("PathfindingService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalPlan)
+local StudioScenario = require(Shared.SurvivalStudioScenario)
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
 local Gate = require(script.Parent.SurvivalGate)
@@ -16,6 +18,7 @@ local Records = require(script.Parent.SurvivalRecords)
 local Service = {}
 
 local folder, started, rescue
+local scenarioRun
 local evacPad, evacPrompt, evacDeadline, evacArmed, showEvacMarkers
 local relayMask, relays, stationPrompts = 0,{},{}
 local members, enemies, loading = {}, {}, {}
@@ -102,13 +105,15 @@ local function preparePlayers(reset)
 	members = nextMembers
 end
 
-local function deployFirstWave()
+local function deployFirstWave(minimum)
+	minimum = minimum or 1
 	local deadline = workspace:GetServerTimeNow()+Plan.DEPLOY_TIMEOUT
 	status("WAITING","DEPLOY",1,0,deadline)
 	preparePlayers(true)
 	while true do
 		local now = workspace:GetServerTimeNow()
-		local step = Plan.deploymentStep(#living(),#Players:GetPlayers(),now,deadline)
+		local ready = #living()
+		local step = Plan.deploymentStep(ready>=minimum and ready or 0,#Players:GetPlayers(),now,deadline)
 		if step == "READY" then return true end
 		if step ~= "LOADING" then return false end
 		task.wait(.25)
@@ -518,7 +523,7 @@ local function rewardWave(wave)
 	local bonus = Plan.clearBonus(wave)
 	for _, t in ipairs(living()) do
 		local player = t.player
-		Records.note(player,wave,false)
+		if not scenarioRun then Records.note(player,wave,false) end
 		ModuleService.waveClear(player)
 		player:SetAttribute("IYSurvivalLastWaveAward",bonus)
 		player:SetAttribute("IYSurvivalLastClearedWave",wave)
@@ -624,10 +629,27 @@ local function offerEvacuation(wave)
 	return evacuated == true
 end
 
+local function finishExtraction(wave)
+	local extracted = {}
+	for _, t in ipairs(living()) do
+		if inEvacuation(t.root) then
+			extracted[t.player] = true
+			if not scenarioRun then Records.note(t.player,wave,true) end
+		end
+	end
+	RunStats.finish(members,extracted)
+	if not scenarioRun then Records.flushRound() end
+	status("RESULTS","EXTRACTED",wave,0,Replay.open(members,Plan.RESTART))
+	Replay.waitForNext()
+end
+
 function Service.start()
 	if started then return end
 	started = true
 	workspace:SetAttribute("IronYardMatchMode","SURVIVAL")
+	workspace:SetAttribute("IYStudioScenarioActive",nil)
+	local preset = StudioScenario.select(RunService:IsStudio(),workspace:GetAttribute("IYStudioScenario"),
+		workspace:GetAttribute("IYStudioMinimumPlayers"))
 	folder = Instance.new("Folder")
 	folder.Name = "IronYardSurvivalEnemies"
 	folder.Parent = workspace
@@ -661,12 +683,31 @@ function Service.start()
 				task.wait(1)
 			else
 				if wave == 1 then
+					scenarioRun = nil
+					workspace:SetAttribute("IYStudioScenarioActive",nil)
+					if preset and #Players:GetPlayers() < preset.minimum then
+						workspace:SetAttribute("IYStudioScenarioActive",preset.name)
+						status("WAITING","WAITING",0,0)
+						task.wait(1)
+						continue
+					end
 					relayMask = 0
 					refreshPower()
-					if not deployFirstWave() then
+					if not deployFirstWave(preset and preset.minimum) then
 						-- Character loading is not a loss or a record event.
 						task.wait(1)
 						continue
+					end
+					if preset then
+						scenarioRun,preset = preset,nil
+						wave = scenarioRun.wave
+						workspace:SetAttribute("IYStudioScenarioActive",scenarioRun.name)
+						for _, t in ipairs(living()) do StudioScenario.seed(t.player,scenarioRun) end
+						if scenarioRun.extract then
+							if offerEvacuation(wave) then finishExtraction(wave); wave = 1
+							else wave += 1 end
+							continue
+						end
 					end
 				end
 				status("COUNTDOWN","PREPARE",wave,0,workspace:GetServerTimeNow()+Plan.INTERMISSION)
@@ -694,17 +735,7 @@ function Service.start()
 					rescue:finish(true)
 					rewardWave(wave)
 					if Plan.isEvacuationWave(wave) and offerEvacuation(wave) then
-						local extracted = {}
-						for _, t in ipairs(living()) do
-							if inEvacuation(t.root) then
-								extracted[t.player] = true
-								Records.note(t.player,wave,true)
-							end
-						end
-						RunStats.finish(members,extracted)
-						Records.flushRound()
-						status("RESULTS","EXTRACTED",wave,0,Replay.open(members,Plan.RESTART))
-						Replay.waitForNext()
+						finishExtraction(wave)
 						wave = 1
 					else
 						wave += 1
@@ -712,7 +743,7 @@ function Service.start()
 				else
 					rescue:finish(false)
 					RunStats.finish(members,nil)
-					Records.flushRound()
+					if not scenarioRun then Records.flushRound() end
 					clearEnemies()
 					status("RESULTS","DEFEAT",wave,left or 0,Replay.open(members,Plan.RESTART),failure)
 					Replay.waitForNext()

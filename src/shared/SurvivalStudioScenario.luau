@@ -1,0 +1,26 @@
+-- Trusted, pre-launch options for local Studio: no client remote or public configuration.
+local Scenario = {}
+local PRESETS = {
+	MODULES={wave=2,points=160},
+	BUILD={wave=4,points=420,first="FROST"},
+	ASSAULT={wave=5,points=650,first="FROST",second="COIL"},
+	EXTRACTION={wave=5,points=0,extract=true},
+}
+
+function Scenario.select(studio,name,minimum)
+	if studio~=true or type(name)~="string" then return nil end
+	local preset = PRESETS[name]
+	if not preset then return nil end
+	local result = table.clone(preset)
+	result.name,result.minimum = name,minimum==2 and 2 or 1
+	return result
+end
+
+function Scenario.seed(player,preset)
+	player:SetAttribute("IYSurvivalPoints",preset.points)
+	player:SetAttribute("IYSurvivalLastClearedWave",preset.wave-1)
+	if preset.first then player:SetAttribute("IYSurvivalModule",preset.first) end
+	if preset.second then player:SetAttribute("IYSurvivalModuleSecondary",preset.second) end
+end
+
+return Scenario
