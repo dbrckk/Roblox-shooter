@@ -48,11 +48,12 @@ function Art.build(arena)
         for _, spec in ipairs({
             {asset=Registry.iy_v2_gantry,size=Vector3.new(12.8,12.6,2.6),x=-48},
             {asset=Registry.iy_v2_duct,size=Vector3.new(14,5.9,4.7),x=48},
+            {asset=Registry.iy_v2_container,size=Vector3.new(16.48,10.4,9.28),x=0},
         }) do
             local proxy = Instance.new("Part")
             proxy.Name = wall.Name .. " / skyline " .. tostring(spec.asset.assetId)
             proxy.Size = spec.size
-            proxy.CFrame = wall.CFrame * CFrame.new(spec.x,wall.Size.Y/2+spec.size.Y/2,0)
+            proxy.CFrame = wall.CFrame * CFrame.new(spec.x,wall.Size.Y/2+spec.size.Y/2,math.sign(wall.Position.Z)*math.max(0,(spec.size.Z-wall.Size.Z)/2))
             local ok = Loader.decorate(folder,proxy,spec.asset)
             proxy:Destroy()
             if ok then skylinePlaced += 1 else skylineRejected += 1 end
@@ -63,7 +64,7 @@ function Art.build(arena)
     folder:SetAttribute("PlacedCount",placed)
     folder:SetAttribute("CandidateCount",#candidates)
     folder:SetAttribute("RejectedCount",rejected)
-    folder:SetAttribute("PlacementSchema",3)
+    folder:SetAttribute("PlacementSchema",4)
     if placed == 0 and #candidates > 0 then
         warn("[IRON YARD] V2 facade placement unavailable; native art retained")
     end
