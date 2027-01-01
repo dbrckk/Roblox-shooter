@@ -27,7 +27,7 @@ function Art.build(arena)
         local proxy = Instance.new("Part")
         proxy.Name = part.Name .. " / facade overlay"
         proxy.Size = Vector3.new(12,12,1.58)
-        proxy.CFrame = part.CFrame * CFrame.new(0,0,-part.Size.Z/2-0.79)
+        proxy.CFrame = part.CFrame * CFrame.new(0,0,-part.Size.Z/2-0.79) * CFrame.Angles(0,math.pi,0)
         local ok = Loader.decorate(folder,proxy,Registry.iy_v2_facade)
         proxy:Destroy()
         if ok then placed += 1 else rejected += 1 end
