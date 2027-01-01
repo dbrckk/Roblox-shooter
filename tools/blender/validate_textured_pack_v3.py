@@ -27,14 +27,21 @@ def validate(root):
         require(binary_kind == b"BIN\x00" and 28+length+binary_length == len(raw), name+": binary chunk")
         require(len(doc["meshes"]) == 1, name+": mesh consolidation")
         tris = 0
+        used_materials = set()
+        materials = doc.get("materials", [])
         for mesh in doc["meshes"]:
             for primitive in mesh["primitives"]:
                 require(primitive.get("mode",4)==4, name+": primitive mode")
+                index = primitive.get("material")
+                require(type(index) is int and 0 <= index < len(materials), name+": missing primitive material")
+                require("TEXCOORD_0" in primitive.get("attributes", {}), name+": missing UVs")
+                used_materials.add(index)
                 count = doc["accessors"][primitive["indices"]]["count"]
                 require(count % 3 == 0, name+": triangle indices")
                 tris += count//3
         require(0 < tris == row["triangles"] <= 5000, name+": triangle budget")
-        for material in doc["materials"]:
+        for index in sorted(used_materials):
+            material = materials[index]
             pbr = material["pbrMetallicRoughness"]
             for info in (pbr["baseColorTexture"],pbr["metallicRoughnessTexture"],material["normalTexture"]):
                 img = doc["images"][doc["textures"][info["index"]]["source"]]
