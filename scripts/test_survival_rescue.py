@@ -240,7 +240,7 @@ print("PASS: the wave director distinguishes deadline from team defeat")
 evacuation = director[director.index("local function offerEvacuation("):director.index("function Service.start()")]
 program += r'''
 do
-    local attrs,holdEvents={},{}
+    local attrs,holdEvents,markerStates={},{},{}
     local workspace={GetServerTimeNow=function() return now end,SetAttribute=function(_,key,value)
         attrs[key]=value
         if key=="IYSurvivalEvacHoldUntil" and value then table.insert(holdEvents,value) end
@@ -248,6 +248,7 @@ do
     local evacPad={Position=pos(0)}
     local evacPrompt={}
     local evacArmed,evacDeadline
+    local function showEvacMarkers(state) table.insert(markerStates,state) end
     local task={wait=function(dt)
         now += dt
         evacArmed = true
@@ -267,6 +268,7 @@ do
     assert(offerEvacuation(5))
     assert(#holdEvents==2 and holdEvents[1]<holdEvents[2] and now>=holdEvents[2])
     assert(attrs.IYSurvivalEvacHoldUntil==nil and not evacPrompt.Enabled and evacPad.Transparency==1)
+    assert(table.concat(markerStates,",")=="OPEN,HOLD,HOLD,OFF")
 end
 print("PASS: departure countdown restarts when a teammate leaves")
 '''

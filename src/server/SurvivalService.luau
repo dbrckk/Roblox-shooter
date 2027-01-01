@@ -4,12 +4,13 @@ local Pathfinding = game:GetService("PathfindingService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalPlan)
 local Rig = require(script.Parent.SurvivalRig)
+local Wayfinding = require(script.Parent.SurvivalWayfinding)
 local Rescue = require(script.Parent.SurvivalRescue)
 local Records = require(script.Parent.SurvivalRecords)
 local Service = {}
 
 local folder, started, rescue
-local evacPad, evacPrompt, evacDeadline, evacArmed
+local evacPad, evacPrompt, evacDeadline, evacArmed, showEvacMarkers
 local relayMask, relays, stationPrompts = 0,{},{}
 local members, enemies, loading = {}, {}, {}
 local pathJobs, serial, cursor = 0, 0, 0
@@ -381,7 +382,9 @@ local function refreshPower()
 			index == 1 and "A" or "B",index == 1 and "A" or "B",lit and "ON" or "OFF")
 	end
 	for kind, view in pairs(stationPrompts) do
-		view.prompt.ActionText = view.action .. " · " .. Plan.supplyPrice(kind,relayMask) .. " PTS"
+		local cost = Plan.supplyPrice(kind,relayMask) .. " PTS"
+		view.prompt.ActionText = view.action .. " · " .. cost
+		view.setPlate(cost)
 	end
 end
 
@@ -391,6 +394,8 @@ local function createStation(config)
 	station.Anchored, station.CanCollide, station.CanTouch, station.CanQuery = true,false,false,false
 	station.Material, station.Color = Enum.Material.Metal, config.color
 	station.Size, station.Position = Vector3.new(4.5,3,2), config.position
+	local price = config.price or Plan.supplyPrice(config.kind,relayMask)
+	local setPlate = Wayfinding.plate(station,config.code,config.plate,price .. " PTS",config.accent)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name, prompt.ObjectText = config.prompt, config.label
 	prompt.MaxActivationDistance, prompt.HoldDuration, prompt.RequiresLineOfSight = 9,.65,true
@@ -398,7 +403,7 @@ local function createStation(config)
 	if config.price then
 		prompt.ActionText = config.action .. " · " .. config.price .. " PTS"
 	else
-		stationPrompts[config.kind] = {prompt=prompt,action=config.action}
+		stationPrompts[config.kind] = {prompt=prompt,action=config.action,setPlate=setPlate}
 	end
 	prompt.Triggered:Connect(function(player)
 		local hum = validInteraction(player,station)
@@ -414,14 +419,14 @@ end
 local function createStations()
 	createStation({
 		kind="AID", name="Survival aid station", prompt="AidStation", label="POSTE DE SOINS / AID STATION",
-		action="Soins / Heal",
+		action="Soins / Heal", code="01  +", plate="SOINS / AID", accent=Color3.fromRGB(132,232,177),
 		color=Color3.fromRGB(72,108,90), position=Vector3.new(7,1.5,142),
 		canBuy=function(_,hum) return hum.Health < hum.MaxHealth end,
 		grant=function(_,hum) hum.Health=math.min(hum.MaxHealth,hum.Health+Plan.AID_HEAL) end,
 	})
 	createStation({
 		kind="ARMOR", name="Survival armor station", prompt="ArmorStation", label="PROTECTION / ARMOR",
-		action="Protection / Armor",
+		action="Protection / Armor", code="02  ◆", plate="ARMURE / ARMOR", accent=Color3.fromRGB(147,196,255),
 		color=Color3.fromRGB(64,88,133), position=Vector3.new(-7,1.5,142),
 		canBuy=function(player) return (player:GetAttribute("IYSurvivalArmor") or 0) < Plan.ARMOR_CAPACITY end,
 		grant=function(player) player:SetAttribute("IYSurvivalArmor",Plan.ARMOR_CAPACITY) end,
@@ -436,6 +441,7 @@ local function createKitRacks()
 		createStation({
 			name="Survival equipment "..id, prompt="EquipmentRack", label=item.name,
 			action="Débloquer / Unlock", price=item.price,
+			code=("CASIER / RACK %02d"):format(index), plate=string.upper(item.name), accent=Color3.fromRGB(239,190,115),
 			color=Color3.fromRGB(105,86,57), position=Vector3.new((index-3)*9,1.5,118),
 			canBuy=function(player) return player:GetAttribute(attr) ~= true end,
 			grant=function(player) player:SetAttribute(attr,true) end,
@@ -506,6 +512,8 @@ local function createEvacuation()
 	evacPad.CFrame = CFrame.new(0,.08,149) * CFrame.Angles(0,0,math.pi/2)
 	evacPad.Anchored,evacPad.CanCollide,evacPad.CanTouch,evacPad.CanQuery = true,false,false,false
 	evacPad.Transparency,evacPad.CastShadow = 1,false
+	showEvacMarkers = Wayfinding.extraction(evacPad,Plan.EVACUATION_RADIUS)
+	showEvacMarkers("OFF")
 	evacPrompt = Instance.new("ProximityPrompt")
 	evacPrompt.Name,evacPrompt.ObjectText = "ArmExtraction","BALISE / EXTRACTION BEACON"
 	evacPrompt.ActionText,evacPrompt.HoldDuration = "Activer / Activate",.60
@@ -523,6 +531,7 @@ local function createEvacuation()
 				evacArmed = true
 				evacPrompt.Enabled = false
 				evacPad.Transparency = .36
+				showEvacMarkers("ARMED")
 				workspace:SetAttribute("IYSurvivalEvacArmed",true)
 				return
 			end
@@ -541,6 +550,7 @@ local function offerEvacuation(wave)
 	local deadline = workspace:GetServerTimeNow()+Plan.evacuationWindow(farthest)
 	evacDeadline,evacArmed = deadline,false
 	evacPad.Transparency,evacPrompt.Enabled = .58,true
+	showEvacMarkers("OPEN")
 	workspace:SetAttribute("IYSurvivalEvacArmed",false)
 	workspace:SetAttribute("IYSurvivalEvacReady",0)
 	workspace:SetAttribute("IYSurvivalEvacTotal",#teamAtStart)
@@ -571,12 +581,14 @@ local function offerEvacuation(wave)
 			publishedHold = holdUntil
 			workspace:SetAttribute("IYSurvivalEvacHoldUntil",holdUntil)
 			evacPad.Transparency = holdUntil and .22 or .36
+			showEvacMarkers(holdUntil and "HOLD" or "ARMED")
 		end
 		if evacuated then break end
 		task.wait(.20)
 	end
 	evacDeadline,evacArmed = nil,false
 	evacPad.Transparency,evacPrompt.Enabled = 1,false
+	showEvacMarkers("OFF")
 	workspace:SetAttribute("IYSurvivalEvacArmed",false)
 	workspace:SetAttribute("IYSurvivalEvacReady",0)
 	workspace:SetAttribute("IYSurvivalEvacTotal",0)

@@ -28,6 +28,8 @@ Vérifier `IYFittedVisualState` sur Workspace : `ACTIVE` confirme le placement s
 
 Le HUD affiche le temps restant pendant la vague à partir de l’horloge serveur et signale les vingt dernières secondes sans animation. Le bilan distingue le temps écoulé de la chute de l’équipe, et affiche le nombre d’infectés restants quand le délai est dépassé.
 
+Les postes et les cinq casiers ont des plaques bilingues lisibles des deux côtés. Elles affichent le prix en jeu, y compris les remises après rétablissement du courant. Quatre petites balises matérialisent la zone d’extraction pendant sa fenêtre et changent de teinte à l’activation ou au regroupement. Elles n’ajoutent ni collision, ni ombre dynamique, ni clignotement.
+
 ## Début de manche
 
 Le compte à rebours complet de neuf secondes commence dès qu’au moins un personnage est chargé côté serveur. Si aucun personnage n’est prêt au bout de 20 secondes, le serveur réessaie sans annoncer de défaite. Le HUD présente l’objectif de départ et le repère des relais en français et en anglais. Le temps de chargement côté serveur ne réduit plus la préparation ; l’affichage sur un client mobile plus lent reste à vérifier.
