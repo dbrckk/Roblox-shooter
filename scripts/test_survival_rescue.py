@@ -41,6 +41,21 @@ local function operator(x)
 end
 ''' + "local Rescue = (function()\n" + body + "\nend)()\n" + r'''
 assert(Plan.clearBonus(1)==60 and Plan.clearBonus(50)==150)
+assert(not Plan.isEvacuationWave(0) and not Plan.isEvacuationWave(4))
+assert(Plan.isEvacuationWave(5) and Plan.isEvacuationWave(10))
+assert(Plan.spawnScore(23.9)==nil and Plan.spawnScore(50)<Plan.spawnScore(145))
+local since,cleared=Plan.evacuationStep(false,2,2,10,nil,30)
+assert(since==nil and not cleared,"no forced evacuation")
+since,cleared=Plan.evacuationStep(true,2,2,10,nil,30)
+assert(since==10 and not cleared)
+since,cleared=Plan.evacuationStep(true,1,2,11,since,30)
+assert(since==nil and not cleared,"leaving the zone resets the hold")
+since,cleared=Plan.evacuationStep(true,2,2,12,nil,30)
+local _, early=Plan.evacuationStep(true,2,2,14.49,since,30)
+local _, ready=Plan.evacuationStep(true,2,2,14.5,since,30)
+local _, timedOut=Plan.evacuationStep(true,2,2,30,since,30)
+local _, none=Plan.evacuationStep(true,0,0,15,since,30)
+assert(not early and ready and not timedOut and not none)
 for damage=1,60 do
     for armor=0,Plan.ARMOR_CAPACITY do
         local hp,left=Plan.splitDamage(damage,armor)

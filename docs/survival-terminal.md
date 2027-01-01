@@ -2,6 +2,8 @@
 
 Branche de développement PvE, indépendante du jeu publié. Ambiance et contenu originaux : une équipe de 1 à 8 joueurs défend un terminal industriel contre des infectés. La difficulté monte par vagues. Un joueur à terre a 18 secondes pour être relevé par un coéquipier proche. Il ne peut pas tirer ni utiliser le poste de soins avant d’être relevé. Les joueurs éliminés peuvent revenir entre deux vagues ; si l’équipe tombe ou dépasse le temps de vague, elle repart de la vague 1. Les éliminations donnent 100 points de manche, sans XP ou classement PvP. Le poste de soins coûte 200 points et rend jusqu’à 45 PV. Le poste de protection coûte 350 points et fournit 60 points d’armure. L’armure absorbe au plus la moitié de chaque attaque, tient d’une vague à l’autre tant que le personnage survit et repart à zéro à la réapparition. La fin de vague crédite 60 à 150 points aux survivants ; le HUD affiche le solde et l’armure.
 
+Toutes les cinq vagues, la balise au point de départ offre une extraction optionnelle. L’équipe a 20 secondes pour l’activer et maintenir tous les survivants dans le cercle pendant 2,5 secondes. Sans activation ou si le délai expire, les vagues continuent. L’extraction réussie clôt la manche sur une victoire.
+
 ## Charger les six modèles industriels
 
 Dans une copie locale du jeu, importer les quatre GLB ajustés et les deux variantes de palette. Placer les MeshParts ou Models, nommés comme les fichiers sans leur extension, dans `ServerStorage.IRON_YARD_FittedInputs`. Le serveur aligne les visuels sur les huit conteneurs et cinq palettes existants. Les collisions, tailles et positions de la carte ne sont pas modifiées. Sans modèles importés ou si les dimensions sont invalides, le décor natif reste en place.

@@ -8,6 +8,7 @@ local Rescue = require(script.Parent.SurvivalRescue)
 local Service = {}
 
 local folder, started, rescue
+local evacPad, evacPrompt, evacDeadline, evacArmed
 local members, enemies, loading = {}, {}, {}
 local pathJobs, serial, cursor = 0, 0, 0
 local pads = {}
@@ -16,6 +17,13 @@ for _, offset in ipairs({-133, -68, 0, 68, 133}) do
 	table.insert(pads, Vector3.new(offset,3.3,156))
 	table.insert(pads, Vector3.new(-156,3.3,offset))
 	table.insert(pads, Vector3.new(156,3.3,offset))
+end
+
+for _, sign in ipairs({-1,1}) do
+	for _, side in ipairs({-1,1}) do
+		table.insert(pads,Vector3.new(side*61,3.3,sign*127))
+		table.insert(pads,Vector3.new(side*135,3.3,sign*50))
+	end
 end
 
 local function status(phase, detail, wave, left, untilTime)
@@ -78,15 +86,29 @@ local spawnOverlap = OverlapParams.new()
 spawnOverlap.RespectCanCollide = true
 spawnOverlap.MaxParts = 1
 local function spawnPosition(team)
-	for _ = 1,#pads do
-		cursor = (cursor % #pads) + 1
-		local pos = pads[cursor]
-		local safe = true
+	local ranked = {}
+	for advance = 1,#pads do
+		local index = (cursor+advance-1) % #pads+1
+		local pos = pads[index]
+		local nearest = math.huge
 		for _, t in ipairs(team) do
-			if (t.root.Position - pos).Magnitude < 24 then safe = false; break end
+			nearest = math.min(nearest,(t.root.Position-pos).Magnitude)
 		end
-		if safe and #workspace:GetPartBoundsInBox(
+		local score = Plan.spawnScore(nearest)
+		if score then
+			local repeated = index == cursor and 8 or 0
+			table.insert(ranked,{index=index,score=score+repeated,advance=advance})
+		end
+	end
+	table.sort(ranked,function(a,b)
+		if a.score == b.score then return a.advance < b.advance end
+		return a.score < b.score
+	end)
+	for _, candidate in ipairs(ranked) do
+		local pos = pads[candidate.index]
+		if #workspace:GetPartBoundsInBox(
 			CFrame.new(pos + Vector3.new(0,.65,0)),Vector3.new(4.9,6.9,4.9),spawnOverlap) == 0 then
+			cursor = candidate.index
 			return pos
 		end
 	end
@@ -259,6 +281,76 @@ local function rewardWave(wave)
 	end
 end
 
+local function inEvacuation(root)
+	local delta = root.Position - evacPad.Position
+	return math.abs(delta.Y) <= 6
+		and delta.X * delta.X + delta.Z * delta.Z <= Plan.EVACUATION_RADIUS ^ 2
+end
+
+local function createEvacuation()
+	evacPad = Instance.new("Part")
+	evacPad.Name = "Survival extraction zone"
+	evacPad.Shape, evacPad.Material = Enum.PartType.Cylinder,Enum.Material.Neon
+	evacPad.Color = Color3.fromRGB(102,224,193)
+	evacPad.Size = Vector3.new(.12,Plan.EVACUATION_RADIUS*2,Plan.EVACUATION_RADIUS*2)
+	evacPad.CFrame = CFrame.new(0,.08,149) * CFrame.Angles(0,0,math.pi/2)
+	evacPad.Anchored,evacPad.CanCollide,evacPad.CanTouch,evacPad.CanQuery = true,false,false,false
+	evacPad.Transparency,evacPad.CastShadow = 1,false
+	evacPrompt = Instance.new("ProximityPrompt")
+	evacPrompt.Name,evacPrompt.ObjectText = "ArmExtraction","BALISE / EXTRACTION BEACON"
+	evacPrompt.ActionText,evacPrompt.HoldDuration = "Activer / Activate",.60
+	evacPrompt.MaxActivationDistance,evacPrompt.Enabled = Plan.EVACUATION_RADIUS,false
+	local mount = Instance.new("Attachment")
+	mount.Name = "BeaconPromptMount"
+	mount.Position = Vector3.new(2.5,0,0)
+	mount.Parent = evacPad
+	evacPrompt.Parent = mount
+	evacPrompt.Triggered:Connect(function(player)
+		if not evacDeadline or evacArmed or workspace:GetServerTimeNow() >= evacDeadline
+			or workspace:GetAttribute("IYSurvivalStage") ~= "EXTRACT" then return end
+		for _, t in ipairs(living()) do
+			if t.player == player and inEvacuation(t.root) then
+				evacArmed = true
+				evacPrompt.Enabled = false
+				workspace:SetAttribute("IYSurvivalEvacArmed",true)
+				return
+			end
+		end
+	end)
+	evacPad.Parent = workspace
+end
+
+local function offerEvacuation(wave)
+	local deadline = workspace:GetServerTimeNow()+Plan.EVACUATION_WINDOW
+	evacDeadline,evacArmed = deadline,false
+	evacPad.Transparency,evacPrompt.Enabled = .58,true
+	workspace:SetAttribute("IYSurvivalEvacArmed",false)
+	workspace:SetAttribute("IYSurvivalEvacReady",0)
+	workspace:SetAttribute("IYSurvivalEvacTotal",#living())
+	status("COUNTDOWN","EXTRACT",wave,0,deadline)
+	local since,evacuated
+	while workspace:GetServerTimeNow() < deadline do
+		local team = living()
+		if #team == 0 then break end
+		local present = 0
+		for _, t in ipairs(team) do
+			if inEvacuation(t.root) then present += 1 end
+		end
+		workspace:SetAttribute("IYSurvivalEvacReady",present)
+		workspace:SetAttribute("IYSurvivalEvacTotal",#team)
+		since,evacuated = Plan.evacuationStep(evacArmed,present,#team,
+			workspace:GetServerTimeNow(),since,deadline)
+		if evacuated then break end
+		task.wait(.20)
+	end
+	evacDeadline,evacArmed = nil,false
+	evacPad.Transparency,evacPrompt.Enabled = 1,false
+	workspace:SetAttribute("IYSurvivalEvacArmed",false)
+	workspace:SetAttribute("IYSurvivalEvacReady",0)
+	workspace:SetAttribute("IYSurvivalEvacTotal",0)
+	return evacuated == true
+end
+
 function Service.start()
 	if started then return end
 	started = true
@@ -274,6 +366,7 @@ function Service.start()
 			return false
 		end)
 	createStations()
+	createEvacuation()
 	Players.PlayerAdded:Connect(function(player) player:SetAttribute("IYSurvivalMember",false) end)
 	Players.PlayerRemoving:Connect(function(player)
 		rescue:resolve(player,"leave")
@@ -296,7 +389,13 @@ function Service.start()
 				if ok then
 					rescue:finish(true)
 					rewardWave(wave)
-					wave += 1
+					if Plan.isEvacuationWave(wave) and offerEvacuation(wave) then
+						status("RESULTS","EXTRACTED",wave,0,workspace:GetServerTimeNow()+Plan.RESTART)
+						task.wait(Plan.RESTART)
+						wave = 1
+					else
+						wave += 1
+					end
 				else
 					rescue:finish(false)
 					clearEnemies()

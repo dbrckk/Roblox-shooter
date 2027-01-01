@@ -63,4 +63,23 @@ end
 function Plan.clearBonus(wave)
 	return math.min(150, 50 + 10 * math.max(1, math.floor(wave)))
 end
+Plan.EVACUATION_INTERVAL = 5
+Plan.EVACUATION_WINDOW = 20
+Plan.EVACUATION_HOLD = 2.5
+Plan.EVACUATION_RADIUS = 9
+
+function Plan.isEvacuationWave(wave)
+	return wave > 0 and wave % Plan.EVACUATION_INTERVAL == 0
+end
+
+function Plan.evacuationStep(armed, inside, alive, now, since, deadline)
+	if not armed or alive < 1 or inside ~= alive or now >= deadline then return nil,false end
+	since = since or now
+	return since, now - since >= Plan.EVACUATION_HOLD
+end
+
+function Plan.spawnScore(nearest)
+	if nearest < 24 then return nil end
+	return math.abs(nearest - 56)
+end
 return Plan

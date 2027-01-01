@@ -63,6 +63,18 @@ return function(parent, localPlayer)
 					label.Text = (fr and "%s %d  ·  %d INFECTÉS" or "%s %d  ·  %d INFECTED")
 						:format(title,wave,remaining) .. "\n" .. kit
 				end
+			elseif stage == "EXTRACT" then
+				label.TextColor3 = Color3.fromRGB(164,245,219)
+				local ready = workspace:GetAttribute("IYSurvivalEvacReady") or 0
+				local alive = workspace:GetAttribute("IYSurvivalEvacTotal") or 0
+				local armed = workspace:GetAttribute("IYSurvivalEvacArmed") == true
+				local instruction = armed and (fr and "RESTEZ DANS LE CERCLE" or "HOLD IN THE ZONE")
+					or (fr and "ACTIVEZ LA BALISE AU DÉPART" or "ACTIVATE THE BEACON AT SPAWN")
+				label.Text = (fr and "EXTRACTION OPTIONNELLE" or "OPTIONAL EXTRACTION")
+					.. (" · %d/%d · %ds\n"):format(ready,alive,time) .. instruction
+			elseif stage == "EXTRACTED" then
+				label.TextColor3 = Color3.fromRGB(164,245,219)
+				label.Text = (fr and "ÉQUIPE EXTRAITE  ·  VAGUE %d" or "SQUAD EXTRACTED  ·  WAVE %d"):format(wave)
 			elseif stage == "DEFEAT" then
 				label.Text = (fr and "QUAI PERDU  ·  VAGUE %d  ·  REPRISE DANS %ds" or "YARD LOST  ·  WAVE %d  ·  RESTART IN %ds"):format(wave,time)
 			else
