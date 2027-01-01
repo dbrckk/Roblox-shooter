@@ -315,7 +315,7 @@ do
     p:SetAttribute("IYSurvivalMember",true)
     now=149
     ModuleService.start()
-    ModuleService.offer(p)
+    ModuleService.offer(p,2)
     local serial=p:GetAttribute("IYSurvivalModuleOffer")
     endpoint.fire(p,serial-1,"COIL")
     endpoint.fire(p,serial,"WRONG")
@@ -337,7 +337,7 @@ do
     ModuleService.onHit(p,source,true)
     assert(ch.Health==80)
     ModuleService.reset(p)
-    ModuleService.offer(p)
+    ModuleService.offer(p,2)
     local current=p:GetAttribute("IYSurvivalModuleOffer")
     now=150
     endpoint.fire(p,current,"FROST")
@@ -353,13 +353,13 @@ do
     ModuleService.onHit(p,b,false)
     assert(b:GetAttribute("IYFrostUntil")==149.5)
     ModuleService.reset(p)
-    ModuleService.offer(p)
+    ModuleService.offer(p,2)
     endpoint.fire(p,p:GetAttribute("IYSurvivalModuleOffer"),"MEDIC")
     p:SetAttribute("IYSurvivalArmor",55)
     ModuleService.waveClear(p)
     assert(p:GetAttribute("IYSurvivalArmor")==60)
     ModuleService.reset(p)
-    ModuleService.offer(p)
+    ModuleService.offer(p,2)
     endpoint.fire(p,p:GetAttribute("IYSurvivalModuleOffer"),"PASS")
     assert(p:GetAttribute("IYSurvivalModule")=="PASS" and p:GetAttribute("IYSurvivalModuleOffer")==nil)
 
@@ -389,8 +389,43 @@ do
     ModuleService.onHit(p,center,false)
     assert(nearHum.Health==52 and p:GetAttribute("IYSurvivalComboUntil")==172)
     assert(center:GetAttribute("IYFrostUntil")==175.5)
+
+    ModuleService.reset(p)
+    ModuleService.offer(p,2)
+    local firstToken=p:GetAttribute("IYSurvivalModuleOffer")
+    now=149
+    endpoint.fire(p,firstToken,"FROST")
+    assert(p:GetAttribute("IYSurvivalModule")=="FROST" and p:GetAttribute("IYSurvivalModuleSecondary")==nil)
+    state.IYSurvivalWave=4
+    ModuleService.offer(p,4)
+    local secondToken=p:GetAttribute("IYSurvivalModuleOffer")
+    endpoint.fire(p,firstToken,"COIL")
+    endpoint.fire(p,secondToken,"FROST")
+    assert(p:GetAttribute("IYSurvivalModuleSecondary")==nil)
+    endpoint.fire(p,secondToken,"COIL")
+    assert(p:GetAttribute("IYSurvivalModuleSecondary")=="COIL")
+    local soloTarget,soloHum=fighter(0,55)
+    local soloNeighbor,soloNeighborHum=fighter(2,80)
+    children={soloTarget,soloNeighbor}
+    p.Parent=Players
+    now=180
+    ModuleService.onHit(p,soloTarget,false)
+    assert(soloNeighborHum.Health==80 and soloTarget:GetAttribute("IYFrostUntil")==181.5)
+    now=180.2
+    ModuleService.onHit(p,soloTarget,false)
+    assert(soloHum.Health==55 and soloNeighborHum.Health==52 and soloTarget:GetAttribute("IYFrostUntil")==182.25)
+    assert(p:GetAttribute("IYSurvivalComboUntil")>now)
+    ModuleService.reset(p)
+    assert(p:GetAttribute("IYSurvivalModule")==nil and p:GetAttribute("IYSurvivalModuleSecondary")==nil)
+    state.IYSurvivalWave=4
+    now=149
+    ModuleService.offer(p,4)
+    endpoint.fire(p,p:GetAttribute("IYSurvivalModuleOffer"),"MEDIC")
+    p:SetAttribute("IYSurvivalArmor",0)
+    ModuleService.waveClear(p)
+    assert(p:GetAttribute("IYSurvivalArmor")==20)
 end
-print("PASS: module selection, stale requests, bounded nonlethal pulse, freeze recovery, armor cap and two-player cold surge")
+print("PASS: module selection, stale requests, bounded nonlethal pulse, freeze recovery, armor cap and cold surge in co-op and solo")
 '''
 gate_src = (root / "src/server/SurvivalGate.luau").read_text(encoding="utf-8")
 gate_state = gate_src[gate_src.index("local function setOpen("):gate_src.index("function Gate.build(")]

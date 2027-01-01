@@ -75,6 +75,7 @@ local function preparePlayers(reset)
 			ModuleService.reset(player)
 			player:SetAttribute("IYSurvivalPoints",0)
 			player:SetAttribute("IYSurvivalLastWaveAward",0)
+			player:SetAttribute("IYSurvivalLastClearedWave",nil)
 			for _, weaponId in ipairs(Plan.KIT_ORDER) do
 				local attr = Plan.kitAttribute(weaponId)
 				if attr and player:GetAttribute(attr) then player:SetAttribute(attr,nil) end
@@ -516,6 +517,7 @@ local function rewardWave(wave)
 		Records.note(player,wave,false)
 		ModuleService.waveClear(player)
 		player:SetAttribute("IYSurvivalLastWaveAward",bonus)
+		player:SetAttribute("IYSurvivalLastClearedWave",wave)
 		player:SetAttribute("IYSurvivalPoints",(player:GetAttribute("IYSurvivalPoints") or 0)+bonus)
 	end
 end
@@ -664,13 +666,14 @@ function Service.start()
 				end
 				status("COUNTDOWN","PREPARE",wave,0,workspace:GetServerTimeNow()+Plan.INTERMISSION)
 				if wave > 1 then preparePlayers(false) end
-				if wave == 2 then
+				local moduleBreak = Modules.slot(wave)~=nil
+				if moduleBreak then
 					for _, t in ipairs(living()) do
-						if (t.player:GetAttribute("IYSurvivalLastWaveAward") or 0)>0 then ModuleService.offer(t.player) end
+						if t.player:GetAttribute("IYSurvivalLastClearedWave")==wave-1 then ModuleService.offer(t.player,wave) end
 					end
 				end
 				task.wait(Plan.INTERMISSION)
-				if wave == 2 then ModuleService.closeOffers() end
+				if moduleBreak then ModuleService.closeOffers() end
 				local team = living()
 				if wave == 1 and #team == 0 then
 					task.wait(1)

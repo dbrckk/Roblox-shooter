@@ -14,18 +14,26 @@ function Service.start()
 		local character = player.Character
 		local hum = character and character:FindFirstChildOfClass("Humanoid")
 		local alive = hum ~= nil and hum.Health>0 and not character:GetAttribute("IYSurvivalDowned")
-		if not Modules.canSelect(workspace:GetAttribute("IYSurvivalStage"),
-			workspace:GetAttribute("IYSurvivalWave"),player:GetAttribute("IYSurvivalMember"),alive,
-			player:GetAttribute("IYSurvivalModuleOffer"),serial,id,player:GetAttribute("IYSurvivalModule"),
-			workspace:GetServerTimeNow(),workspace:GetAttribute("IYSurvivalDeadline")) then return end
-		player:SetAttribute("IYSurvivalModule",id)
+		local wave = workspace:GetAttribute("IYSurvivalWave")
+		local slot = Modules.slot(wave)
+		if not slot or player:GetAttribute("IYSurvivalModuleOfferWave")~=wave then return end
+		local first = wave==4 and player:GetAttribute("IYSurvivalModule") or nil
+		if not Modules.canSelect(workspace:GetAttribute("IYSurvivalStage"),wave,
+			player:GetAttribute("IYSurvivalMember"),alive,player:GetAttribute("IYSurvivalModuleOffer"),
+			serial,id,player:GetAttribute(slot),first,workspace:GetServerTimeNow(),
+			workspace:GetAttribute("IYSurvivalDeadline")) then return end
+		player:SetAttribute(slot,id)
 		player:SetAttribute("IYSurvivalModuleOffer",nil)
+		player:SetAttribute("IYSurvivalModuleOfferWave",nil)
 	end)
 	remote.Parent = ReplicatedStorage
 end
 
-function Service.offer(player)
+function Service.offer(player,wave)
+	local slot = Modules.slot(wave)
+	if not slot or player:GetAttribute(slot) then return end
 	counter += 1
+	player:SetAttribute("IYSurvivalModuleOfferWave",wave)
 	player:SetAttribute("IYSurvivalModuleOffer",counter)
 end
 
@@ -33,6 +41,7 @@ function Service.closeOffers()
 	for _, player in ipairs(Players:GetPlayers()) do
 		if player:GetAttribute("IYSurvivalModuleOffer") ~= nil then
 			player:SetAttribute("IYSurvivalModuleOffer",nil)
+			player:SetAttribute("IYSurvivalModuleOfferWave",nil)
 		end
 	end
 end
@@ -40,13 +49,15 @@ end
 function Service.reset(player)
 	player:SetAttribute("IYSurvivalModuleOffer",nil)
 	player:SetAttribute("IYSurvivalModule",nil)
+	player:SetAttribute("IYSurvivalModuleSecondary",nil)
+	player:SetAttribute("IYSurvivalModuleOfferWave",nil)
 	player:SetAttribute("IYSurvivalCoilAt",nil)
 	player:SetAttribute("IYSurvivalModuleFlashUntil",nil)
 	player:SetAttribute("IYSurvivalComboUntil",nil)
 end
 
 function Service.waveClear(player)
-	if player:GetAttribute("IYSurvivalModule")=="MEDIC" then
+	if Modules.has(player,"MEDIC") then
 		local armor = player:GetAttribute("IYSurvivalArmor") or 0
 		local boosted = Modules.medicArmor(armor,Plan.ARMOR_CAPACITY)
 		if boosted > armor then player:SetAttribute("IYSurvivalArmor",boosted) end
@@ -54,24 +65,24 @@ function Service.waveClear(player)
 end
 
 function Service.onHit(player, target, killed)
-	local id = player:GetAttribute("IYSurvivalModule")
-	if id~="COIL" and id~="FROST" then return end
+	local coil,frost = Modules.has(player,"COIL"),Modules.has(player,"FROST")
+	if not coil and not frost then return end
 	local now = workspace:GetServerTimeNow()
 	local folder = workspace:FindFirstChild("IronYardSurvivalEnemies")
 	if not folder or target.Parent~=folder or target:GetAttribute("IronYardSurvivalEnemy")~=true then return end
-	if id=="FROST" then
-		if killed or now < (target:GetAttribute("IYFrostReadyAt") or 0) then return end
+
+	-- Read the prior chill before this hit can apply a new one. A solo combo
+	-- therefore needs a second confirmed hit, not the initial frost hit.
+	local owner = FrostOwners[target]
+	local chilledUntil = target:GetAttribute("IYFrostUntil") or 0
+	local combo = owner~=nil and owner.Parent==Players and owner:GetAttribute("IYSurvivalMember")==true
+		and Modules.has(owner,"FROST") and now<chilledUntil
+	if frost and not killed and now >= (target:GetAttribute("IYFrostReadyAt") or 0) then
 		FrostOwners[target] = player
 		target:SetAttribute("IYFrostUntil",now+Modules.FROST_SECONDS)
 		target:SetAttribute("IYFrostReadyAt",now+Modules.FROST_SECONDS+Modules.FROST_RECOVERY)
-		return
 	end
-	if now < (player:GetAttribute("IYSurvivalCoilAt") or 0) then return end
-	local owner = FrostOwners[target]
-	local chilledUntil = target:GetAttribute("IYFrostUntil") or 0
-	local combo = owner~=nil and owner~=player and owner.Parent==Players
-		and owner:GetAttribute("IYSurvivalMember")==true and owner:GetAttribute("IYSurvivalModule")=="FROST"
-		and now<chilledUntil
+	if not coil or now < (player:GetAttribute("IYSurvivalCoilAt") or 0) then return end
 	if not killed and not combo then return end
 	local root = target:FindFirstChild("HumanoidRootPart")
 	if not root then return end
@@ -100,7 +111,7 @@ function Service.onHit(player, target, killed)
 		if not killed then target:SetAttribute("IYFrostUntil",chilledUntil+Modules.COMBO_EXTEND) end
 		local flash = now+Modules.COMBO_HUD_SECONDS
 		player:SetAttribute("IYSurvivalComboUntil",flash)
-		owner:SetAttribute("IYSurvivalComboUntil",flash)
+		if owner~=player then owner:SetAttribute("IYSurvivalComboUntil",flash) end
 	end
 	local hits = 0
 	for _, entry in ipairs(closest) do

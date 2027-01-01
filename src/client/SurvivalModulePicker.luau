@@ -25,9 +25,11 @@ return function(parent,player)
 	title.Parent = frame
 
 	local function request(id)
+		if id~="PASS" and Modules.has(player,id) then return end
 		local serial = player:GetAttribute("IYSurvivalModuleOffer")
 		if frame.Visible and type(serial)=="number" then remote:FireServer(serial,id) end
 	end
+	local cards = {}
 	for index,id in ipairs(Modules.ORDER) do
 		local data = Modules.CARDS[id]
 		local button = Instance.new("TextButton")
@@ -56,6 +58,7 @@ return function(parent,player)
 		detail.Parent = button
 		button.Activated:Connect(function() request(id) end)
 		button.Parent = frame
+		cards[id] = {button=button,heading=heading,detail=detail,data=data}
 	end
 
 	local skip = Instance.new("TextButton")
@@ -73,11 +76,27 @@ return function(parent,player)
 				-workspace:GetServerTimeNow()))
 			local character = player.Character
 			local hum = character and character:FindFirstChildOfClass("Humanoid")
-			frame.Visible = workspace:GetAttribute("IYSurvivalStage")=="PREPARE"
-				and workspace:GetAttribute("IYSurvivalWave")==2 and seconds>0
+			local wave = workspace:GetAttribute("IYSurvivalWave")
+			local slot = Modules.slot(wave)
+			frame.Visible = slot~=nil and workspace:GetAttribute("IYSurvivalStage")=="PREPARE"
+				and player:GetAttribute("IYSurvivalModuleOfferWave")==wave and seconds>0
 				and player:GetAttribute("IYSurvivalModuleOffer")~=nil
-				and not player:GetAttribute("IYSurvivalModule") and hum~=nil and hum.Health>0
-			if frame.Visible then title.Text = (fr and "MODULE DE MANCHE · %ds" or "RUN MODULE · %ds"):format(seconds) end
+				and not player:GetAttribute(slot) and hum~=nil and hum.Health>0
+			if frame.Visible then
+				local n = wave==4 and 2 or 1
+				title.Text = ("MODULE %d/2 · %ds"):format(n,seconds)
+				for id,card in pairs(cards) do
+					local owned = Modules.has(player,id)
+					card.button.Active,card.button.Selectable = not owned,not owned
+					card.button.AutoButtonColor = not owned
+					local chosen = fr and "Déjà équipé" or "Already equipped"
+					local combo = n==2 and ((id=="COIL" and Modules.has(player,"FROST"))
+						or (id=="FROST" and Modules.has(player,"COIL")))
+					card.detail.Text = owned and chosen or combo
+							and (fr and "Active la synergie Surtension froide." or "Enables the Cold Surge synergy.")
+						or (fr and card.data.detailFr or card.data.detailEn)
+				end
+			end
 			task.wait(.15)
 		end
 	end)

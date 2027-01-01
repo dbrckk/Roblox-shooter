@@ -111,7 +111,8 @@ return function(parent, localPlayer, cycleKit)
 					local reviveUntil = localPlayer:GetAttribute("IYSurvivalReviveNoticeUntil") or 0
 					local rescueUntil = localPlayer:GetAttribute("IYSurvivalRescueNoticeUntil") or 0
 					local module = Modules.CARDS[localPlayer:GetAttribute("IYSurvivalModule")]
-					if module and os.clock() >= hintUntil then line ..= " · " .. (fr and module.fr or module.en) end
+					if module and not Modules.CARDS[localPlayer:GetAttribute("IYSurvivalModuleSecondary")]
+						and os.clock()>=hintUntil then line ..= " · " .. (fr and module.fr or module.en) end
 					if reviveUntil > now then
 						line = fr and "RELEVÉ · PROTECTION TEMPORAIRE" or "REVIVED · TEMPORARY SHIELD"
 					elseif rescueUntil > now then

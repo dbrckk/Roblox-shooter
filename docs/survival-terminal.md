@@ -36,11 +36,11 @@ Le HUD affiche le temps restant pendant la vague à partir de l’horloge serveu
 
 Les postes et les cinq casiers ont des plaques bilingues lisibles des deux côtés. Elles affichent le prix en jeu, y compris les remises après rétablissement du courant. Quatre petites balises matérialisent la zone d’extraction pendant sa fenêtre et changent de teinte à l’activation ou au regroupement. Elles n’ajoutent ni collision, ni ombre dynamique, ni clignotement.
 
-## Premier module
+## Modules de manche
 
-Une fois la première vague tenue, chaque survivant dispose de l’intervague pour un choix gratuit et indépendant : Bobine (onde non létale de 18 dégâts sur deux cibles proches et visibles), Cryogivre (ralentissement 28 % pendant 1,5 s) ou Secouriste (+20 armure à la fin d’une vague, jusqu’au plafond, et protection de 5 s aux alliés relevés manuellement). Passer ou ne rien faire ne bloque pas la vague 2. Le module dure une manche et ne modifie ni les données persistantes ni le PvP.
+Une fois la première vague tenue, chaque survivant dispose de l’intervague pour un choix gratuit et indépendant : Bobine (onde non létale de 18 dégâts sur deux cibles proches et visibles), Cryogivre (ralentissement 28 % pendant 1,5 s) ou Secouriste (+20 armure à la fin d’une vague, jusqu’au plafond, et protection de 5 s aux alliés relevés manuellement). Passer ou ne rien faire ne bloque pas la vague 2. Les modules durent une manche et ne modifient ni les données persistantes ni le PvP. Après avoir tenu la vague 3, chaque survivant peut ajouter un deuxième module différent, même s’il a passé ou raté le premier choix.
 
-**Surtension froide :** une Bobine disponible qui touche un infecté ralenti par un autre joueur Cryogivre déclenche l’onde sans attendre l’élimination. Elle affaiblit jusqu’à deux infectés visibles (28 dégâts non létaux) et prolonge le ralentissement de la cible d’environ trois quarts de seconde si elle survit. La même application de Cryogivre ne déclenche la synergie qu’une fois et la Bobine garde sa récupération de 3 secondes. Les deux joueurs voient la confirmation. Le vêtement de la cible ralentie prend une teinte glacée sans créer de lumière ou de contour à travers les murs.
+**Surtension froide :** une Bobine disponible qui touche un infecté ralenti par Cryogivre déclenche l’onde sans attendre l’élimination. Elle affaiblit jusqu’à deux infectés visibles (28 dégâts non létaux) et prolonge le ralentissement de la cible d’environ trois quarts de seconde si elle survit. La même application de Cryogivre ne déclenche la synergie qu’une fois et la Bobine garde sa récupération de 3 secondes. Les deux joueurs voient la confirmation en coopération. Avec les deux modules, un joueur solo doit confirmer un premier impact pour ralentir puis un deuxième impact pendant le ralentissement pour déclencher l’onde. Le vêtement de la cible ralentie prend une teinte glacée sans créer de lumière ou de contour à travers les murs.
 
 ## Début de manche
 

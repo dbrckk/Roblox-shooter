@@ -124,7 +124,7 @@ function Rescue:hit(target, amount, now)
 		local allyHum = ally and ally:FindFirstChildOfClass("Humanoid")
 		-- An obsolete prompt must not credit a changed or removed character.
 		if not char.Parent or not hum.Parent or not allyHum or allyHum.Health <= 0 then return end
-		local shield = rescuer:GetAttribute("IYSurvivalModule")=="MEDIC" and Modules.MEDIC_SHIELD or 3
+		local shield = Modules.has(rescuer,"MEDIC") and Modules.MEDIC_SHIELD or 3
 		self:resolve(player,"revive",shield)
 		self:confirmManualRevive(rescuer,player)
 	end)

@@ -22,10 +22,21 @@ Modules.CARDS = {
 	MEDIC={fr="Secouriste",en="Medic",detailFr="+20 armure par vague tenue. Secours : bouclier de 5 s.",
 		detailEn="+20 armor per clear. Revives grant a 5s shield.",accent={147,239,188}},
 }
-function Modules.canSelect(stage,wave,member,alive,offer,serial,id,chosen,now,deadline)
-	return stage=="PREPARE" and wave==2 and member==true and alive==true and not chosen
+function Modules.slot(wave)
+	if wave==2 then return "IYSurvivalModule" end
+	if wave==4 then return "IYSurvivalModuleSecondary" end
+	return nil
+end
+
+function Modules.has(player,id)
+	return player:GetAttribute("IYSurvivalModule")==id
+		or player:GetAttribute("IYSurvivalModuleSecondary")==id
+end
+
+function Modules.canSelect(stage,wave,member,alive,offer,serial,id,chosen,first,now,deadline)
+	return stage=="PREPARE" and Modules.slot(wave)~=nil and member==true and alive==true and not chosen
 		and type(offer)=="number" and serial==offer and type(deadline)=="number" and now<deadline
-		and type(id)=="string" and (id=="PASS" or Modules.CARDS[id]~=nil)
+		and type(id)=="string" and (id=="PASS" or (Modules.CARDS[id]~=nil and id~=first))
 end
 
 function Modules.slowedSpeed(base, now, slowedUntil)
