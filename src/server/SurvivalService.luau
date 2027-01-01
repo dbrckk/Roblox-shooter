@@ -494,8 +494,7 @@ end
 
 local function inEvacuation(root)
 	local delta = root.Position - evacPad.Position
-	return math.abs(delta.Y) <= 6
-		and delta.X * delta.X + delta.Z * delta.Z <= Plan.EVACUATION_RADIUS ^ 2
+	return Plan.evacuationContains(delta.X,delta.Y,delta.Z)
 end
 
 local function createEvacuation()
@@ -523,6 +522,7 @@ local function createEvacuation()
 			if t.player == player and inEvacuation(t.root) then
 				evacArmed = true
 				evacPrompt.Enabled = false
+				evacPad.Transparency = .36
 				workspace:SetAttribute("IYSurvivalEvacArmed",true)
 				return
 			end
@@ -532,14 +532,22 @@ local function createEvacuation()
 end
 
 local function offerEvacuation(wave)
-	local deadline = workspace:GetServerTimeNow()+Plan.EVACUATION_WINDOW
+	local teamAtStart = living()
+	local farthest = 0
+	for _, member in ipairs(teamAtStart) do
+		local delta = member.root.Position-evacPad.Position
+		farthest = math.max(farthest, math.sqrt(delta.X*delta.X+delta.Z*delta.Z))
+	end
+	local deadline = workspace:GetServerTimeNow()+Plan.evacuationWindow(farthest)
 	evacDeadline,evacArmed = deadline,false
 	evacPad.Transparency,evacPrompt.Enabled = .58,true
 	workspace:SetAttribute("IYSurvivalEvacArmed",false)
 	workspace:SetAttribute("IYSurvivalEvacReady",0)
-	workspace:SetAttribute("IYSurvivalEvacTotal",#living())
+	workspace:SetAttribute("IYSurvivalEvacTotal",#teamAtStart)
+	workspace:SetAttribute("IYSurvivalEvacHoldUntil",nil)
 	status("COUNTDOWN","EXTRACT",wave,0,deadline)
 	local since,evacuated
+	local holdingTeam,holdingCount,publishedHold = {},0,nil
 	while workspace:GetServerTimeNow() < deadline do
 		local team = living()
 		if #team == 0 then break end
@@ -549,8 +557,21 @@ local function offerEvacuation(wave)
 		end
 		workspace:SetAttribute("IYSurvivalEvacReady",present)
 		workspace:SetAttribute("IYSurvivalEvacTotal",#team)
+		if since and not Plan.sameEvacuationTeam(team,holdingTeam,holdingCount) then since = nil end
+		local previous = since
 		since,evacuated = Plan.evacuationStep(evacArmed,present,#team,
 			workspace:GetServerTimeNow(),since,deadline)
+		if since and not previous then
+			table.clear(holdingTeam)
+			holdingCount = #team
+			for _, t in ipairs(team) do holdingTeam[t.player] = t.character end
+		end
+		local holdUntil = since and since+Plan.EVACUATION_HOLD
+		if holdUntil ~= publishedHold then
+			publishedHold = holdUntil
+			workspace:SetAttribute("IYSurvivalEvacHoldUntil",holdUntil)
+			evacPad.Transparency = holdUntil and .22 or .36
+		end
 		if evacuated then break end
 		task.wait(.20)
 	end
@@ -559,6 +580,7 @@ local function offerEvacuation(wave)
 	workspace:SetAttribute("IYSurvivalEvacArmed",false)
 	workspace:SetAttribute("IYSurvivalEvacReady",0)
 	workspace:SetAttribute("IYSurvivalEvacTotal",0)
+	workspace:SetAttribute("IYSurvivalEvacHoldUntil",nil)
 	return evacuated == true
 end
 

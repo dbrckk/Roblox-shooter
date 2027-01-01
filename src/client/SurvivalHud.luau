@@ -118,9 +118,33 @@ return function(parent, localPlayer, cycleKit)
 				local ready = workspace:GetAttribute("IYSurvivalEvacReady") or 0
 				local alive = workspace:GetAttribute("IYSurvivalEvacTotal") or 0
 				local armed = workspace:GetAttribute("IYSurvivalEvacArmed") == true
-				local instruction = armed and (fr and "RESTEZ DANS LE CERCLE" or "HOLD IN THE ZONE")
-					or (fr and "ACTIVEZ LA BALISE AU DÉPART" or "ACTIVATE THE BEACON AT SPAWN")
-				label.Text = (fr and "EXTRACTION OPTIONNELLE" or "OPTIONAL EXTRACTION")
+				local hold = workspace:GetAttribute("IYSurvivalEvacHoldUntil")
+				local character = localPlayer.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				local hum = character and character:FindFirstChildOfClass("Humanoid")
+				local zone = workspace:FindFirstChild("Survival extraction zone")
+				local inside = false
+				if root and zone and zone:IsA("BasePart") then
+					local delta = root.Position-zone.Position
+					inside = Plan.evacuationContains(delta.X,delta.Y,delta.Z)
+				end
+				local instruction
+				if not hum or hum.Health <= 0 or localPlayer:GetAttribute("IYSurvivalMember") ~= true then
+					instruction = fr and "EXTRACTION DES SURVIVANTS" or "SURVIVORS EXTRACTING"
+				elseif not armed then
+					instruction = inside and (fr and "ACTIVEZ LA BALISE" or "ACTIVATE THE BEACON")
+						or (fr and "REJOIGNEZ LA BALISE AU DÉPART" or "REACH THE BEACON AT SPAWN")
+				elseif not inside then
+					instruction = fr and "ENTREZ DANS LE CERCLE" or "STEP INTO THE ZONE"
+				elseif ready < alive then
+					instruction = fr and "RESTEZ ICI · ÉQUIPE EN ROUTE" or "STAY HERE · WAITING FOR TEAM"
+				elseif type(hold) == "number" then
+					instruction = (fr and "DÉPART DANS %.1fs" or "DEPARTING IN %.1fs")
+						:format(math.max(0,math.ceil((hold-now)*10)/10))
+				else
+					instruction = fr and "RESTEZ DANS LE CERCLE" or "HOLD IN THE ZONE"
+				end
+				label.Text = "EXTRACTION"
 					.. (" · %d/%d · %ds\n"):format(ready,alive,time) .. instruction
 			elseif stage == "EXTRACTED" then
 				label.TextColor3 = Color3.fromRGB(164,245,219)

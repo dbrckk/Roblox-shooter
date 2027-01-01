@@ -14,7 +14,7 @@ local now,blocked = 100,false
 local workspace = {GetServerTimeNow=function() return now end, GetAttribute=function() return "LIVE" end,
     Raycast=function() return blocked and {} or nil end}
 local function pos(n)
-    return setmetatable({x=n,Magnitude=math.abs(n)},{__sub=function(a,b) return pos(a.x-b.x) end})
+    return setmetatable({x=n,X=n,Y=0,Z=0,Magnitude=math.abs(n)},{__sub=function(a,b) return pos(a.x-b.x) end})
 end
 local RaycastParams = {new=function() return {} end}
 local Enum = {RaycastFilterType={Exclude="exclude"}}
@@ -103,6 +103,16 @@ local _, ready=Plan.evacuationStep(true,2,2,14.5,since,30)
 local _, timedOut=Plan.evacuationStep(true,2,2,30,since,30)
 local _, none=Plan.evacuationStep(true,0,0,15,since,30)
 assert(not early and ready and not timedOut and not none)
+assert(Plan.evacuationWindow(0)==20 and Plan.evacuationWindow(220)==29 and Plan.evacuationWindow(900)==40)
+assert(Plan.evacuationContains(9,6,0) and not Plan.evacuationContains(9,6.1,0))
+assert(not Plan.evacuationContains(7,0,7))
+local crew={ {player="A",character="a1"}, {player="B",character="b1"} }
+local registered={A="a1",B="b1"}
+assert(Plan.sameEvacuationTeam({crew[2],crew[1]},registered,2))
+assert(not Plan.sameEvacuationTeam({crew[1]},registered,2))
+assert(not Plan.sameEvacuationTeam({crew[1],{player="C",character="c1"}},registered,2))
+assert(not Plan.sameEvacuationTeam({crew[1],{player="B",character="b2"}},registered,2))
+
 for damage=1,60 do
     for armor=0,Plan.ARMOR_CAPACITY do
         local hp,left=Plan.splitDamage(damage,armor)
@@ -226,6 +236,39 @@ do
     assert(not ok and reason=="TEAM_DOWN" and left==6)
 end
 print("PASS: the wave director distinguishes deadline from team defeat")
+'''
+evacuation = director[director.index("local function offerEvacuation("):director.index("function Service.start()")]
+program += r'''
+do
+    local attrs,holdEvents={},{}
+    local workspace={GetServerTimeNow=function() return now end,SetAttribute=function(_,key,value)
+        attrs[key]=value
+        if key=="IYSurvivalEvacHoldUntil" and value then table.insert(holdEvents,value) end
+    end}
+    local evacPad={Position=pos(0)}
+    local evacPrompt={}
+    local evacArmed,evacDeadline
+    local task={wait=function(dt)
+        now += dt
+        evacArmed = true
+    end}
+    local a={root={Position=pos(0)},player="A",character="a1"}
+    local b={root={Position=pos(0)},player="B",character="b1"}
+    local function living()
+        if now < 101 then return {a,b} end
+        return {a}
+    end
+    local function inEvacuation() return true end
+    local function status(_,stage,_,_,deadline)
+        assert(stage=="EXTRACT" and deadline==120)
+    end
+''' + evacuation + r'''
+    now=100
+    assert(offerEvacuation(5))
+    assert(#holdEvents==2 and holdEvents[1]<holdEvents[2] and now>=holdEvents[2])
+    assert(attrs.IYSurvivalEvacHoldUntil==nil and not evacPrompt.Enabled and evacPad.Transparency==1)
+end
+print("PASS: departure countdown restarts when a teammate leaves")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"

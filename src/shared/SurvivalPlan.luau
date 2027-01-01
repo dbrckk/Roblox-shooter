@@ -92,6 +92,25 @@ Plan.EVACUATION_INTERVAL = 5
 Plan.EVACUATION_WINDOW = 20
 Plan.EVACUATION_HOLD = 2.5
 Plan.EVACUATION_RADIUS = 9
+Plan.EVACUATION_MAX_WINDOW = 40
+
+function Plan.evacuationWindow(farthest)
+	return math.clamp(math.ceil((farthest-Plan.EVACUATION_RADIUS)/10)+7,
+		Plan.EVACUATION_WINDOW,Plan.EVACUATION_MAX_WINDOW)
+end
+
+function Plan.evacuationContains(x,y,z)
+	return math.abs(y) <= 6 and x*x+z*z <= Plan.EVACUATION_RADIUS^2
+end
+
+function Plan.sameEvacuationTeam(team, previous, count)
+	if #team ~= count then return false end
+	for _, member in ipairs(team) do
+		if previous[member.player] ~= member.character then return false end
+	end
+	return true
+end
+
 
 function Plan.isEvacuationWave(wave)
 	return wave > 0 and wave % Plan.EVACUATION_INTERVAL == 0
