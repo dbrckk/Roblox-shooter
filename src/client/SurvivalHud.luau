@@ -1,5 +1,5 @@
 -- Survivor HUD; uses the same server clock as the wave director.
-return function(parent, localPlayer)
+return function(parent, localPlayer, cycleKit)
 	local label = Instance.new("TextLabel")
 	label.Name = "SurvivalStatus"
 	label.AnchorPoint = Vector2.new(.5,0)
@@ -21,7 +21,23 @@ return function(parent, localPlayer)
 	rounded.Parent = label
 	label.Parent = parent
 
+	local playerGui = localPlayer:WaitForChild("PlayerGui")
+
 	local fr = string.sub(string.lower(localPlayer.LocaleId),1,2) == "fr"
+	local loadout = Instance.new("TextButton")
+	loadout.Name = "SurvivalCycleKit"
+	loadout.AnchorPoint = Vector2.new(1,0)
+	loadout.Position = UDim2.new(1,-16,0,92)
+	loadout.Size = UDim2.fromOffset(104,40)
+	loadout.BackgroundColor3 = Color3.fromRGB(28,38,42)
+	loadout.TextColor3 = Color3.fromRGB(255,235,194)
+	loadout.Text = fr and "ARME SUIV." or "NEXT WEAPON"
+	loadout.TextSize,loadout.Font,loadout.ZIndex = 13,Enum.Font.GothamBold,12
+	loadout.Parent = parent
+	local buttonCorner = Instance.new("UICorner")
+	buttonCorner.CornerRadius = UDim.new(0,7)
+	buttonCorner.Parent = loadout
+	loadout.Activated:Connect(cycleKit)
 	local colors = {
 		WAVE = Color3.fromRGB(255,217,144),
 		DEFEAT = Color3.fromRGB(255,159,153),
@@ -36,6 +52,7 @@ return function(parent, localPlayer)
 			local time = math.max(0,math.ceil(deadline-workspace:GetServerTimeNow()))
 			local surge = workspace:GetAttribute("IYSurvivalSurge") == true
 			local points = localPlayer:GetAttribute("IYSurvivalPoints") or 0
+			loadout.Visible = localPlayer.Character ~= nil and (stage == "WAVE" or stage == "PREPARE")
 			local armor = localPlayer:GetAttribute("IYSurvivalArmor") or 0
 			local waveAward = localPlayer:GetAttribute("IYSurvivalLastWaveAward") or 0
 			local power = workspace:GetAttribute("IYSurvivalPowerCount") or 0
@@ -61,8 +78,11 @@ return function(parent, localPlayer)
 				else
 					local title = surge and (fr and "ASSAUT" or "SURGE") or (fr and "VAGUE" or "WAVE")
 					if surge then label.TextColor3 = Color3.fromRGB(255,176,132) end
+					local hintUntil = playerGui:GetAttribute("IYSurvivalKitHintUntil") or 0
+					local hint = playerGui:GetAttribute("IYSurvivalKitHint")
+					local line = os.clock() < hintUntil and type(hint) == "string" and hint or kit
 					label.Text = (fr and "%s %d  ·  %d INFECTÉS" or "%s %d  ·  %d INFECTED")
-						:format(title,wave,remaining) .. "\n" .. kit
+						:format(title,wave,remaining) .. "\n" .. line
 				end
 			elseif stage == "EXTRACT" then
 				label.TextColor3 = Color3.fromRGB(164,245,219)

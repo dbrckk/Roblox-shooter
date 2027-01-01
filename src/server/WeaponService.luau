@@ -243,6 +243,13 @@ local function survivalMode()
     return workspace:GetAttribute("IronYardMatchMode") == "SURVIVAL"
 end
 
+local function canUseSurvivalKit(player, weaponId)
+    if not survivalMode() then return true end
+    local attribute = SurvivalPlan.kitAttribute(weaponId)
+    return player:GetAttribute("IYSurvivalMember") == true
+        and SurvivalPlan.kitAvailable(weaponId, attribute and player:GetAttribute(attribute))
+end
+
 local function awardSurvival(player, target)
     local points = SurvivalPlan.reward(target:GetAttribute("IYSurvivalKind"))
     player:SetAttribute("IYSurvivalPoints", (player:GetAttribute("IYSurvivalPoints") or 0) + points)
@@ -420,7 +427,7 @@ end
 local function reloadWeapon(player, weaponId, session)
     if not RemoteGuard.allow(player, "ReloadWeapon") then return end
     if typeof(weaponId) ~= "string" or not PracticeMode.matches(player, session) then return end
-    if not canUseWeapons(player) then return end
+    if not canUseWeapons(player) or not canUseSurvivalKit(player, weaponId) then return end
     local state = getState(player)
     local config = WeaponConfig.get(weaponId)
     if not config or not config.magazineSize or state.equippedWeaponId ~= weaponId then return end
@@ -467,7 +474,7 @@ end
 
 local function canFire(player, weaponId, config)
     local state = getState(player)
-    if state.equippedWeaponId ~= weaponId then
+    if state.equippedWeaponId ~= weaponId or not canUseSurvivalKit(player, weaponId) then
         return rejectFireWithAmmo(player, weaponId)
     end
     local now = os.clock()
@@ -795,7 +802,7 @@ local function onEquipWeapon(player, weaponId, session)
     if typeof(weaponId) ~= "string" or not WeaponConfig.isValid(weaponId) then
         return
     end
-    if not PracticeRange.permitsWeapon(player, weaponId) then return end
+    if not PracticeRange.permitsWeapon(player, weaponId) or not canUseSurvivalKit(player, weaponId) then return end
 
     local state = getState(player)
     if state.forcedWeaponId and state.forcedWeaponId ~= weaponId then return end
@@ -978,6 +985,9 @@ function WeaponService.start()
     local function watchPlayer(player)
         player.CharacterAdded:Connect(function()
             local state = getState(player)
+            if survivalMode() and not canUseSurvivalKit(player, state.equippedWeaponId) then
+                state.equippedWeaponId = "AssaultRifle"
+            end
             for id in pairs(state.reloadUntil) do cancelReload(state, id) end
             state.magazines = {}
             state.lastFireAt = {}

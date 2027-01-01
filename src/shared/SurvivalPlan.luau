@@ -106,4 +106,22 @@ function Plan.supplyPrice(kind, mask)
 	if kind == "ARMOR" then return powered and 250 or Plan.ARMOR_COST end
 	return nil
 end
+Plan.KIT_ORDER = table.freeze({"AssaultRifle","Pistol","Knife","VectorSMG","Shotgun","Marksman","Sniper","Revolver"})
+local STOCK = table.freeze({
+	VectorSMG = table.freeze({price=360, name="VECTOR SMG"}),
+	Shotgun = table.freeze({price=460, name="POMPE / SHOTGUN"}),
+	Marksman = table.freeze({price=620, name="CARABINE / MARKSMAN"}),
+	Sniper = table.freeze({price=780, name="PRÉCISION / SNIPER"}),
+	Revolver = table.freeze({price=320, name="REVOLVER"}),
+})
+function Plan.stock(weaponId)
+	return STOCK[weaponId]
+end
+function Plan.kitAttribute(weaponId)
+	return STOCK[weaponId] and ("IYSurvivalKit_" .. weaponId) or nil
+end
+function Plan.kitAvailable(weaponId, unlocked)
+	return weaponId=="AssaultRifle" or weaponId=="Pistol" or weaponId=="Knife"
+		or (STOCK[weaponId] ~= nil and unlocked == true)
+end
 return Plan

@@ -20,7 +20,9 @@ local workspace={GetServerTimeNow=os.clock,
     end,
     FindFirstChild=function(_,name) if name=="IronYardSurvivalEnemies" then return enemies end end}
 local Players={}
-local p={Parent=Players,Character={GetAttribute=function() return false end}, GetAttribute=function(_,name) return name=="IYSurvivalMember" end}
+local unlocks={}
+local p={Parent=Players,Character={GetAttribute=function() return false end},
+    GetAttribute=function(_,name) return name=="IYSurvivalMember" or unlocks[name] end}
 local state={equippedWeaponId="AssaultRifle",reloadUntil={},reloadTokens={},magazines={},
     lastFireAt={},lastSpreadAt={},spreadCount={}}
 local function getState() return state end
@@ -111,6 +113,21 @@ now+=4
 onEquipWeapon(p,"Knife",0)
 assert(canFire(p,"Knife",WeaponConfig.get("Knife")))
 assert(shots==before,"survival shots must not change competitive stats")
+assert(SurvivalPlan.kitAvailable("AssaultRifle",nil) and not SurvivalPlan.kitAvailable("Shotgun",nil))
+assert(SurvivalPlan.stock("Shotgun").price==460 and SurvivalPlan.kitAttribute("missing")==nil)
+now+=4
+onEquipWeapon(p,"Shotgun",0)
+assert(state.equippedWeaponId=="Knife","locked survival equipment must not equip")
+state.equippedWeaponId="Shotgun"
+assert(not canFire(p,"Shotgun",WeaponConfig.get("Shotgun")),"a stale selected weapon cannot bypass ownership")
+unlocks[SurvivalPlan.kitAttribute("Shotgun")]=true
+state.magazines.Shotgun=nil -- fresh survival run after the prior PvP magazine check
+onEquipWeapon(p,"Shotgun",0)
+assert(state.equippedWeaponId=="Shotgun" and canFire(p,"Shotgun",WeaponConfig.get("Shotgun")))
+assert(shots==before,"owned survival equipment must not change competitive stats")
+unlocks[SurvivalPlan.kitAttribute("Shotgun")]=nil
+now+=4
+assert(not canFire(p,"Shotgun",WeaponConfig.get("Shotgun")),"new run must reject revoked equipment")
 print("Seven firearms: reload delay, cancellation, global cadence, full magazine and shot accounting passed")
 """
 with tempfile.TemporaryDirectory(dir=root) as tmp:

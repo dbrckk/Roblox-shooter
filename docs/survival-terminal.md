@@ -8,6 +8,8 @@ Les attaques sont annoncées par un mouvement des bras, plus lent chez les infec
 
 Deux relais A/B peuvent être rétablis dans n’importe quel ordre. Le courant est alors rétabli pour toute l’équipe jusqu’à la fin de la manche : soins à 150 points, armure à 250. Avant cela, les deux services restent disponibles au tarif normal. La remise se calcule au moment de l’achat, côté serveur.
 
+L’équipement de départ inclut la carabine, le pistolet et le couteau. Les casiers près du départ débloquent des armes avec les points de la manche : revolver (320), Vector SMG (360), pompe (460), carabine de précision (620) et fusil de précision (780). Les achats ne sont pas débités une seconde fois, restent acquis jusqu’à la fin de la manche et ne touchent ni le compte ni le PvP. Le bouton « Arme suiv. » fait défiler uniquement les armes disponibles.
+
 ## Charger les six modèles industriels
 
 Dans une copie locale du jeu, importer les quatre GLB ajustés et les deux variantes de palette. Placer les MeshParts ou Models, nommés comme les fichiers sans leur extension, dans `ServerStorage.IRON_YARD_FittedInputs`. Le serveur aligne les visuels sur les huit conteneurs et cinq palettes existants. Les collisions, tailles et positions de la carte ne sont pas modifiées. Sans modèles importés ou si les dimensions sont invalides, le décor natif reste en place.

@@ -8,6 +8,7 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local shared = ReplicatedStorage:WaitForChild("Shared")
 local Kit = require(shared:WaitForChild("OperatorKit"))
+local SurvivalPlan = require(shared:WaitForChild("SurvivalPlan"))
 local MovementConfig = require(shared:WaitForChild("MovementConfig"))
 local WeaponConfig = require(shared:WaitForChild("WeaponConfig"))
 local WeaponAimReloadPolicy = require(shared:WaitForChild("WeaponAimReloadPolicy"))
@@ -877,12 +878,23 @@ local function refreshTouchSelection()
 end
 
 local function equipWeapon(weaponId, fromServer, slotInput)
-    if slotInput and not PracticeMode.lockedDrillWeapon(player) then
+    if slotInput and not SurvivalPlan.ENABLED and not PracticeMode.lockedDrillWeapon(player) then
         weaponId = Kit.slot(player,weaponId)
     end
 	if not WeaponConfig.get(weaponId) then
 		return
 	end
+    if SurvivalPlan.ENABLED then
+        local attribute = SurvivalPlan.kitAttribute(weaponId)
+        if not SurvivalPlan.kitAvailable(weaponId,attribute and player:GetAttribute(attribute)) then
+            local stock = SurvivalPlan.stock(weaponId)
+            if stock then
+                playerGui:SetAttribute("IYSurvivalKitHint",stock.name .. " · " .. stock.price .. " PTS")
+                playerGui:SetAttribute("IYSurvivalKitHintUntil",os.clock()+2.8)
+            end
+            return
+        end
+    end
     local lockedWeapon = PracticeMode.lockedDrillWeapon(player)
     if lockedWeapon and lockedWeapon ~= weaponId then return end
     local forcedWeapon = player:GetAttribute("IronYardForcedWeapon")
@@ -2187,8 +2199,32 @@ if UserInputService.TouchEnabled then
 end
 
 
-if require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("SurvivalPlan")).ENABLED then
-    require(script:WaitForChild("SurvivalHud"))(gui,player)
+if SurvivalPlan.ENABLED then
+    for _, id in ipairs(SurvivalPlan.KIT_ORDER) do
+        local weaponId = id
+        local attribute = SurvivalPlan.kitAttribute(weaponId)
+        if attribute then
+            player:GetAttributeChangedSignal(attribute):Connect(function()
+                if player:GetAttribute(attribute) == true then
+                    equipWeapon(weaponId)
+                elseif currentWeaponId == weaponId then
+                    equipWeapon("AssaultRifle")
+                end
+            end)
+        end
+    end
+    require(script:WaitForChild("SurvivalHud"))(gui,player,function()
+        local order = SurvivalPlan.KIT_ORDER
+        local start = table.find(order,currentWeaponId) or 0
+        for offset=1,#order do
+            local id = order[(start+offset-1)%#order+1]
+            local attribute = SurvivalPlan.kitAttribute(id)
+            if SurvivalPlan.kitAvailable(id,attribute and player:GetAttribute(attribute)) then
+                equipWeapon(id)
+                return
+            end
+        end
+    end)
     require(script:WaitForChild("SurvivalEnemyAnimation"))()
 else
     require(script:WaitForChild("OperationsHub"))(hud,equipWeapon,function()

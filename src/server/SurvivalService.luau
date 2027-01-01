@@ -64,6 +64,10 @@ local function preparePlayers(reset)
 		if reset then
 			player:SetAttribute("IYSurvivalPoints",0)
 			player:SetAttribute("IYSurvivalLastWaveAward",0)
+			for _, weaponId in ipairs(Plan.KIT_ORDER) do
+				local attr = Plan.kitAttribute(weaponId)
+				if attr and player:GetAttribute(attr) then player:SetAttribute(attr,nil) end
+			end
 		end
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if not loading[player] and (reset or not hum or hum.Health <= 0) then
@@ -291,11 +295,15 @@ local function createStation(config)
 	prompt.Name, prompt.ObjectText = config.prompt, config.label
 	prompt.MaxActivationDistance, prompt.HoldDuration, prompt.RequiresLineOfSight = 9,.65,true
 	prompt.Parent = station
-	stationPrompts[config.kind] = {prompt=prompt,action=config.action}
+	if config.price then
+		prompt.ActionText = config.action .. " · " .. config.price .. " PTS"
+	else
+		stationPrompts[config.kind] = {prompt=prompt,action=config.action}
+	end
 	prompt.Triggered:Connect(function(player)
 		local hum = validInteraction(player,station)
 		local points = player:GetAttribute("IYSurvivalPoints") or 0
-		local cost = Plan.supplyPrice(config.kind,relayMask)
+		local cost = config.price or Plan.supplyPrice(config.kind,relayMask)
 		if not hum or points < cost or not config.canBuy(player,hum) then return end
 		player:SetAttribute("IYSurvivalPoints",points-cost)
 		config.grant(player,hum)
@@ -318,6 +326,21 @@ local function createStations()
 		canBuy=function(player) return (player:GetAttribute("IYSurvivalArmor") or 0) < Plan.ARMOR_CAPACITY end,
 		grant=function(player) player:SetAttribute("IYSurvivalArmor",Plan.ARMOR_CAPACITY) end,
 	})
+end
+
+local function createKitRacks()
+	local racks = {"Revolver","VectorSMG","Shotgun","Marksman","Sniper"}
+	for index, id in ipairs(racks) do
+		local item = Plan.stock(id)
+		local attr = Plan.kitAttribute(id)
+		createStation({
+			name="Survival equipment "..id, prompt="EquipmentRack", label=item.name,
+			action="Débloquer / Unlock", price=item.price,
+			color=Color3.fromRGB(105,86,57), position=Vector3.new((index-3)*9,1.5,118),
+			canBuy=function(player) return player:GetAttribute(attr) ~= true end,
+			grant=function(player) player:SetAttribute(attr,true) end,
+		})
+	end
 end
 
 local function createRelays()
@@ -453,6 +476,7 @@ function Service.start()
 			return false
 		end)
 	createStations()
+	createKitRacks()
 	createRelays()
 	refreshPower()
 	createEvacuation()
