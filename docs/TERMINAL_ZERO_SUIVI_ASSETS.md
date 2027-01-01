@@ -10,7 +10,7 @@ Ne changer un état en `TERMINE` qu’en ajoutant le commit ou artefact et les p
 | Fret, quatre bases et deux variantes | 6 GLB Blender validés hors moteur | Importer et confirmer les collisions, l’orientation et les matières des 13 placements. |
 | Infectés | 4 GLB, pivots contrôlés : Marcheur, Sprinteur, Cogneur, Brise-quai | Installateur prêt. Monter dans Studio, vérifier animations, atlas et impacts. |
 | Relais, balise et bornes | 3 GLB, corps/lentilles contrôlés | Installateur prêt. Vérifier interactions, visibilité et transitions d’état dans Studio. |
-| Soins, armure et casiers | 3 GLB contrôlés ; un casier réutilisé cinq fois | Monter les modèles ; tester prix visibles, remises et absence de nouveaux obstacles. |
+| Soins, armure et casiers | 3 GLB contrôlés ; un casier réutilisé cinq fois | Montage et plaques reliés au jeu. Confirmer l’import, les prix visibles, les remises et l’absence de nouveaux obstacles dans Studio. |
 | Modules physiques et signalétique finale | Présentation native et textes existants ; habillage Blender restant | Produire les visuels des trois modules et les éléments de façade manquants sans figer les textes dynamiques. |
 | Survivant et bras FPS | À produire pour TERMINAL ZÉRO | Tenue de fret, gants et bras compatibles avec le point de vue et les poses du jeu. |
 | Enveloppes d’arsenal du jeu | Références historiques à auditer et habillage fictif à adapter | Kit de départ et cinq casiers, vérification à la première personne et à distance. |

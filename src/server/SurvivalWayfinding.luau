@@ -45,6 +45,16 @@ function Art.plate(station,code,title,detail,accent)
 	end
 end
 
+function Art.stationPlate(station,code,title,detail,accent)
+	-- Separate it from the new cabinet, whose face can occlude the old labels.
+	local plateHeight=1.24
+	local pole = piece(station,"Service sign bracket",Vector3.new(.23,.31,.26),
+		station.CFrame*CFrame.new(0,station.Size.Y/2+.11,0),INK,Enum.Material.Metal)
+	local mount = piece(station,"Service price sign",Vector3.new(4.05,plateHeight,.20),
+		pole.CFrame*CFrame.new(0,plateHeight/2+.10,0),INK,Enum.Material.Metal)
+	return Art.plate(mount,code,title,detail,accent)
+end
+
 function Art.extraction(pad,radius)
 	local folder = Instance.new("Folder")
 	folder.Name = "Extraction markers"

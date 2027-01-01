@@ -12,6 +12,7 @@ from pathlib import Path
 NAMES={"WALKER":"TZ-walker-v1.glb","SPRINTER":"TZ-sprinter-v1.glb",
        "BRUISER":"TZ-bruiser-v1.glb","BREAKER":"TZ-Brise-quai-v1.glb"}
 OBJECTIVES={kind:f"TZ-{kind.lower()}-v1.glb" for kind in ("RELAY","BEACON","MARKER")}
+STATIONS={kind:f"TZ-{kind.lower()}-v1.glb" for kind in ("AID","ARMOR","SUPPLY")}
 ORIGIN=(10,0,0)
 AXES={"O":ORIGIN,"X":(14,0,0),"Y":(10,4,0),"Z":(10,0,4)}
 PARTS={"TORSO","HEAD","LEFT_ARM","RIGHT_ARM","LEFT_LEG","RIGHT_LEG"}
@@ -77,12 +78,14 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--source",type=Path,required=True)
     p.add_argument("--out",type=Path,required=True)
-    p.add_argument("--objectives",action="store_true",help="Pack the relay, beacon and marker instead of infected")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--objectives",action="store_true",help="Pack the relay, beacon and perimeter marker")
+    mode.add_argument("--stations",action="store_true",help="Pack aid, armor and supply stations")
     args=p.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     hashes={}
-    files=OBJECTIVES if args.objectives else NAMES
-    parts={"BODY","LENS"} if args.objectives else PARTS
+    files=STATIONS if args.stations else OBJECTIVES if args.objectives else NAMES
+    parts={"BODY","LENS"} if args.stations or args.objectives else PARTS
     for kind,name in files.items():
         raw=(args.source/name).read_bytes()
         out=prepare(raw,kind,parts)

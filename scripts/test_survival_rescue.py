@@ -765,6 +765,69 @@ do
 end
 print("PASS: objective mounting is atomic; visible states, colors and no-collision contracts hold")
 '''
+shop = director[director.index("local function createStation("):director.index("local function createStations()")]
+program += r'''
+do
+    local Theme=require("../src/shared/SurvivalObjectivePlan")
+    assert(Theme.validPiece("AID","BODY",4.34,3,1.995,0,1.5,0))
+    assert(Theme.validPiece("ARMOR","BODY",4.35,3,2.068,0,1.5,0))
+    assert(Theme.validPiece("SUPPLY","BODY",4.36,3,2.068,0,1.5,0))
+    assert(not Theme.validPiece("SUPPLY","BODY",4.75,3,1.9,0,1.5,0))
+    local function v(x,y,z)
+        return setmetatable({X=x,Y=y,Z=z},{__sub=function(a,b) return v(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end})
+    end
+    local Vector3={new=v}
+    local CFrame={new=function(v) return {Position=v} end}
+    local Enum={Material={Metal="Metal"}}
+    local workspace={}
+    local stationPrompts,created={},{}
+    local Instance={new=function(kind)
+        local obj={kind=kind,attrs={}}
+        function obj:SetAttribute(k,val) self.attrs[k]=val end
+        obj.Triggered={Connect=function(_,fn) obj.fire=fn end}
+        table.insert(created,obj)
+        return obj
+    end}
+    local lastKind,lastState,lastPrice
+    local canMount=true
+    local ObjectiveArt={mount=function(kind,part,anchor)
+        lastKind=kind
+        assert(anchor.Position.Y==0 and not part.CanCollide)
+        return canMount and function(state) lastState=state end or nil
+    end}
+    local plates=0
+    local function plate(_,_,_,price)
+        plates+=1
+        lastPrice=price
+        return function(nextPrice) lastPrice=nextPrice end
+    end
+    local Wayfinding={plate=plate,stationPlate=plate}
+    local hum={Health=30,MaxHealth=100}
+    local function validInteraction() return hum end
+    local relayMask=0
+''' + shop + r'''
+    local actor=operator(1)
+    actor:SetAttribute("IYSurvivalPoints",150)
+    createStation({kind="AID",name="A",prompt="Aid",label="Aid",action="Heal",code="01",
+        plate="AID",accent={},color={},position=v(0,1.5,0),canBuy=function() return true end,
+        grant=function(_,target) target.Health=target.Health+45 end})
+    assert(lastKind=="AID" and lastState=="ARMED" and lastPrice=="200 PTS")
+    assert(created[1].attrs.TZVisualState=="MOUNTED" and created[1].Transparency==1 and not created[1].CanQuery)
+    assert(created[2].MaxActivationDistance==9)
+    created[2].fire(actor)
+    assert(actor:GetAttribute("IYSurvivalPoints")==150 and hum.Health==30)
+    relayMask=3
+    stationPrompts.AID.setPlate(Plan.supplyPrice("AID",relayMask).." PTS")
+    created[2].fire(actor)
+    assert(lastPrice=="150 PTS" and actor:GetAttribute("IYSurvivalPoints")==0 and hum.Health==75)
+    canMount=false
+    createStation({price=360,name="Rack",prompt="Rack",label="Rack",action="Rack",code="Rack",
+        plate="Rack",accent={},color={},position=v(0,1.5,0),canBuy=function() return true end,grant=function() end})
+    assert(lastKind=="SUPPLY" and lastPrice=="360 PTS" and created[3].attrs.TZVisualState=="NATIVE_FALLBACK")
+    assert(created[3].Transparency==nil and plates==2 and created[4].MaxActivationDistance==9)
+end
+print("PASS: station skins preserve pricing, range, discounts and the native fallback")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")

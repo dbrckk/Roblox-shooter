@@ -5,6 +5,9 @@ Plan.PROFILES={
 	RELAY={w=2.5,h=4.07,d=1.81},
 	BEACON={w=2.65,h=4.40,d=1.64},
 	MARKER={w=.85,h=1.75,d=.85},
+	AID={w=4.4,h=3.04,d=2.14},
+	ARMOR={w=4.4,h=3.04,d=2.14},
+	SUPPLY={w=4.4,h=3.04,d=2.14},
 }
 local STATES={
 	LOCKED={true,246,164,72},
