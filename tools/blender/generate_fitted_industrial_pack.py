@@ -55,40 +55,42 @@ def build(slot, width, depth, height):
     for x in (-width/2+.075, width/2-.075):
         for y in (-depth/2+.075, depth/2-.075):
             c("Corner load post", x, y, height/2, .15, .15, height, alloy, .012)
+    # Existing arena doors face ±Z in Roblox/glTF. Blender's Y becomes
+    # glTF Z, so the doors sit at ±Y here, not on the ±X faces.
     count = {"short": 11, "medium": 13, "tall": 15}[slot]
-    for side in (-1, 1):
-        for z in (.092, height-.092):
-            c("Long edge trim", 0, side*(depth/2-.026), z, width-.28, .052, .104, alloy)
-        for i in range(count):
-            x = -width/2+.29+(width-.58)*i/(count-1)
-            c("Pressed rib", x, side*(depth/2-.038), height/2, .073, .058, height-.30, steel)
-    # Repeated stripe counts are readable even when the palettes look alike.
     markers = {"short": 1, "medium": 2, "tall": 3}[slot]
     for side in (-1, 1):
-        c("Dark gasket between doors", side*(width/2-.044), 0, height/2,
-          .029, .028, height-.37, dark)
-        for door in (-1, 1):
-            y = door*(depth-.24)/4
-            c("Recessed framed door", side*(width/2-.046), y, height/2,
-              .032, (depth-.25)/2-.025, height-.32, steel, .006)
-            for i in range(markers):
-                mark_y = y + door*.24 + (i-(markers-1)/2)*.13
-                c("High-contrast door identification", side*(width/2-.018),
-                  mark_y, height-.40, .026, .068, .18, amber, .005)
-            c("Vertical locking rail", side*(width/2-.024), y, height/2,
-              .029, .061, height-.38, alloy)
-            for z in (.22, height-.22):
-                c("Door hinge plates", side*(width/2-.017), y+door*(depth-.66)/4, z,
-                  .028, .133, .092, alloy, .006)
-            c("Recessed latch handle", side*(width/2-.012), y+.065, height*.43,
-              .023, .16, .051, amber)
-    if slot == "tall":
-        c("Raised upper frame", 0, -depth/2+.022, height*.76, width-.31, .043, .055, alloy)
-    for side in (-1, 1):
+        for z in (.092, height-.092):
+            c("Side edge trim", side*(width/2-.026), 0, z, .052, depth-.28, .104, alloy)
+        for i in range(count):
+            y = -depth/2+.29+(depth-.58)*i/(count-1)
+            c("Pressed rib", side*(width/2-.038), y, height/2, .058, .073, height-.30, steel)
+        if slot == "tall":
+            c("Raised upper frame", side*(width/2-.022), 0, height*.76, .043, depth-.31, .055, alloy)
         for i in range(markers):
-            x = (i-(markers-1)/2)*.30
-            c("Side identification stripe", x, side*(depth/2-.008), .24,
-              .17, .016, .13, amber, .004)
+            y = (i-(markers-1)/2)*.30
+            c("Side identification stripe", side*(width/2-.008), y, .24,
+              .016, .17, .13, amber, .004)
+
+    for face in (-1, 1):
+        c("Dark gasket between doors", 0, face*(depth/2-.044), height/2,
+          .028, .029, height-.37, dark)
+        for door in (-1, 1):
+            x = door*(width-.24)/4
+            c("Recessed framed door", x, face*(depth/2-.046), height/2,
+              (width-.25)/2-.025, .032, height-.32, steel, .006)
+            for i in range(markers):
+                mark_x = x + door*.24 + (i-(markers-1)/2)*.13
+                c("High-contrast door identification", mark_x,
+                  face*(depth/2-.018), height-.40, .068, .026, .18, amber, .005)
+            c("Vertical locking rail", x, face*(depth/2-.024), height/2,
+              .061, .029, height-.38, alloy)
+            for z in (.22, height-.22):
+                c("Door hinge plates", x+door*(width-.66)/4, face*(depth/2-.017), z,
+                  .133, .028, .092, alloy, .006)
+            c("Recessed latch handle", x+.065, face*(depth/2-.012), height*.43,
+              .16, .023, .051, amber)
+
 
 
 def main():
