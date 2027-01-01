@@ -32,10 +32,38 @@ function Art.build(arena)
         proxy:Destroy()
         if ok then placed += 1 else rejected += 1 end
     end
+    -- Skyline details above the perimeter, outside reachable combat space.
+    local skylinePlaced = 0
+    local skylineRejected = 0
+    local boundaries = {}
+    for _, wall in ipairs(arena:GetChildren()) do
+        if wall:IsA("BasePart") and wall.Anchored and wall.CanCollide
+            and wall.Name:match("^BOUNDARY / north%-south %-?%d+$")
+            and wall.Size.X >= 300 and wall.Size.Y >= 38 then
+            table.insert(boundaries,wall)
+        end
+    end
+    table.sort(boundaries,function(a,b) return a.Name < b.Name end)
+    for _, wall in ipairs(boundaries) do
+        for _, spec in ipairs({
+            {asset=Registry.iy_v2_gantry,size=Vector3.new(12.8,12.6,2.6),x=-48},
+            {asset=Registry.iy_v2_duct,size=Vector3.new(14,5.9,4.7),x=48},
+        }) do
+            local proxy = Instance.new("Part")
+            proxy.Name = wall.Name .. " / skyline " .. tostring(spec.asset.assetId)
+            proxy.Size = spec.size
+            proxy.CFrame = wall.CFrame * CFrame.new(spec.x,wall.Size.Y/2+spec.size.Y/2,0)
+            local ok = Loader.decorate(folder,proxy,spec.asset)
+            proxy:Destroy()
+            if ok then skylinePlaced += 1 else skylineRejected += 1 end
+        end
+    end
+    folder:SetAttribute("SkylinePlacedCount",skylinePlaced)
+    folder:SetAttribute("SkylineRejectedCount",skylineRejected)
     folder:SetAttribute("PlacedCount",placed)
     folder:SetAttribute("CandidateCount",#candidates)
     folder:SetAttribute("RejectedCount",rejected)
-    folder:SetAttribute("PlacementSchema",2)
+    folder:SetAttribute("PlacementSchema",3)
     if placed == 0 and #candidates > 0 then
         warn("[IRON YARD] V2 facade placement unavailable; native art retained")
     end
