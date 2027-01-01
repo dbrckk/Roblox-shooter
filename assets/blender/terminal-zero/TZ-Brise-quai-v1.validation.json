@@ -1,0 +1,16 @@
+{
+  "test": "GLB header, embedded buffers, six pivot positions, normals, triangles and materials",
+  "sha256": "a57e8f413adecfa0c135bc6644fb2b816e781f94c0ba76e29e0f03347a52536e",
+  "size_bytes": 269568,
+  "triangles": 3468,
+  "triangles_by_group": {
+    "TZ_BREAKER_TORSO": 776,
+    "TZ_BREAKER_HEAD": 784,
+    "TZ_BREAKER_LEFT_ARM": 492,
+    "TZ_BREAKER_RIGHT_ARM": 448,
+    "TZ_BREAKER_LEFT_LEG": 484,
+    "TZ_BREAKER_RIGHT_LEG": 484
+  },
+  "material_primitives": 34,
+  "studio_validated": false
+}

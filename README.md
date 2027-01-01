@@ -3,6 +3,7 @@
 **Survivez aux vagues, combinez vos modules et décidez quand extraire l’équipe.** TERMINAL ZÉRO est le nouveau nom et la direction de la branche PvE, de 1 à 8 joueurs. La version publique historique IRON YARD et le nom du dépôt ne changent pas ici.
 
 - **[Cahier des charges en vigueur](docs/CAHIER_DES_CHARGES_TERMINAL_ZERO.md)** : fonctionnalités, jalons, critères de sortie et objectifs de rétention.
+- **[Catalogue des assets Blender](docs/TERMINAL_ZERO_CATALOGUE_ASSETS.md)** : priorités, budgets et état réel de l’intégration.
 - **[État de la survie et validation Studio](docs/survival-terminal.md)** : fonctionnement présent sur la branche et import des modèles industriels.
 
 ## Archive : IRON YARD, branche compétitive historique
