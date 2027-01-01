@@ -62,25 +62,33 @@ def build(slot, width, depth, height):
         for i in range(count):
             x = -width/2+.29+(width-.58)*i/(count-1)
             c("Pressed rib", x, side*(depth/2-.038), height/2, .073, .058, height-.30, steel)
+    # Repeated stripe counts are readable even when the palettes look alike.
+    markers = {"short": 1, "medium": 2, "tall": 3}[slot]
     for side in (-1, 1):
+        c("Dark gasket between doors", side*(width/2-.044), 0, height/2,
+          .029, .028, height-.37, dark)
         for door in (-1, 1):
             y = door*(depth-.24)/4
             c("Recessed framed door", side*(width/2-.046), y, height/2,
-              .032, (depth-.25)/2-.025, height-.32, dark, .006)
+              .032, (depth-.25)/2-.025, height-.32, steel, .006)
+            for i in range(markers):
+                mark_y = y + door*.24 + (i-(markers-1)/2)*.13
+                c("High-contrast door identification", side*(width/2-.018),
+                  mark_y, height-.40, .026, .068, .18, amber, .005)
             c("Vertical locking rail", side*(width/2-.024), y, height/2,
-              .029, .042, height-.38, alloy)
+              .029, .061, height-.38, alloy)
             for z in (.22, height-.22):
-                c("Door hinge plates", side*(width/2-.017), y+door*(depth-.40)/4, z,
-                  .026, .089, .085, alloy, .006)
+                c("Door hinge plates", side*(width/2-.017), y+door*(depth-.66)/4, z,
+                  .028, .133, .092, alloy, .006)
             c("Recessed latch handle", side*(width/2-.012), y+.065, height*.43,
               .023, .16, .051, amber)
     if slot == "tall":
         c("Raised upper frame", 0, -depth/2+.022, height*.76, width-.31, .043, .055, alloy)
-    elif slot == "short":
-        c("Low-profile cargo marker", 0, -depth/2+.018, .22, .53, .035, .068, amber)
-    else:
-        for x in (-1.02, 1.02):
-            c("Twin cargo markers", x, -depth/2+.018, .26, .37, .035, .068, amber)
+    for side in (-1, 1):
+        for i in range(markers):
+            x = (i-(markers-1)/2)*.30
+            c("Side identification stripe", x, side*(depth/2-.008), .24,
+              .17, .016, .13, amber, .004)
 
 
 def main():
