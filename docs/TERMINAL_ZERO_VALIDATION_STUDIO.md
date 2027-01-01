@@ -69,3 +69,9 @@ Le scénario local `BUILD` commence avant la vague 4 avec Cryogivre : comparer l
 - **Assauts de boss (5, 10, 15…)** : ordre et extraction inchangés. Si un infecté disparaît hors carte, il est remplacé au même rang sans avancer ou rembobiner les rangs de la vague. Tester qu’un infecté ordinaire disparu ne fait pas réapparaître le boss.
 
 La description de la variante apparaît au compte à rebours. La limite totale de 42 infectés et le maximum de 12 actifs restent inchangés.
+
+### Rester ou s’extraire
+
+À la fin d’une vague de boss, le bandeau indique le choix. L’équipe peut toujours rejoindre le repère et armer la balise comme avant. Tant qu’elle n’est pas armée, **Rester** permet de passer à la vague suivante dès que tous les survivants connectés ont voté et maintenu leur choix pendant 1,5 s. Un nouveau toucher retire la voix. Armer la balise ferme le vote ; l’expiration de la fenêtre sans extraction lance la suite comme auparavant.
+
+Avec `IYStudioScenario=EXTRACTION`, contrôler en solo qu’un vote suffit, puis à deux qu’une voix seule ne suffit pas. Retirer un vote pendant la confirmation, déconnecter un votant, et armer la balise avant la fin du compte à rebours. Les non-participants et les demandes d’une ancienne fenêtre doivent être ignorés. Aucun vote ne paye de bonus ni ne valide le record d’extraction.

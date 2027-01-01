@@ -42,6 +42,25 @@ return function(parent, localPlayer, cycleKit)
 	buttonCorner.CornerRadius = UDim.new(0,7)
 	buttonCorner.Parent = loadout
 	loadout.Activated:Connect(cycleKit)
+	local stay = Instance.new("TextButton")
+	stay.Name="SurvivalStayVote"
+	stay.AnchorPoint,stay.Position=Vector2.new(.5,0),UDim2.new(.5,0,0,126)
+	stay.Size=UDim2.fromOffset(232,42)
+	stay.BackgroundColor3,stay.TextColor3=Color3.fromRGB(36,55,59),Color3.fromRGB(237,247,233)
+	stay.Font,stay.TextSize,stay.ZIndex=Enum.Font.GothamBold,13,13
+	stay.Visible=false
+	buttonCorner:Clone().Parent=stay
+	stay.Parent=parent
+	local tapAfter=0
+	stay.Activated:Connect(function()
+		local now=os.clock()
+		if not stay.Visible or now<tapAfter then return end
+		local remote=game:GetService("ReplicatedStorage"):FindFirstChild("SurvivalStayVote")
+		local token=workspace:GetAttribute("TZStayToken")
+		if not remote or type(token)~="number" then return end
+		tapAfter=now+.34
+		remote:FireServer(token,localPlayer:GetAttribute("TZStayVote")~=token)
+	end)
 	local colors = {
 		WAVE = Color3.fromRGB(255,217,144),
 		DEFEAT = Color3.fromRGB(255,159,153),
@@ -74,6 +93,7 @@ return function(parent, localPlayer, cycleKit)
 				kit = (fr and "%d PTS · PROT. %d · NORD OUVERT" or "%d PTS · ARMOR %d · NORTH OPEN"):format(points,armor)
 			end
 			label.TextColor3 = colors[stage] or colors.WAVE
+			stay.Visible=false
 			if stage == "DEPLOY" then
 				label.Text = fr and "DÉPLOIEMENT DU GROUPE\nEn attente du premier survivant"
 					or "DEPLOYING SQUAD\nWaiting for the first survivor"
@@ -167,8 +187,25 @@ return function(parent, localPlayer, cycleKit)
 					local delta = root.Position-zone.Position
 					inside = Plan.evacuationContains(delta.X,delta.Y,delta.Z)
 				end
+				local resident=hum~=nil and hum.Health>0 and localPlayer:GetAttribute("IYSurvivalMember")==true
+					and not (character and character:GetAttribute("IYSurvivalDowned")==true)
+				local token=workspace:GetAttribute("TZStayToken")
+				if resident and not armed and time>0 and type(token)=="number"
+					and game:GetService("ReplicatedStorage"):FindFirstChild("SurvivalStayVote") then
+					local count=workspace:GetAttribute("TZStayReady") or 0
+					local confirmed=localPlayer:GetAttribute("TZStayVote")==token
+					local staysUntil=workspace:GetAttribute("TZStayHoldUntil")
+					if confirmed and type(staysUntil)=="number" then
+						stay.Text=fr and "VAGUE SUIVANTE · ANNULER" or "NEXT WAVE · UNDO"
+					elseif confirmed then
+						stay.Text=(fr and "ANNULER LE VOTE · %d/%d" or "UNDO VOTE · %d/%d"):format(count,alive)
+					else
+						stay.Text=(fr and "RESTER · %d/%d" or "STAY · %d/%d"):format(count,alive)
+					end
+					stay.Visible=true
+				end
 				local instruction
-				if not hum or hum.Health <= 0 or localPlayer:GetAttribute("IYSurvivalMember") ~= true then
+				if not resident then
 					instruction = fr and "EXTRACTION DES SURVIVANTS" or "SURVIVORS EXTRACTING"
 				elseif not armed then
 					instruction = inside and (fr and "ACTIVEZ LA BALISE" or "ACTIVATE THE BEACON")
@@ -183,7 +220,8 @@ return function(parent, localPlayer, cycleKit)
 				else
 					instruction = fr and "RESTEZ DANS LE CERCLE" or "HOLD IN THE ZONE"
 				end
-				label.Text = "EXTRACTION"
+				local title=armed and "EXTRACTION" or (fr and "EXTRAIRE OU RESTER" or "EXTRACT OR STAY")
+				label.Text = title
 					.. (" · %d/%d · %ds\n"):format(ready,alive,time) .. instruction
 			elseif stage == "EXTRACTED" then
 				label.TextColor3 = Color3.fromRGB(164,245,219)

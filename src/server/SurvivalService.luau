@@ -5,6 +5,8 @@ local Pathfinding = game:GetService("PathfindingService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalPlan)
 local StudioScenario = require(Shared.SurvivalStudioScenario)
+local StayVote = require(Shared.SurvivalStayVote)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
 local Gate = require(script.Parent.SurvivalGate)
@@ -22,6 +24,8 @@ local Service = {}
 local folder, started, rescue
 local scenarioRun
 local evacPad, evacPrompt, evacDeadline, evacArmed, showEvacMarkers
+local staying,staySerial
+local stayingPlayers={}
 local relayMask, relays, stationPrompts = 0,{},{}
 local members, enemies, loading = {}, {}, {}
 local pathJobs, serial, cursor = 0, 0, 0
@@ -584,6 +588,49 @@ local function inEvacuation(root)
 	return Plan.evacuationContains(delta.X,delta.Y,delta.Z)
 end
 
+local function closeStayVote()
+	staying=nil
+	for player in pairs(stayingPlayers) do
+		player:SetAttribute("TZStayVote",nil)
+	end
+	table.clear(stayingPlayers)
+	workspace:SetAttribute("TZStayToken",nil)
+	workspace:SetAttribute("TZStayReady",0)
+	workspace:SetAttribute("TZStayHoldUntil",nil)
+end
+
+local function createStayRemote()
+	local remote=Instance.new("RemoteEvent")
+	remote.Name="SurvivalStayVote"
+	remote.OnServerEvent:Connect(function(player,token,wanted)
+		local now=workspace:GetServerTimeNow()
+		if type(token)~="number" or type(wanted)~="boolean"
+			or workspace:GetAttribute("IYSurvivalStage")~="EXTRACT"
+			or not StayVote.open(staying,now,evacArmed) or token~=staying.token then return end
+		if StayVote.toggle(staying,living(),player,token,wanted,now,evacArmed) then
+			if wanted then stayingPlayers[player]=true else stayingPlayers[player]=nil end
+			player:SetAttribute("TZStayVote",wanted and token or nil)
+		end
+	end)
+	remote.Parent=ReplicatedStorage
+end
+
+local function updateStayVote(team,now)
+	if not staying then return false end
+	local ready,deadline,advance=StayVote.evaluate(staying,team,now,evacArmed)
+	local stale={}
+	for player in pairs(stayingPlayers) do
+		if not staying.votes[player] then table.insert(stale,player) end
+	end
+	for _,player in ipairs(stale) do
+		stayingPlayers[player]=nil
+		player:SetAttribute("TZStayVote",nil)
+	end
+	workspace:SetAttribute("TZStayReady",ready)
+	workspace:SetAttribute("TZStayHoldUntil",deadline)
+	return advance
+end
+
 local function createEvacuation()
 	evacPad = Instance.new("Part")
 	evacPad.Name = "Survival extraction zone"
@@ -616,6 +663,7 @@ local function createEvacuation()
 		for _, t in ipairs(living()) do
 			if t.player == player and inEvacuation(t.root) then
 				evacArmed = true
+				closeStayVote()
 				evacPrompt.Enabled = false
 				evacPad.Transparency = .36
 				showEvacMarkers("ARMED")
@@ -643,6 +691,10 @@ local function offerEvacuation(wave)
 	workspace:SetAttribute("IYSurvivalEvacTotal",#teamAtStart)
 	workspace:SetAttribute("IYSurvivalEvacHoldUntil",nil)
 	status("COUNTDOWN","EXTRACT",wave,0,deadline)
+	staySerial=(staySerial or 0)+1
+	staying=StayVote.new(staySerial,deadline)
+	workspace:SetAttribute("TZStayToken",staySerial)
+	workspace:SetAttribute("TZStayReady",0)
 	local since,evacuated
 	local holdingTeam,holdingCount,publishedHold = {},0,nil
 	while workspace:GetServerTimeNow() < deadline do
@@ -654,6 +706,7 @@ local function offerEvacuation(wave)
 		end
 		workspace:SetAttribute("IYSurvivalEvacReady",present)
 		workspace:SetAttribute("IYSurvivalEvacTotal",#team)
+		if not evacArmed and updateStayVote(team,workspace:GetServerTimeNow()) then break end
 		if since and not Plan.sameEvacuationTeam(team,holdingTeam,holdingCount) then since = nil end
 		local previous = since
 		since,evacuated = Plan.evacuationStep(evacArmed,present,#team,
@@ -673,6 +726,7 @@ local function offerEvacuation(wave)
 		if evacuated then break end
 		task.wait(.20)
 	end
+	closeStayVote()
 	evacDeadline,evacArmed = nil,false
 	evacPad.Transparency,evacPrompt.Enabled = 1,false
 	showEvacMarkers("OFF")
@@ -718,6 +772,7 @@ function Service.start()
 	require(script.Parent.SurvivalModuleArt).prepare()
 	ModuleService.start()
 	Replay.start()
+	createStayRemote()
 	createStations()
 	createKitRacks()
 	createRelays()

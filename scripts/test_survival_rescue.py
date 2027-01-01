@@ -315,14 +315,29 @@ do
     end}
     local evacPad={Position=pos(0)}
     local evacPrompt={}
-    local evacArmed,evacDeadline
+    local evacArmed,evacDeadline,staying,staySerial
+    local StayVote=require("../src/shared/SurvivalStayVote")
+    local function closeStayVote()
+        staying=nil
+        workspace:SetAttribute("TZStayToken",nil)
+    end
+    local function updateStayVote(team,at)
+        local _,_,advance=StayVote.evaluate(staying,team,at,evacArmed)
+        return advance
+    end
     local function showEvacMarkers(state) table.insert(markerStates,state) end
-    local task={wait=function(dt)
-        now += dt
-        evacArmed = true
-    end}
     local a={root={Position=pos(0)},player="A",character="a1"}
     local b={root={Position=pos(0)},player="B",character="b1"}
+    local chooseStay=false
+    local task={wait=function(dt)
+        now += dt
+        if not chooseStay then
+            evacArmed = true
+        elseif now<101 then
+            StayVote.toggle(staying,{a,b},"A",staying.token,true,now,false)
+            StayVote.toggle(staying,{a,b},"B",staying.token,true,now,false)
+        end
+    end}
     local function living()
         if now < 101 then return {a,b} end
         return {a}
@@ -337,8 +352,48 @@ do
     assert(#holdEvents==2 and holdEvents[1]<holdEvents[2] and now>=holdEvents[2])
     assert(attrs.IYSurvivalEvacHoldUntil==nil and not evacPrompt.Enabled and evacPad.Transparency==1)
     assert(table.concat(markerStates,",")=="OPEN,HOLD,HOLD,OFF")
+    table.clear(markerStates)
+    chooseStay=true
+    now=100
+    assert(not offerEvacuation(5) and now>102.5 and now<103.5)
+    assert(attrs.TZStayToken==nil and not evacPrompt.Enabled and evacPad.Transparency==1)
+    assert(table.concat(markerStates,",")=="OPEN,OFF")
 end
-print("PASS: departure countdown restarts when a teammate leaves")
+print("PASS: extraction hold resets on departure; unanimous stay advances early without extracting")
+do
+    local Vote=require("../src/shared/SurvivalStayVote")
+    local a,b={player="A",character="a1"},{player="B",character="b1"}
+    local room=Vote.new(7,150)
+    assert(not Vote.toggle(room,{a,b},"A",6,true,130,false))
+    assert(not Vote.toggle(room,{a,b},"spectator",7,true,130,false))
+    assert(not Vote.toggle(room,{a,b},"A",7,1,130,false))
+    assert(Vote.toggle(room,{a,b},"A",7,true,130,false))
+    assert(not Vote.toggle(room,{a,b},"A",7,true,130.4,false))
+    assert(not Vote.toggle(room,{a,b},"A",7,false,130.1,false))
+    local count,hold,advance=Vote.evaluate(room,{a,b},130.2,false)
+    assert(count==1 and not hold and not advance)
+    assert(Vote.toggle(room,{a,b},"B",7,true,131,false))
+    count,hold,advance=Vote.evaluate(room,{a,b},131,false)
+    assert(count==2 and hold==132.5 and not advance)
+    assert(not select(3,Vote.evaluate(room,{a,b},132.499,false)))
+    assert(Vote.toggle(room,{a,b},"B",7,false,132,false))
+    assert(select(2,Vote.evaluate(room,{a,b},132.1,false))==nil)
+    assert(Vote.toggle(room,{a,b},"B",7,true,132.5,false))
+    assert(select(2,Vote.evaluate(room,{a,b},132.6,false))==134.1)
+    assert(select(2,Vote.evaluate(room,{a},133,false))==134.5,"changing the cohort restarts confirmation")
+    assert(room.votes.B==nil)
+    assert(not select(3,Vote.evaluate(room,{a},135,true)),"arming the beacon takes precedence")
+    assert(select(3,Vote.evaluate(room,{a},134.5,false)))
+    assert(not Vote.toggle(room,{a},"A",7,false,150,false))
+    assert(not select(3,Vote.evaluate(room,{a},150,false)))
+    local solo=Vote.new(8,160)
+    assert(Vote.toggle(solo,{a},"A",8,true,151,false))
+    assert(select(2,Vote.evaluate(solo,{a},151,false))==152.5)
+    assert(select(2,Vote.evaluate(solo,{{player="A",character="a2"}},152.3,false))==nil)
+    assert(solo.votes.A==nil)
+    assert(not select(3,Vote.evaluate(solo,{},159,false)))
+end
+print("PASS: solo/co-op stay consensus, withdraw, stale/spectator rejection, cohort changes and extraction priority")
 '''
 module_service = (root / "src/server/SurvivalModuleService.luau").read_text(encoding="utf-8")
 module_body = module_service[module_service.index("local Service = {}"):]
