@@ -14,7 +14,7 @@ ANCHORS={
 PROFILES=("WALKER","SPRINTER","BRUISER")
 
 
-def validate(path, kind):
+def validate(path, kind, anchors=ANCHORS, max_triangles=2000):
     raw=path.read_bytes()
     magic,version,total=struct.unpack_from("<4sII",raw,0)
     assert magic==b"glTF" and version==2 and total==len(raw)
@@ -38,14 +38,16 @@ def validate(path, kind):
     assert struct.unpack_from(">II",png,16)==(128,128)
     assert doc["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["index"]==0
     assert doc["textures"][0]["source"]==0
-    assert len(doc["meshes"])==len(doc["nodes"])==6
+    assert len(doc["meshes"])==len(doc["nodes"])==len(anchors)
     nodes={n["name"]:n for n in doc["nodes"]}
-    assert set(nodes)=={f"TZ_{kind}_{part}" for part in ANCHORS}
+    assert set(nodes)=={f"TZ_{kind}_{part}" for part in anchors}
     triangles=0
     torso_width=0
-    for part,anchor in ANCHORS.items():
+    bounds={}
+    for part,anchor in anchors.items():
         node=nodes[f"TZ_{kind}_{part}"]
-        assert node["translation"]==anchor and not node.get("children")
+        assert all(math.isclose(a,b,abs_tol=1e-6) for a,b in zip(node.get("translation",[0,0,0]),anchor,strict=True))
+        assert not any(key in node for key in ("children","matrix","rotation","scale"))
         group=doc["meshes"][node["mesh"]]["primitives"]
         assert len(group)==1 and group[0]["material"]==0 and group[0].get("mode",4)==4
         primitive=group[0]
@@ -56,16 +58,19 @@ def validate(path, kind):
         triangles+=indexes["count"]//3
         coords=doc["accessors"][attrs["POSITION"]]
         assert all(math.isfinite(x) for x in coords["min"]+coords["max"])
+        assert all(lo<hi for lo,hi in zip(coords["min"],coords["max"]))
+        bounds[part]=[coords["min"],coords["max"]]
         if part=="TORSO":
             torso_width=coords["max"][0]-coords["min"][0]
-    assert triangles<=2000
-    return {"size_bytes":len(raw),"triangles":triangles,"primitives":6,
+    assert 0<triangles<=max_triangles
+    return {"size_bytes":len(raw),"triangles":triangles,"primitives":len(anchors),"local_bounds":bounds,
             "torso_width":round(torso_width,3),"sha256":hashlib.sha256(raw).hexdigest(),
             "atlas_sha256":hashlib.sha256(png).hexdigest()}
 
 
-directory=Path(sys.argv[1])
-reports={kind:validate(directory/f"TZ-{kind.lower()}-v1.glb",kind) for kind in PROFILES}
-assert len({r["atlas_sha256"] for r in reports.values()})==1
-assert reports["SPRINTER"]["torso_width"]<reports["WALKER"]["torso_width"]<reports["BRUISER"]["torso_width"]
-print(json.dumps({"profiles":reports,"studio_validated":False},indent=2))
+if __name__=="__main__":
+    directory=Path(sys.argv[1])
+    reports={kind:validate(directory/f"TZ-{kind.lower()}-v1.glb",kind) for kind in PROFILES}
+    assert len({r["atlas_sha256"] for r in reports.values()})==1
+    assert reports["SPRINTER"]["torso_width"]<reports["WALKER"]["torso_width"]<reports["BRUISER"]["torso_width"]
+    print(json.dumps({"profiles":reports,"studio_validated":False},indent=2))

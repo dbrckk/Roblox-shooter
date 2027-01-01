@@ -72,3 +72,21 @@ python3 tools/blender/validate_terminal_objectives.py /tmp/terminal-modules --mo
 ```
 
 [Rapport de vérification](TZ-Modules-v1.validation.json). Import et lisibilité dans le sélecteur Studio non vérifiés.
+
+## Opérateur de fret et bras à la première personne v1
+
+| Modèle | Signature | Triangles |
+|---|---|---:|
+| [Survivant](TZ-operator-v1.glb) | Casque clair à rail ambre, visière bleue, sac de secours compact. Six pièces indépendantes aux pivots R6. | 2 860 |
+| [Bras FPS](TZ-view-arms-v1.glb) | Avant-bras et gants de la même tenue ; instrument au poignet gauche et protection droite. Deux pièces exportées par pivot de poignet. | 812 |
+
+Un seul atlas embarqué de 128 px, identique dans les deux exports. Axes de revue Blender : Z vers le haut, −Y vers l’avant. À l’export glTF : Y vers le haut, +Z vers les doigts pour les bras. Les centres des poignets FPS sont ±0,44 sur X ; ces positions servent à la revue, pas à définir le décalage de la caméra en jeu. Les centres des six pièces de l’opérateur reprennent le contrat des infectés R6. Les exports sont dépourvus de rig et d’animations, entièrement originaux.
+
+Dans Studio, conserver le rig, les collisions, les animations, les points d’équipement et les modèles natifs de secours. Vérifier la latéralité, l’échelle et l’atlas à l’import, puis contrôler le dégagement de la visée, le contact des gants en rechargement et les poses de secours en vue de côté. Les pivots exportés ne prouvent pas le calage à l’écran.
+
+```sh
+blender -b -t 6 --python-exit-code 1 --python tools/blender/generate_terminal_survivor.py -- --out /tmp/terminal-survivor
+python3 tools/blender/validate_terminal_survivor.py /tmp/terminal-survivor
+```
+
+[Rapport de vérification](TZ-Survivant-v1.validation.json). Aucun montage ni essai dans Studio n’est confirmé.
