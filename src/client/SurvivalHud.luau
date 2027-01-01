@@ -38,7 +38,8 @@ return function(parent, localPlayer)
 			local points = localPlayer:GetAttribute("IYSurvivalPoints") or 0
 			local armor = localPlayer:GetAttribute("IYSurvivalArmor") or 0
 			local waveAward = localPlayer:GetAttribute("IYSurvivalLastWaveAward") or 0
-			local kit = (fr and "%d PTS · PROT. %d" or "%d PTS · ARMOR %d"):format(points,armor)
+			local power = workspace:GetAttribute("IYSurvivalPowerCount") or 0
+			local kit = (fr and "%d PTS · PROT. %d · RÉSEAU %d/2" or "%d PTS · ARMOR %d · GRID %d/2"):format(points,armor,power)
 			label.TextColor3 = colors[stage] or colors.WAVE
 			if stage == "PREPARE" then
 				if surge then

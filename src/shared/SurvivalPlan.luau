@@ -90,4 +90,20 @@ function Plan.attackStep(now, inReach, windupUntil, readyAt, windup, cooldown)
 	if inReach and now >= readyAt then return now+windup,readyAt,"TELEGRAPH" end
 	return nil,readyAt,"CHASE"
 end
+function Plan.relayCount(mask)
+	return mask == 3 and 2 or (mask == 1 or mask == 2) and 1 or 0
+end
+
+function Plan.activateRelay(mask, index)
+	if index ~= 1 and index ~= 2 then return mask end
+	if mask == 3 or mask == index then return mask end
+	return mask == 0 and index or 3
+end
+
+function Plan.supplyPrice(kind, mask)
+	local powered = mask == 3
+	if kind == "AID" then return powered and 150 or Plan.AID_COST end
+	if kind == "ARMOR" then return powered and 250 or Plan.ARMOR_COST end
+	return nil
+end
 return Plan

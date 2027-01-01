@@ -9,6 +9,7 @@ local Service = {}
 
 local folder, started, rescue
 local evacPad, evacPrompt, evacDeadline, evacArmed
+local relayMask, relays, stationPrompts = 0,{},{}
 local members, enemies, loading = {}, {}, {}
 local pathJobs, serial, cursor = 0, 0, 0
 local pads = {}
@@ -246,6 +247,40 @@ local function runWave(wave, spec)
 	end
 end
 
+local function validInteraction(player, object)
+	local phase = workspace:GetAttribute("NeonMatchPhase")
+	if members[player] ~= true or rescue:isDown(player)
+		or (phase ~= "LIVE" and phase ~= "COUNTDOWN") then return nil end
+	local ch = player.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local root = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not hum or not root or hum.Health <= 0 then return nil end
+	local offset = object.Position-root.Position
+	if offset.Magnitude > 9.5 then return nil end
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
+	ray.FilterDescendantsInstances = {ch,folder}
+	ray.RespectCanCollide, ray.IgnoreWater = true,true
+	if offset.Magnitude >= .001 and workspace:Raycast(root.Position,offset,ray) then return nil end
+	return hum
+end
+
+local function refreshPower()
+	local count = Plan.relayCount(relayMask)
+	workspace:SetAttribute("IYSurvivalPowerCount",count)
+	for index, relay in ipairs(relays) do
+		local lit = relayMask == index or relayMask == 3
+		relay.prompt.Enabled = not lit
+		relay.lamp.Enabled = lit
+		relay.lampPart.Color = lit and Color3.fromRGB(102,234,189) or Color3.fromRGB(233,135,58)
+		relay.label.Text = ("RELAIS %s / RELAY %s · %s"):format(
+			index == 1 and "A" or "B",index == 1 and "A" or "B",lit and "ON" or "OFF")
+	end
+	for kind, view in pairs(stationPrompts) do
+		view.prompt.ActionText = view.action .. " · " .. Plan.supplyPrice(kind,relayMask) .. " PTS"
+	end
+end
+
 local function createStation(config)
 	local station = Instance.new("Part")
 	station.Name = config.name
@@ -254,26 +289,15 @@ local function createStation(config)
 	station.Size, station.Position = Vector3.new(4.5,3,2), config.position
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name, prompt.ObjectText = config.prompt, config.label
-	prompt.ActionText = config.action .. " · " .. config.cost .. " PTS"
 	prompt.MaxActivationDistance, prompt.HoldDuration, prompt.RequiresLineOfSight = 9,.65,true
 	prompt.Parent = station
+	stationPrompts[config.kind] = {prompt=prompt,action=config.action}
 	prompt.Triggered:Connect(function(player)
-		local phase = workspace:GetAttribute("NeonMatchPhase")
-		if members[player] ~= true or rescue:isDown(player)
-			or (phase ~= "LIVE" and phase ~= "COUNTDOWN") then return end
-		local ch = player.Character
-		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		local hum = validInteraction(player,station)
 		local points = player:GetAttribute("IYSurvivalPoints") or 0
-		if not hum or not root or hum.Health <= 0 or points < config.cost then return end
-		local offset = station.Position - root.Position
-		if offset.Magnitude > 9.5 or not config.canBuy(player,hum) then return end
-		local ray = RaycastParams.new()
-		ray.FilterType = Enum.RaycastFilterType.Exclude
-		ray.FilterDescendantsInstances = {ch,folder}
-		ray.RespectCanCollide, ray.IgnoreWater = true,true
-		if offset.Magnitude >= .001 and workspace:Raycast(root.Position,offset,ray) then return end
-		player:SetAttribute("IYSurvivalPoints",points-config.cost)
+		local cost = Plan.supplyPrice(config.kind,relayMask)
+		if not hum or points < cost or not config.canBuy(player,hum) then return end
+		player:SetAttribute("IYSurvivalPoints",points-cost)
 		config.grant(player,hum)
 	end)
 	station.Parent = workspace
@@ -281,19 +305,58 @@ end
 
 local function createStations()
 	createStation({
-		name="Survival aid station", prompt="AidStation", label="POSTE DE SOINS / AID STATION",
-		action="Soins / Heal", cost=Plan.AID_COST,
+		kind="AID", name="Survival aid station", prompt="AidStation", label="POSTE DE SOINS / AID STATION",
+		action="Soins / Heal",
 		color=Color3.fromRGB(72,108,90), position=Vector3.new(7,1.5,142),
 		canBuy=function(_,hum) return hum.Health < hum.MaxHealth end,
 		grant=function(_,hum) hum.Health=math.min(hum.MaxHealth,hum.Health+Plan.AID_HEAL) end,
 	})
 	createStation({
-		name="Survival armor station", prompt="ArmorStation", label="PROTECTION / ARMOR",
-		action="Protection / Armor", cost=Plan.ARMOR_COST,
+		kind="ARMOR", name="Survival armor station", prompt="ArmorStation", label="PROTECTION / ARMOR",
+		action="Protection / Armor",
 		color=Color3.fromRGB(64,88,133), position=Vector3.new(-7,1.5,142),
 		canBuy=function(player) return (player:GetAttribute("IYSurvivalArmor") or 0) < Plan.ARMOR_CAPACITY end,
 		grant=function(player) player:SetAttribute("IYSurvivalArmor",Plan.ARMOR_CAPACITY) end,
 	})
+end
+
+local function createRelays()
+	for i, pos in ipairs({Vector3.new(-51,2,35),Vector3.new(51,2,-39)}) do
+		local index = i
+		local relay = Instance.new("Part")
+		relay.Name,relay.Size,relay.Position = "Survival relay "..index,Vector3.new(2.4,4,1.5),pos
+		relay.Material,relay.Color = Enum.Material.Metal,Color3.fromRGB(52,62,69)
+		relay.Anchored,relay.CanCollide,relay.CanTouch,relay.CanQuery = true,false,false,false
+		local lampPart = Instance.new("Part")
+		lampPart.Name,lampPart.Size,lampPart.Position = "Relay indicator",Vector3.new(1.7,.45,.6),pos+Vector3.new(0,1.25,-.68)
+		lampPart.Material = Enum.Material.Neon
+		lampPart.Anchored,lampPart.CanCollide,lampPart.CanTouch,lampPart.CanQuery = true,false,false,false
+		lampPart.Parent = relay
+		local lamp = Instance.new("PointLight")
+		lamp.Color,lamp.Brightness,lamp.Range,lamp.Shadows = Color3.fromRGB(102,234,189),.6,14,false
+		lamp.Parent = lampPart
+		local tag = Instance.new("BillboardGui")
+		tag.StudsOffsetWorldSpace,tag.Size,tag.MaxDistance = Vector3.new(0,2.4,0),UDim2.fromOffset(168,25),75
+		tag.Adornee,tag.Parent = relay,relay
+		local label = Instance.new("TextLabel")
+		label.Size,label.BackgroundTransparency,label.TextColor3 = UDim2.fromScale(1,1),.2,Color3.fromRGB(244,235,214)
+		label.BackgroundColor3,label.Font,label.TextSize = Color3.fromRGB(23,31,34),Enum.Font.GothamBold,13
+		label.Parent = tag
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ObjectText = index == 1 and "RELAIS A / RELAY A" or "RELAIS B / RELAY B"
+		prompt.ActionText,prompt.MaxActivationDistance,prompt.HoldDuration = "Rétablir / Restore",9,1.1
+		prompt.RequiresLineOfSight,prompt.Parent = true,relay
+		relays[index] = {prompt=prompt,lamp=lamp,lampPart=lampPart,label=label}
+		prompt.Triggered:Connect(function(player)
+			if not validInteraction(player,relay) then return end
+			local nextMask = Plan.activateRelay(relayMask,index)
+			if nextMask ~= relayMask then
+				relayMask = nextMask
+				refreshPower()
+			end
+		end)
+		relay.Parent = workspace
+	end
 end
 
 local function rewardWave(wave)
@@ -390,6 +453,8 @@ function Service.start()
 			return false
 		end)
 	createStations()
+	createRelays()
+	refreshPower()
 	createEvacuation()
 	Players.PlayerAdded:Connect(function(player) player:SetAttribute("IYSurvivalMember",false) end)
 	Players.PlayerRemoving:Connect(function(player)
@@ -405,6 +470,7 @@ function Service.start()
 				status("WAITING","WAITING",0,0)
 				task.wait(1)
 			else
+				if wave == 1 then relayMask = 0; refreshPower() end
 				status("COUNTDOWN","PREPARE",wave,0,workspace:GetServerTimeNow()+Plan.INTERMISSION)
 				preparePlayers(wave == 1)
 				task.wait(Plan.INTERMISSION)
