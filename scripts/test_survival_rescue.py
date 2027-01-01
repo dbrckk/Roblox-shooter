@@ -572,6 +572,51 @@ do
 end
 print("PASS: run report is isolated, honest about extraction, and reset per run")
 '''
+replay_src = (root / "src/server/SurvivalReplay.luau").read_text(encoding="utf-8")
+replay_body = replay_src[replay_src.index("local Replay = {}"):]
+program += r'''
+do
+    local attrs,departure={}
+    local workspace={GetServerTimeNow=function() return now end,SetAttribute=function(_,k,v) attrs[k]=v end}
+    local Players={}
+    local a,b,spectator=operator(1),operator(2),operator(3)
+    a.Parent,b.Parent,spectator.Parent=Players,Players,Players
+    local task={wait=function(dt)
+        now += dt
+        if departure and now>=departure then b.Parent=nil end
+    end}
+    local Replay=(function()
+''' + replay_body + r'''
+    end)()
+    now=100
+    assert(Replay.open({[a]=true},10)==110)
+    local first=attrs.IYSurvivalReplayToken
+    assert(not Replay.vote(spectator,first) and Replay.vote(a,first) and not Replay.vote(a,first))
+    assert(attrs.IYSurvivalReplayTotal==1 and attrs.IYSurvivalReplayReady==1)
+    Replay.waitForNext()
+    assert(now>=103 and now<103.21 and attrs.IYSurvivalReplayToken==nil)
+    assert(not Replay.vote(a,first))
+    now=200
+    Replay.open({[a]=true,[b]=true},10)
+    local second=attrs.IYSurvivalReplayToken
+    assert(second~=first and not Replay.vote(a,first) and Replay.vote(a,second))
+    Replay.waitForNext()
+    assert(now>=210 and now<210.21)
+
+    now,departure=300,304
+    Replay.open({[a]=true,[b]=true},10)
+    assert(Replay.vote(a,attrs.IYSurvivalReplayToken))
+    Replay.waitForNext()
+    assert(now>=304 and now<304.21 and attrs.IYSurvivalReplayTotal==1)
+
+    now,departure,b.Parent=400,nil,Players
+    Replay.open({[a]=true,[b]=true},10)
+    assert(Replay.vote(b,attrs.IYSurvivalReplayToken) and Replay.vote(a,attrs.IYSurvivalReplayToken))
+    Replay.waitForNext()
+    assert(now>=403 and now<403.21)
+end
+print("PASS: solo replay, group consent, timeout, departure, stale and spectator votes")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")

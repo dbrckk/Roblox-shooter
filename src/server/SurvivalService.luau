@@ -7,6 +7,7 @@ local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
 local Gate = require(script.Parent.SurvivalGate)
 local RunStats = require(script.Parent.SurvivalRunStats)
+local Replay = require(script.Parent.SurvivalReplay)
 local Shockwave = require(script.Parent.SurvivalShockwave)
 local Rig = require(script.Parent.SurvivalRig)
 local Wayfinding = require(script.Parent.SurvivalWayfinding)
@@ -639,6 +640,7 @@ function Service.start()
 		end)
 	Records.start()
 	ModuleService.start()
+	Replay.start()
 	createStations()
 	createKitRacks()
 	createRelays()
@@ -701,8 +703,8 @@ function Service.start()
 						end
 						RunStats.finish(members,extracted)
 						Records.flushRound()
-						status("RESULTS","EXTRACTED",wave,0,workspace:GetServerTimeNow()+Plan.RESTART)
-						task.wait(Plan.RESTART)
+						status("RESULTS","EXTRACTED",wave,0,Replay.open(members,Plan.RESTART))
+						Replay.waitForNext()
 						wave = 1
 					else
 						wave += 1
@@ -712,8 +714,8 @@ function Service.start()
 					RunStats.finish(members,nil)
 					Records.flushRound()
 					clearEnemies()
-					status("RESULTS","DEFEAT",wave,left or 0,workspace:GetServerTimeNow()+Plan.RESTART,failure)
-					task.wait(Plan.RESTART)
+					status("RESULTS","DEFEAT",wave,left or 0,Replay.open(members,Plan.RESTART),failure)
+					Replay.waitForNext()
 					wave = 1
 				end
 			end
