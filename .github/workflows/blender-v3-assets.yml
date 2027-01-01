@@ -20,6 +20,7 @@ jobs:
           python3 tools/blender/validate_terminal_infected.py assets/blender/terminal-zero
           python3 tools/blender/validate_terminal_objectives.py assets/blender/terminal-zero
           python3 tools/blender/validate_terminal_objectives.py assets/blender/terminal-zero --stations
+          python3 tools/blender/validate_terminal_objectives.py assets/blender/terminal-zero --modules
       - name: Install Blender
         run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
       - name: Generate six GLBs

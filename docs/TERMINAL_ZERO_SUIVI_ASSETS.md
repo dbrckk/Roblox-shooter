@@ -11,11 +11,11 @@ Ne changer un état en `TERMINE` qu’en ajoutant le commit ou artefact et les p
 | Infectés | 4 GLB, pivots contrôlés : Marcheur, Sprinteur, Cogneur, Brise-quai | Installateur prêt. Monter dans Studio, vérifier animations, atlas et impacts. |
 | Relais, balise et bornes | 3 GLB, corps/lentilles contrôlés | Installateur prêt. Vérifier interactions, visibilité et transitions d’état dans Studio. |
 | Soins, armure et casiers | 3 GLB contrôlés ; un casier réutilisé cinq fois | Montage et plaques reliés au jeu. Confirmer l’import, les prix visibles, les remises et l’absence de nouveaux obstacles dans Studio. |
-| Modules physiques et signalétique finale | Présentation native et textes existants ; habillage Blender restant | Produire les visuels des trois modules et les éléments de façade manquants sans figer les textes dynamiques. |
+| Modules physiques et signalétique finale | 3 GLB contrôlés : Bobine, Cryogivre, Secouriste ; plaques et textes dynamiques déjà en jeu. | Monter les visuels des modules sans bloquer leur sélection. Produire la signalétique finale de la façade avec le lot hangar. |
 | Survivant et bras FPS | À produire pour TERMINAL ZÉRO | Tenue de fret, gants et bras compatibles avec le point de vue et les poses du jeu. |
 | Enveloppes d’arsenal du jeu | Références historiques à auditer et habillage fictif à adapter | Kit de départ et cinq casiers, vérification à la première personne et à distance. |
 | Hangar, passerelles et départ | Structures et collisions natives ; habillage Blender restant | Façades, toit, porte nord et détails de parcours, puis réception dans la carte complète. |
 
-**Estimation de charge, pas une date :** environ cinq lots de production pour le périmètre de base (postes et modules, opérateur, arsenal en deux lots, hangar et signalétique), puis une réception groupée dans Studio. Les lots P1/P2 du catalogue sont des extensions : leurs variantes, la vague 10 et la deuxième carte ne bloquent pas la première version. Pas de date de fin fiable tant que l’accès à Studio n’est pas confirmé.
+**Estimation de charge, pas une date :** environ quatre gros lots de modélisation restants pour le périmètre de base (opérateur et bras, arsenal en deux lots, hangar et signalétique), puis une réception groupée dans Studio. Les lots P1/P2 du catalogue sont des extensions : leurs variantes, la vague 10 et la deuxième carte ne bloquent pas la première version. Pas de date de fin fiable tant que l’accès à Studio n’est pas confirmé.
 
 **Preuves attendues pour clore :** liens des livrables par lot, résultats des validateurs hors moteur, captures et observations de Studio (date, commit, cartes et scénarios parcourus), puis essai Android pour la lisibilité et la tenue du budget. Noter explicitement ce qui n’a pas été vérifié.

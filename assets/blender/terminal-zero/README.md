@@ -55,3 +55,20 @@ Le casier générique sera instancié cinq fois avec des noms et tarifs distinct
 blender -b -t 6 --python-exit-code 1 --python tools/blender/generate_terminal_stations.py -- --out /tmp/terminal-stations
 python3 tools/blender/validate_terminal_objectives.py /tmp/terminal-stations --stations
 ```
+
+## Modules de manche v1
+
+| Modèle | Signature | Triangles |
+|---|---|---:|
+| [Bobine](TZ-coil-v1.glb) | Trois anneaux cuivrés autour du noyau | 896 |
+| [Cryogivre](TZ-frost-v1.glb) | Cristal angulaire bleu entre les bras de maintien | 276 |
+| [Secouriste](TZ-medic-v1.glb) | Mallette carrée à poignée et croix menthe | 396 |
+
+Chaque GLB contient deux primitives : corps sur l’atlas commun de 128 px, et noyau déclinable séparément. Étalonnage au sol, statique, sans maillage de collision. Ces modèles destinés à la présentation n’attribuent aucun module. Les cartes de choix existantes restent disponibles sans asset ; l’ajout visuel doit rester facultatif, sans retarder la vague.
+
+```sh
+blender -b -t 6 --python-exit-code 1 --python tools/blender/generate_terminal_modules.py -- --out /tmp/terminal-modules
+python3 tools/blender/validate_terminal_objectives.py /tmp/terminal-modules --modules
+```
+
+[Rapport de vérification](TZ-Modules-v1.validation.json). Import et lisibilité dans le sélecteur Studio non vérifiés.

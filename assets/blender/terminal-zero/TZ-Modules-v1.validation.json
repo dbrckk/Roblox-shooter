@@ -1,0 +1,44 @@
+{
+  "assets": {
+    "COIL": {
+      "size_bytes": 64912,
+      "triangles": 896,
+      "primitives": 2,
+      "dimensions_xyz": [
+        1.66,
+        1.96,
+        1.66
+      ],
+      "sha256": "49e3c7c5d6a7f72e9fda4eab558f2d11e67596664fd38ad4298349698ae65d47",
+      "atlas_sha256": "a24204ceb5cf9269da43f85d6b9d3d8faf92ebe5145592831a0b2de74fb04103",
+      "base_y": 0
+    },
+    "FROST": {
+      "size_bytes": 23952,
+      "triangles": 276,
+      "primitives": 2,
+      "dimensions_xyz": [
+        1.806,
+        2.103,
+        1.683
+      ],
+      "sha256": "c0d251cf327ae55ba0bff2c3d4dd56345e0a11951cd74641720b1b771ddf2f93",
+      "atlas_sha256": "a24204ceb5cf9269da43f85d6b9d3d8faf92ebe5145592831a0b2de74fb04103",
+      "base_y": 0
+    },
+    "MEDIC": {
+      "size_bytes": 32992,
+      "triangles": 396,
+      "primitives": 2,
+      "dimensions_xyz": [
+        1.63,
+        1.835,
+        1.472
+      ],
+      "sha256": "1a05198e02e52f057f4486568d71c019baf62f0ce138538e3c3d1aed8f363d6f",
+      "atlas_sha256": "a24204ceb5cf9269da43f85d6b9d3d8faf92ebe5145592831a0b2de74fb04103",
+      "base_y": 0
+    }
+  },
+  "studio_validated": false
+}

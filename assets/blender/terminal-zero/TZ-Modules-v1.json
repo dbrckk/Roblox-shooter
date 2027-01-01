@@ -1,0 +1,52 @@
+{
+  "license": "Original project models and local generated atlas; no third-party inputs.",
+  "source": "tools/blender/generate_terminal_modules.py",
+  "status": "Offline only; no verified Studio import.",
+  "assets": {
+    "COIL": {
+      "filename": "TZ-coil-v1.glb",
+      "triangles": 896,
+      "pivot_blender": [
+        0,
+        0,
+        0
+      ],
+      "lens_pivot_blender": [
+        0,
+        0,
+        1.685
+      ],
+      "sha256": "49e3c7c5d6a7f72e9fda4eab558f2d11e67596664fd38ad4298349698ae65d47"
+    },
+    "FROST": {
+      "filename": "TZ-frost-v1.glb",
+      "triangles": 276,
+      "pivot_blender": [
+        0,
+        0,
+        0
+      ],
+      "lens_pivot_blender": [
+        0,
+        -0.029,
+        1.265
+      ],
+      "sha256": "c0d251cf327ae55ba0bff2c3d4dd56345e0a11951cd74641720b1b771ddf2f93"
+    },
+    "MEDIC": {
+      "filename": "TZ-medic-v1.glb",
+      "triangles": 396,
+      "pivot_blender": [
+        0,
+        0,
+        0
+      ],
+      "lens_pivot_blender": [
+        0,
+        -0.767,
+        0.82
+      ],
+      "sha256": "1a05198e02e52f057f4486568d71c019baf62f0ce138538e3c3d1aed8f363d6f"
+    }
+  }
+}

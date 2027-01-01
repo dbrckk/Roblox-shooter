@@ -40,3 +40,5 @@ Chaque livraison garde le générateur ou fichier Blender source, le GLB, les un
 **Repères produits :** [relais A/B, balise d’extraction et borne de périmètre](../assets/blender/terminal-zero/README.md#repères-dobjectif-v1), 872 / 596 / 232 triangles. Corps et lentille séparés ; le [montage lié aux états de jeu](TERMINAL_ZERO_IMPORT_OBJECTIFS.md) reste à vérifier dans Studio.
 
 **Postes produits :** [soins, armure, casier générique](../assets/blender/terminal-zero/README.md#postes-de-service-v1), 572 / 660 / 792 triangles, vérifiés hors moteur. Le casier sert à cinq offres sans dupliquer le modèle.
+
+**Modules produits :** [Bobine, Cryogivre et Secouriste](../assets/blender/terminal-zero/README.md#modules-de-manche-v1), 896 / 276 / 396 triangles. Les choix sont déjà jouables via les cartes ; le montage des visuels en Studio reste à faire.
