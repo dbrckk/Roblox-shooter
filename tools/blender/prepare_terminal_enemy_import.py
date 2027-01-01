@@ -40,7 +40,7 @@ def padded(raw, char):
 def prepare(raw,kind,parts=PARTS):
     doc,data=parse(raw)
     root=doc["scenes"][doc.get("scene",0)]["nodes"]
-    assert {doc["nodes"][i]["name"] for i in root}=={f"TZ_{kind}_{part}" for part in parts}
+    assert {doc["nodes"][i]["name"] for i in root}=={f"TZ_{kind}_{part}" if part else f"TZ_{kind}" for part in parts}
     assert len(doc["buffers"])==1 and not doc["buffers"][0].get("uri")
     views,accessors=doc["bufferViews"],doc["accessors"]
     material=len(doc["materials"])

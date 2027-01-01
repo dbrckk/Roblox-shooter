@@ -463,7 +463,8 @@ do
     local actor={Position={X=0,Y=3,Z=61}}
     local character={FindFirstChild=function() return occupied and actor or nil end}
     local Players={GetPlayers=function() return {{Character=character}} end}
-    local attr,plate
+    local attr,plate,artState
+    local setShutterArt
     local function setPlate(value) plate=value end
     local workspace={SetAttribute=function(_,_,value) attr=value end}
 ''' + gate_state + r'''
@@ -473,8 +474,13 @@ do
     queued()
     assert(not attr and shutter.CanCollide and shutter.CanQuery and shutter.Transparency==0)
     assert(shadow.CastShadow and signal.Color==amber and plate=="2 RELAIS REQUIS / 2 RELAYS")
+    setShutterArt=function(value) artState=value end
+    assert(Gate.setPowered(true) and artState==true)
+    assert(not shutter.CanCollide and not shutter.CanQuery and shutter.Transparency==1)
+    assert(Gate.setPowered(false) and artState==false)
+    assert(shutter.CanCollide and shutter.CanQuery and shutter.Transparency==1 and not shutter.CastShadow)
 end
-print("PASS: warehouse gate split, clear corridor and non-blocking reset")
+print("PASS: warehouse gate keeps collision and synchronizes its mounted shutter or native fallback")
 '''
 shock_src = (root / "src/server/SurvivalShockwave.luau").read_text(encoding="utf-8")
 shock_body = shock_src[shock_src.index("function Shockwave.update("):]

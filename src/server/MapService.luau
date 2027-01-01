@@ -289,7 +289,10 @@ function MapService.start()
     CoverArt.build(folder)
     IndustrialProps.build(folder)
     IndustrialSceneArt.build(folder)
-    if SurvivalPlan.ENABLED then require(script.Parent.SurvivalGate).build(folder) end
+    if SurvivalPlan.ENABLED then
+        require(script.Parent.SurvivalGate).build(folder)
+        require(script.Parent.SurvivalStructureArt).rest(folder)
+    end
     ArenaArt.applyLighting()
 end
 

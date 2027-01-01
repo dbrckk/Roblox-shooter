@@ -23,3 +23,14 @@ Utiliser une **copie locale** du dernier `IRON-YARD-Survie.rbxlx` généré par 
 - Importer les six GLB du kit dans `ServerStorage.IRON_YARD_FittedInputs` comme indiqué dans [Survie au terminal](survival-terminal.md). Confirmer `IYFittedVisualState=ACTIVE` puis regarder l’alignement et tester les passages/collisions. Vérifier aussi le décor de secours sans les modèles.
 - Consigner : commit, scénario, nombre de clients, appareil ou préréglage d’écran, temps mesuré et résultat attendu/observé. L’émulateur d’affichage de Studio n’est pas une mesure de FPS sur Redmi 13C.
 - Laisser un cas « non vérifié » si le test moteur ou appareil n’a pas été fait. La compilation et les simulations Luau ne valident pas à elles seules l’affichage, les collisions ou la navigation dans le moteur.
+
+## Kit d’import groupé (local, sans publication)
+
+1. Ouvrir une copie de `Terminal-Zero-Studio.rbxlx` sous Roblox Studio, sans lancer Play.
+2. Importer les fichiers `TZ-*-STUDIO.glb` via l’importateur 3D, comme modèles séparés, sans envoyer les modèles au catalogue. Conserver les noms de fichier sans extension. Garder les marqueurs roses de calibration jusqu’à la fin de la commande.
+3. Sélectionner uniquement les 41 modèles importés, puis exécuter `INSTALLER.luau` depuis la barre de commandes de Studio. La sortie indique les échecs par nom ; les modèles traités avec succès quittent Workspace pour `ServerStorage.TZ_ImportSources`. Un échec ne remplace pas son ancien modèle.
+4. Importer séparément les six modèles de fret, sans modifier leurs noms : les placer directement dans `ServerStorage.IRON_YARD_FittedInputs`. Le jeu vérifie leurs tailles et leur placement avant de cacher les visuels de secours.
+5. Pour visualiser les modules, l’opérateur et les équipements importés sans les confondre avec leur branchement en partie, utiliser en mode édition : `print(require(game.ServerScriptService.Server.SurvivalBatchInstall).preview())`. Cadrer `Workspace.TZ_Inspection`, vers Z=230. Supprimer ce présentoir de revue avant toute publication.
+6. Lancer une partie locale. Les registres d’infectés, relais, postes et structures sont lus par le jeu. La porte nord doit conserver sa collision fermée, puis libérer ensemble le chemin et son battant visuel après les deux relais. Regarder `TZVisualState` sur les groupes de décor et noter tout repli. Essayer aussi le reset quand un joueur reste sur le seuil.
+
+Le présentoir d’édition ne remplace pas le branchement des bras FPS, du survivant, des modules ni des accessoires visuels à leurs poses et écrans en partie. La place nue ne contient aucun identifiant de mesh inventé et conserve les visuels natifs en l’absence d’import. Un build Rojo ne prouve ni l’import glTF dans Studio, ni la lisibilité mobile.
