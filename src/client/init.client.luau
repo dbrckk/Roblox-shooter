@@ -2189,6 +2189,7 @@ end
 
 if require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("SurvivalPlan")).ENABLED then
     require(script:WaitForChild("SurvivalHud"))(gui,player)
+    require(script:WaitForChild("SurvivalEnemyAnimation"))()
 else
     require(script:WaitForChild("OperationsHub"))(hud,equipWeapon,function()
         remotes.SetPracticeRange:FireServer(not PracticeMode.active(player),PracticeMode.session(player))

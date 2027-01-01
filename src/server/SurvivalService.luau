@@ -136,26 +136,50 @@ local function planRoute(enemy, dest, now)
 	end)
 end
 
+local function hasSight(enemy, candidate)
+	local params = enemy.sight
+	params.FilterDescendantsInstances = {folder, candidate.character}
+	local from = enemy.head.Position
+	return not workspace:Raycast(from,candidate.root.Position-from,params)
+end
+
 local function updateEnemy(enemy, team, now)
 	local spec = enemy.spec
-	local best, distance = nil, math.huge
+	local best, distance, locked = nil, math.huge, nil
 	for _, t in ipairs(team) do
-		local d = (t.root.Position - enemy.root.Position).Magnitude
-		if d < distance and not rescue:isDown(t.player) and t.humanoid.Health > 0 then best, distance = t, d end
+		if not rescue:isDown(t.player) and t.humanoid.Health > 0 then
+			if t.character == enemy.attackTarget then locked = t end
+			local d = (t.root.Position - enemy.root.Position).Magnitude
+			if d < distance then best, distance = t, d end
+		end
+	end
+	local direct = best and hasSight(enemy,best)
+	local target = enemy.windupUntil and locked or (not enemy.windupUntil and best or nil)
+	local inReach = target ~= nil and (target.root.Position-enemy.root.Position).Magnitude <= 5
+		and ((target == best and direct) or (target ~= best and hasSight(enemy,target)))
+	local untilTime, ready, action = Plan.attackStep(
+		now,inReach,enemy.windupUntil,enemy.attackAt,spec.windup,spec.attackDelay)
+	enemy.windupUntil,enemy.attackAt = untilTime,ready
+	if action == "TELEGRAPH" then
+		enemy.attackTarget = target.character
+		enemy.model:SetAttribute("IYAttackWindupAt",now)
+		enemy.model:SetAttribute("IYAttackWindupUntil",untilTime)
+		enemy.humanoid:MoveTo(enemy.root.Position)
+		return
+	elseif action == "WAIT" then
+		return
+	elseif action == "STRIKE" or action == "MISS" then
+		enemy.attackTarget = nil
+		enemy.model:SetAttribute("IYAttackWindupUntil",nil)
+		enemy.model:SetAttribute("IYAttackSwingAt",now)
+		if action == "STRIKE" and target then
+			local protection = target.character:GetAttribute("NeonSpawnProtectedUntil")
+			if type(protection) ~= "number" or now >= protection then rescue:hit(target,spec.damage,now) end
+		end
+		return
 	end
 	if not best then return end
-	local params = enemy.sight
-	params.FilterDescendantsInstances = {folder, best.character}
-	local from = enemy.head.Position
-	local direct = not workspace:Raycast(from,best.root.Position-from,params)
-	if direct and distance <= 5 then
-		enemy.humanoid:MoveTo(enemy.root.Position)
-		if now >= enemy.attackAt then
-			enemy.attackAt = now + spec.attackDelay
-			local protection = best.character:GetAttribute("NeonSpawnProtectedUntil")
-			if type(protection) ~= "number" or now >= protection then rescue:hit(best,spec.damage,now) end
-		end
-	elseif direct then
+	if direct then
 		enemy.waypoints = nil
 		enemy.humanoid:MoveTo(best.root.Position)
 	else

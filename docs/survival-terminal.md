@@ -4,6 +4,8 @@ Branche de développement PvE, indépendante du jeu publié. Ambiance et contenu
 
 Toutes les cinq vagues, la balise au point de départ offre une extraction optionnelle. L’équipe a 20 secondes pour l’activer et maintenir tous les survivants dans le cercle pendant 2,5 secondes. Sans activation ou si le délai expire, les vagues continuent. L’extraction réussie clôt la manche sur une victoire.
 
+Les attaques sont annoncées par un mouvement des bras, plus lent chez les infectés lourds. Les dégâts sont vérifiés après le geste : sortir de la portée, se couvrir ou rompre le suivi de la cible fait manquer le coup. L’animation des membres reste une présentation locale ; la tête et le torse restent alignés sur les volumes de combat.
+
 ## Charger les six modèles industriels
 
 Dans une copie locale du jeu, importer les quatre GLB ajustés et les deux variantes de palette. Placer les MeshParts ou Models, nommés comme les fichiers sans leur extension, dans `ServerStorage.IRON_YARD_FittedInputs`. Le serveur aligne les visuels sur les huit conteneurs et cinq palettes existants. Les collisions, tailles et positions de la carte ne sont pas modifiées. Sans modèles importés ou si les dimensions sont invalides, le décor natif reste en place.

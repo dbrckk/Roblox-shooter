@@ -40,6 +40,14 @@ local function operator(x)
     return p,{player=p,character=c,root=r,humanoid=h}
 end
 ''' + "local Rescue = (function()\n" + body + "\nend)()\n" + r'''
+local stop,ready,phase=Plan.attackStep(10,true,nil,0,.45,1.2)
+assert(stop==10.45 and phase=="TELEGRAPH")
+local _,_,before=Plan.attackStep(10.44,true,stop,ready,.45,1.2)
+local _,_,dodged=Plan.attackStep(10.45,false,stop,ready,.45,1.2)
+local _,nextAt,hit=Plan.attackStep(10.45,true,stop,ready,.45,1.2)
+assert(before=="WAIT" and dodged=="MISS" and hit=="STRIKE" and nextAt>11.6)
+local _,_,cooldown=Plan.attackStep(11,true,nil,nextAt,.45,1.2)
+assert(cooldown=="CHASE")
 assert(Plan.clearBonus(1)==60 and Plan.clearBonus(50)==150)
 assert(not Plan.isEvacuationWave(0) and not Plan.isEvacuationWave(4))
 assert(Plan.isEvacuationWave(5) and Plan.isEvacuationWave(10))

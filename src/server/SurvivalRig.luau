@@ -6,6 +6,7 @@ local function part(model, name, size, offset, color, collide)
 	p.Name, p.Size, p.Position, p.Color = name, size, offset, color
 	p.Material = Enum.Material.SmoothPlastic
 	p.CanCollide, p.CanTouch = collide, false
+	p.CanQuery = collide or name == "Head" -- animated limbs are cosmetic; core hit volumes stay fixed
 	p.Massless = name ~= "HumanoidRootPart" and name ~= "Torso"
 	p.Parent = model
 	return p
