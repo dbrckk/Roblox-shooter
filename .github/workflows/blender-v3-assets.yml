@@ -1,0 +1,56 @@
+name: Blender V3 asset validation
+on:
+  pull_request:
+    paths:
+      - 'tools/blender/**'
+      - '.github/workflows/blender-v3-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Generate six GLBs
+        run: blender -b --factory-startup --python-use-system-env --python-exit-code 1 --python tools/blender/generate_textured_pack_v3.py -- --output-dir "$RUNNER_TEMP/iy-v3"
+      - name: Validate GLB package
+        run: python3 tools/blender/validate_textured_pack_v3.py "$RUNNER_TEMP/iy-v3"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iron-yard-v3-validated
+          path: ${{ runner.temp }}/iy-v3
+          if-no-files-found: error
+          retention-days: 7
+      - name: Generate the four collider-fitted GLBs
+        run: blender -b --factory-startup --threads 2 --python-use-system-env --python-exit-code 1 --python tools/blender/generate_fitted_industrial_pack.py -- --output-dir "$RUNNER_TEMP/iy-v3-fitted"
+      - name: Validate fitted GLB materials and export integrity
+        run: python3 tools/blender/validate_textured_pack_v3.py --fitted "$RUNNER_TEMP/iy-v3-fitted"
+      - name: Check final exported collider fit
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/iy-v3-fitted"
+          python3 "$GITHUB_WORKSPACE/tools/blender/check_industrial_fit.py" \
+            --short iy_v3_fitted_short.glb \
+            --medium iy_v3_fitted_medium.glb \
+            --tall iy_v3_fitted_tall.glb \
+            --crate iy_v3_fitted_crate.glb > fit-validation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iron-yard-v3-collider-fitted
+          path: ${{ runner.temp }}/iy-v3-fitted
+          if-no-files-found: error
+          retention-days: 7
+      - name: Generate the two pallet variants
+        run: blender -b --factory-startup --threads 2 --python-use-system-env --python-exit-code 1 --python tools/blender/generate_fitted_industrial_pack.py -- --pallet-variants --output-dir "$RUNNER_TEMP/iy-v3-pallets"
+      - name: Validate pallet fit, materials and export integrity
+        run: python3 tools/blender/validate_textured_pack_v3.py --pallets "$RUNNER_TEMP/iy-v3-pallets"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iron-yard-v3-pallet-variants
+          path: ${{ runner.temp }}/iy-v3-pallets
+          if-no-files-found: error
+          retention-days: 7
