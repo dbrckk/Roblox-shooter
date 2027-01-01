@@ -172,4 +172,10 @@ end
 function Plan.recordDirty(current,saved)
 	return current.cleared > saved.cleared or current.extracted > saved.extracted
 end
+function Plan.lightMood(stage, power, surge, reduced)
+	if not reduced and stage == "EXTRACT" then return "EVAC" end
+	if not reduced and stage == "WAVE" and surge then return "ALERT" end
+	if power >= 2 then return "RESTORED" end
+	return "EMERGENCY"
+end
 return Plan

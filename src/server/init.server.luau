@@ -33,7 +33,8 @@ if SurvivalPlan.ENABLED then
     require(script:WaitForChild("SurvivalFittedArt")).apply()
     local Lighting = game:GetService("Lighting")
     Lighting.ClockTime = 18.1
-    Lighting.Brightness = 1.8
+    Lighting.Brightness = 1.65
+    require(script:WaitForChild("SurvivalFixtures")).apply()
     require(script:WaitForChild("SurvivalService")).start()
     return
 end

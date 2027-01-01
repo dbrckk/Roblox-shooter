@@ -16,6 +16,8 @@ Un infecté qui ne progresse plus recalcule son itinéraire, puis peut reprendre
 
 Le bilan affiche le nombre de vagues tenues et le record personnel. Les meilleurs scores de vague et d’extraction utilisent un DataStore séparé des statistiques PvP dans une expérience publiée. Les records sont sauvegardés aux jalons et à la fin de la manche ou au départ du joueur ; aucun score inférieur n’écrase un record supérieur. En Studio ou si l’enregistrement échoue, l’interface indique un record de session.
 
+L’éclairage utilise quatre lampes de chantier sans ombres dynamiques. Elles passent de l’ambre d’urgence à une lumière plus claire quand le courant revient. Les assauts et l’extraction changent la teinte sans clignotement ; en mouvement réduit, seuls les états réseau restent. Aucun effet plein écran supplémentaire n’est ajouté.
+
 ## Charger les six modèles industriels
 
 Dans une copie locale du jeu, importer les quatre GLB ajustés et les deux variantes de palette. Placer les MeshParts ou Models, nommés comme les fichiers sans leur extension, dans `ServerStorage.IRON_YARD_FittedInputs`. Le serveur aligne les visuels sur les huit conteneurs et cinq palettes existants. Les collisions, tailles et positions de la carte ne sont pas modifiées. Sans modèles importés ou si les dimensions sont invalides, le décor natif reste en place.
