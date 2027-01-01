@@ -1,0 +1,210 @@
+{
+  "parts": {
+    "portal": {
+      "size_bytes": 192828,
+      "triangles": 2544,
+      "primitives": 1,
+      "sha256": "5b09735a2d6601f81566b4a3a1786d5d36016a762b58dd2d5af9c534bfb2ffdf",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "file": "TZ-hangar-portal-v1.glb",
+      "bounds": [
+        [
+          -32,
+          0,
+          -1.5
+        ],
+        [
+          32,
+          16,
+          2.2849998474121094
+        ]
+      ]
+    },
+    "shutter": {
+      "size_bytes": 69808,
+      "triangles": 892,
+      "primitives": 1,
+      "sha256": "a631b1993b72c44cf5c748eef2c74ef1c772315653dd5ceff920a808a3520652",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "file": "TZ-hangar-shutter-v1.glb",
+      "bounds": [
+        [
+          -5.480000019073486,
+          0,
+          -1.6075000762939453
+        ],
+        [
+          5.480000019073486,
+          11,
+          1.6075000762939453
+        ]
+      ]
+    },
+    "wall-bay": {
+      "size_bytes": 43088,
+      "triangles": 540,
+      "primitives": 1,
+      "sha256": "21820b379f716b77cb143be80988703d5b4778eec612f6f5cc116749aa8bce3c",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "file": "TZ-hangar-wall-bay-v1.glb",
+      "bounds": [
+        [
+          -6,
+          0,
+          -1.809999942779541
+        ],
+        [
+          6,
+          16,
+          1.809999942779541
+        ]
+      ]
+    },
+    "roof-bay": {
+      "size_bytes": 26868,
+      "triangles": 328,
+      "primitives": 1,
+      "sha256": "2f3d278cd818c23c7ab1072d6bbc8b403105a7a0fff4d2c93d6e029d17ac075f",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "file": "TZ-hangar-roof-bay-v1.glb",
+      "bounds": [
+        [
+          -6,
+          -0.23499999940395355,
+          -3.549999952316284
+        ],
+        [
+          6,
+          1.4800000190734863,
+          3.549999952316284
+        ]
+      ]
+    },
+    "deck-trim": {
+      "size_bytes": 115700,
+      "triangles": 1496,
+      "primitives": 1,
+      "sha256": "dfecb23fba870b936ca0c70bc51e83c2139a8b36172b2e34fbff9275d228251a",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "file": "TZ-hangar-deck-trim-v1.glb",
+      "bounds": [
+        [
+          -32.28000259399414,
+          -2.75,
+          -26.209999084472656
+        ],
+        [
+          32.280006408691406,
+          -0.04999995231628418,
+          26.209999084472656
+        ]
+      ]
+    },
+    "ramp-trim": {
+      "size_bytes": 55660,
+      "triangles": 704,
+      "primitives": 1,
+      "sha256": "185b2a2be9de1b1cd8c00e16d311130d17080af7865b965eb7f0fad1ea14ca89",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "file": "TZ-hangar-ramp-trim-v1.glb",
+      "bounds": [
+        [
+          -5.234999656677246,
+          -0.7799999713897705,
+          -16.87692642211914
+        ],
+        [
+          5.235000133514404,
+          -0.0599999725818634,
+          16.87692642211914
+        ]
+      ]
+    },
+    "landing-trim": {
+      "size_bytes": 15596,
+      "triangles": 176,
+      "primitives": 1,
+      "sha256": "aaac56a0335febe1a9d5eca0b09ad8208cc6a770f8c6582928d89e65020bed51",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "file": "TZ-hangar-landing-trim-v1.glb",
+      "bounds": [
+        [
+          -2.697499990463257,
+          -1.184999942779541,
+          -2.5
+        ],
+        [
+          2.697499990463257,
+          -0.0350000262260437,
+          2.5
+        ]
+      ]
+    },
+    "step-trim": {
+      "size_bytes": 22260,
+      "triangles": 264,
+      "primitives": 1,
+      "sha256": "4cd4ddeff55c9c025d143e7ee67db3368aaf75c37a4b2ae04d9004677f72486b",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "file": "TZ-hangar-step-trim-v1.glb",
+      "bounds": [
+        [
+          -9,
+          -1.0999999046325684,
+          2.4600000381469727
+        ],
+        [
+          9,
+          -0.06000000238418579,
+          2.702500104904175
+        ]
+      ]
+    },
+    "title": {
+      "size_bytes": 68800,
+      "triangles": 932,
+      "primitives": 1,
+      "sha256": "08f7a68b54054b21886714e88444847e62ca77266ec75533e814437b6dc83b4d",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "file": "TZ-hangar-title-v1.glb",
+      "bounds": [
+        [
+          -7.550000190734863,
+          -1.0149999856948853,
+          -0.18000000715255737
+        ],
+        [
+          7.550000190734863,
+          1.0149999856948853,
+          0.3244999945163727
+        ]
+      ]
+    },
+    "direction": {
+      "size_bytes": 14548,
+      "triangles": 168,
+      "primitives": 1,
+      "sha256": "b162fc6fd3fb8c20786e0831f834a208a884c8ce3501958e3c6e9c094a6db05b",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "file": "TZ-hangar-direction-v1.glb",
+      "bounds": [
+        [
+          -2.450000047683716,
+          -0.8199999928474426,
+          -0.17000000178813934
+        ],
+        [
+          2.450000047683716,
+          0.8199999928474426,
+          0.2770000100135803
+        ]
+      ]
+    }
+  },
+  "portal_clearance_studs": [
+    11.0,
+    11.0
+  ],
+  "ramp_length_studs": 33.754,
+  "studio_validated": false
+}

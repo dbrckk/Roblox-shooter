@@ -1,6 +1,6 @@
 # TERMINAL ZÉRO : état et réception des assets
 
-- **P0_MODELES : EN_COURS** — toutes les familles indispensables à la première version doivent avoir une source, un GLB vérifié et des pivots ou ancrages documentés.
+- **P0_MODELES : TERMINE** — toutes les familles indispensables ont des sources et exports contrôlés hors moteur. [Fret v3](https://github.com/dbrckk/Roblox-shooter/pull/335) ; [sources et rapports des autres lots](../assets/blender/terminal-zero/README.md). Ce jalon ne valide ni le montage ni le rendu dans Roblox.
 - **P0_STUDIO : EN_COURS** — chaque famille P0 doit être effectivement montée et vérifiée dans une vraie session Studio. La qualité tactile et la performance Android nécessitent un essai d’appareil séparé.
 
 Ne changer un état en `TERMINE` qu’en ajoutant le commit ou artefact et les preuves correspondantes. Une validation de structure GLB ou une simulation Luau ne valide pas Studio.
@@ -11,11 +11,11 @@ Ne changer un état en `TERMINE` qu’en ajoutant le commit ou artefact et les p
 | Infectés | 4 GLB, pivots contrôlés : Marcheur, Sprinteur, Cogneur, Brise-quai | Installateur prêt. Monter dans Studio, vérifier animations, atlas et impacts. |
 | Relais, balise et bornes | 3 GLB, corps/lentilles contrôlés | Installateur prêt. Vérifier interactions, visibilité et transitions d’état dans Studio. |
 | Soins, armure et casiers | 3 GLB contrôlés ; un casier réutilisé cinq fois | Montage et plaques reliés au jeu. Confirmer l’import, les prix visibles, les remises et l’absence de nouveaux obstacles dans Studio. |
-| Modules physiques et signalétique finale | 3 GLB contrôlés : Bobine, Cryogivre, Secouriste ; plaques et textes dynamiques déjà en jeu. | Monter les visuels des modules sans bloquer leur sélection. Produire la signalétique finale de la façade avec le lot hangar. |
+| Modules physiques et signalétique finale | 3 GLB contrôlés : Bobine, Cryogivre, Secouriste ; plaques et textes dynamiques déjà en jeu. | Monter les visuels des modules sans bloquer leur sélection. Logo de façade, plaque de direction et signalétique présents dans le lot hangar. |
 | Survivant et bras FPS | Opérateur R6 (2 860 triangles) et paire FPS assortie (812), atlas partagé et pivots vérifiés hors moteur. | Monter sur le R6 et le viewmodel actuels, vérifier le poignet, la visée, le rechargement et la lisibilité mobile dans Studio. |
 | Enveloppes d’arsenal du jeu | Kit de départ : Arc de quai, Veille, Balise à main, chacun en version proche et distante. Casiers : Ronde, Mistral, Onde, Prisme et Horizon, cinq paires proche/distante validées hors moteur. | Monter les habillages sans modifier les règles, vérifier la visée, les poses, la silhouette distante et la lisibilité des offres. |
-| Hangar, passerelles et départ | Structures et collisions natives ; habillage Blender restant | Façades, toit, porte nord et détails de parcours, puis réception dans la carte complète. |
+| Hangar, passerelles et départ | 10 GLB contrôlés : façade, battant, paroi, auvent, quatre habillages de franchissement et deux enseignes. [Rapport](../assets/blender/terminal-zero/TZ-Hangar-v1.validation.json). | Garder les volumes natifs. Vérifier la porte ouverte de 11 × 11, les jointures des rampes/paliers et la lecture des plaques des deux côtés. |
 
-**Estimation de charge, pas une date :** un gros lot de modélisation restant pour le périmètre de base (le hangar et la signalétique), puis une réception groupée dans Studio. Les lots P1/P2 du catalogue sont des extensions : leurs variantes, la vague 10 et la deuxième carte ne bloquent pas la première version. Pas de date de fin fiable tant que l’accès à Studio n’est pas confirmé.
+**Prochain jalon :** monter les assets P0 et faire la réception groupée dans une vraie session Studio. Les lots P1/P2 du catalogue sont des extensions : leurs variantes, la vague 10 et la deuxième carte ne bloquent pas la première version. Pas de date de fin fiable tant que l’accès à Studio n’est pas confirmé.
 
 **Preuves attendues pour clore :** liens des livrables par lot, résultats des validateurs hors moteur, captures et observations de Studio (date, commit, cartes et scénarios parcourus), puis essai Android pour la lisibilité et la tenue du budget. Noter explicitement ce qui n’a pas été vérifié.

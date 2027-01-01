@@ -126,3 +126,27 @@ python3 tools/blender/validate_terminal_racks.py assets/blender/terminal-zero
 ```
 
 [Rapport de vérification](TZ-Casiers-v1.validation.json). Aucun montage en jeu ni test Studio ou mobile confirmé.
+
+## Hangar, franchissements et signalétique v1
+
+| Pièce | Dimensions de montage / rôle | Triangles |
+|---|---|---:|
+| Portail nord | Façade 64 × 16, baie ouverte 11 × 11 sans triangle dans le passage. | 2 544 |
+| Battant indépendant | Habillage fermé 11 × 11, pivot au centre au sol. | 892 |
+| Paroi latérale | Module de 12, à répéter six fois le long de chaque mur de 72. | 540 |
+| Auvent | Module de 12, décor au-dessus du linteau, sans niveau jouable. | 328 |
+| Passerelle | Sous les bords du plateau 64 × 52, sommet physique inchangé. | 1 496 |
+| Rampe | Rives latérales, 10 de large, longueur calculée à partir des deux niveaux. | 704 |
+| Palier | Habillage des deux joues, aligné au plateau de 5 × 5. | 176 |
+| Marche | Contremarche avant d’un giron existant de 18 × 5. | 264 |
+| TERMINAL ZÉRO | Plaque de façade à texte d’identité gravé. | 932 |
+| Plaque de direction | Flèche intégrée, fond neutre pour le texte dynamique. | 168 |
+
+Même atlas 128 px que le kit de départ. Pour placer le portail et le battant, aligner l’origine monde sur le centre de la baie au sol : X=0, Y=0, Z=61 dans la carte native. En glTF, Y vertical et +Z orienté vers la face de revue ; confirmer côté intérieur/extérieur dans Studio. Les pièces de franchissement ont un pivot centré au niveau de la face jouable, les garnitures restent en dessous. Appliquer la même inclinaison que la rampe native ; ne pas créer de collider dérivé du GLB. Plaques centrées sur leur support. Conserver les volumes, la navigation et la logique d’ouverture de la carte. Le battant visuel doit disparaître avec le battant physique ; les messages et signaux d’alimentation restent pilotés par le jeu.
+
+```sh
+blender -b -t 6 --python-exit-code 1 --python tools/blender/generate_terminal_hangar.py -- --out /tmp/terminal-hangar
+python3 tools/blender/validate_terminal_hangar.py assets/blender/terminal-zero
+```
+
+[Rapport de vérification](TZ-Hangar-v1.validation.json). Le validateur compare les dimensions aux plans existants, vérifie chaque triangle du portail par rapport à la baie et vérifie que les garnitures ne dépassent pas la face de circulation. Les images Blender sont des assemblages de revue, pas des captures du jeu.
