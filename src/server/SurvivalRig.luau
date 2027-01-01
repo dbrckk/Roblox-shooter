@@ -1,0 +1,52 @@
+-- Original industrial infected, using a lightweight server-owned R6 rig.
+local Rig = {}
+
+local function part(model, name, size, offset, color, collide)
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.Position, p.Color = name, size, offset, color
+	p.Material = Enum.Material.SmoothPlastic
+	p.CanCollide, p.CanTouch = collide, false
+	p.Massless = name ~= "HumanoidRootPart" and name ~= "Torso"
+	p.Parent = model
+	return p
+end
+local function motor(parent, name, a, b, x, y)
+	local m = Instance.new("Motor6D")
+	m.Name, m.Part0, m.Part1, m.C0, m.C1 = name, a, b, x, y
+	m.Parent = parent
+	return m
+end
+
+function Rig.create(folder, pos, spec, serial)
+	local model = Instance.new("Model")
+	model.Name = "Infecté"
+	model:SetAttribute("IronYardSurvivalEnemy", true)
+	local skin = Color3.fromRGB(119, 137, 108)
+	local uniform = serial % 3 == 0 and Color3.fromRGB(120,74,44) or Color3.fromRGB(64,78,87)
+	local boots = Color3.fromRGB(48,55,59)
+	local root = part(model, "HumanoidRootPart", Vector3.new(2,2,1), pos, boots, false)
+	root.Transparency, root.CanQuery = 1, false
+	local torso = part(model, "Torso", Vector3.new(2,2,1), pos, uniform, true)
+	local head = part(model, "Head", Vector3.new(1.7,1,1), pos + Vector3.new(0,1.5,0), skin, false)
+	motor(root, "RootJoint", root, torso, CFrame.new(), CFrame.new())
+	motor(torso, "Neck", torso, head, CFrame.new(0,1,0), CFrame.new(0,-.5,0))
+	for _, side in ipairs({-1,1}) do
+		local prefix = side == -1 and "Left" or "Right"
+		local arm = part(model, prefix .. " Arm", Vector3.new(1,2,1), pos + Vector3.new(side*1.5,0,0), skin, false)
+		local leg = part(model, prefix .. " Leg", Vector3.new(1,2,1), pos + Vector3.new(side*.5,-2,0), boots, false)
+		motor(torso,prefix.." Shoulder",torso,arm,
+			CFrame.new(side, .5, 0) * CFrame.Angles(-1,0,0), CFrame.new(-side*.5,.5,0))
+		motor(torso,prefix.." Hip",torso,leg,CFrame.new(side*.5,-1,0),CFrame.new(0,1,0))
+	end
+	local hum = Instance.new("Humanoid")
+	hum.BreakJointsOnDeath = false
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.MaxHealth, hum.Health, hum.WalkSpeed = spec.health, spec.health, spec.speed
+	hum.Parent = model
+	model.PrimaryPart = root
+	model.Parent = folder
+	pcall(function() root:SetNetworkOwner(nil) end)
+	return { model = model, humanoid = hum, root = root, head = head, attackAt = 0, pathAt = 0 }
+end
+
+return Rig

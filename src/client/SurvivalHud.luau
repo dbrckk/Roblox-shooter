@@ -1,0 +1,57 @@
+-- Survivor HUD; uses the same server clock as the wave director.
+return function(parent, localPlayer)
+	local label = Instance.new("TextLabel")
+	label.Name = "SurvivalStatus"
+	label.AnchorPoint = Vector2.new(.5,0)
+	label.Position = UDim2.new(.5,0,0,28)
+	label.Size = UDim2.new(.70,0,0,48)
+	label.BackgroundColor3 = Color3.fromRGB(21,29,30)
+	label.BackgroundTransparency = .12
+	label.TextColor3 = Color3.fromRGB(255,217,144)
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBold
+	label.TextWrapped = true
+	label.ZIndex = 12
+	local constraint = Instance.new("UITextSizeConstraint")
+	constraint.MaxTextSize = 19
+	constraint.MinTextSize = 10
+	constraint.Parent = label
+	local rounded = Instance.new("UICorner")
+	rounded.CornerRadius = UDim.new(0,7)
+	rounded.Parent = label
+	label.Parent = parent
+
+	local fr = string.sub(string.lower(localPlayer.LocaleId),1,2) == "fr"
+	local colors = {
+		WAVE = Color3.fromRGB(255,217,144),
+		DEFEAT = Color3.fromRGB(255,159,153),
+		PREPARE = Color3.fromRGB(185,234,212),
+	}
+	task.spawn(function()
+		while label.Parent do
+			local stage = workspace:GetAttribute("IYSurvivalStage")
+			local wave = workspace:GetAttribute("IYSurvivalWave") or 0
+			local remaining = workspace:GetAttribute("IYSurvivalRemaining") or 0
+			local deadline = workspace:GetAttribute("IYSurvivalDeadline") or 0
+			local time = math.max(0,math.ceil(deadline-workspace:GetServerTimeNow()))
+			local points = localPlayer:GetAttribute("IYSurvivalPoints") or 0
+			label.TextColor3 = colors[stage] or colors.WAVE
+			if stage == "PREPARE" then
+				label.Text = (fr and "VAGUE %d DANS %ds" or "WAVE %d IN %ds"):format(wave,time)
+			elseif stage == "WAVE" then
+				local c = localPlayer.Character
+				local h = c and c:FindFirstChildOfClass("Humanoid")
+				if not h or h.Health <= 0 then
+					label.Text = fr and "EN ATTENTE DE LA PROCHAINE VAGUE" or "WAITING FOR THE NEXT WAVE"
+				else
+					label.Text = (fr and "VAGUE %d  ·  %d INFECTÉS  ·  %d PTS" or "WAVE %d  ·  %d INFECTED  ·  %d PTS"):format(wave,remaining,points)
+				end
+			elseif stage == "DEFEAT" then
+				label.Text = (fr and "QUAI PERDU  ·  VAGUE %d  ·  REPRISE DANS %ds" or "YARD LOST  ·  WAVE %d  ·  RESTART IN %ds"):format(wave,time)
+			else
+				label.Text = fr and "IRON YARD  /  SURVIE" or "IRON YARD  /  SURVIVAL"
+			end
+			task.wait(.25)
+		end
+	end)
+end

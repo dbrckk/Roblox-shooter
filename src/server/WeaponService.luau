@@ -238,7 +238,22 @@ local function duelCanFire(player)
         workspace:GetAttribute("IronYardMatchMode"), DuelRoom.combatantCount())
 end
 
+local function survivalMode()
+    return workspace:GetAttribute("IronYardMatchMode") == "SURVIVAL"
+end
+
+local function awardSurvival(player)
+    player:SetAttribute("IYSurvivalPoints", (player:GetAttribute("IYSurvivalPoints") or 0) + 100)
+end
+
 local function canDamage(attacker, targetPlayer, targetCharacter)
+    if survivalMode() then
+        local enemies = workspace:FindFirstChild("IronYardSurvivalEnemies")
+        return enemies ~= nil and workspace:GetAttribute("NeonMatchPhase") == "LIVE"
+            and attacker:GetAttribute("IYSurvivalMember") == true
+            and targetPlayer == nil and targetCharacter.Parent == enemies
+            and targetCharacter:GetAttribute("IronYardSurvivalEnemy") == true
+    end
     if PracticeMode.active(attacker) then
         return PracticeRange.ownsTarget(attacker, targetCharacter)
     end
@@ -286,7 +301,7 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
     if targetHumanoid.Health >= healthBefore then return false end
 
     local killed = targetHumanoid.Health <= 0
-    if weaponId ~= "Frag" and not PracticeMode.active(attacker) then
+    if weaponId ~= "Frag" and not survivalMode() and not PracticeMode.active(attacker) then
         Profile.add(attacker, "Hits", 1, config.kind == "Raycast")
     end
     sendFeedback(attacker, {
@@ -301,7 +316,9 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
         distance = origin and (raycastResult.Position - origin).Magnitude or 0,
     })
 
-    if killed and not PracticeMode.active(attacker) then
+    if killed and survivalMode() then
+        awardSurvival(attacker)
+    elseif killed and not PracticeMode.active(attacker) then
         local stats = attacker:FindFirstChild("leaderstats")
         local kills = stats and stats:FindFirstChild("Eliminations")
         DeathNotice.record(targetCharacter, attacker.DisplayName, weaponId, headshot,
@@ -475,7 +492,7 @@ local function canFire(player, weaponId, config)
     end
     state.lastFireAt[weaponId] = now
     state.lastAcceptedShotAt = now
-    if not PracticeMode.active(player) then
+    if not survivalMode() and not PracticeMode.active(player) then
         Profile.add(player, "Shots", 1, config.kind == "Raycast" or config.kind == "Pellet")
     end
     state.nextGlobalFireAt = WeaponConfig.nextGlobalFireAt(weaponId, now)
@@ -625,7 +642,9 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
                     confirmedHit = entry
                 end
             end
-            if killed and not PracticeMode.active(player) then
+            if killed and survivalMode() then
+                awardSurvival(player)
+            elseif killed and not PracticeMode.active(player) then
                 DeathNotice.record(entry.model, player.DisplayName, weaponId, entry.headshots > 0,
                     player.Character and player.Character:FindFirstChild("HumanoidRootPart")
                         and player.Character.HumanoidRootPart.Position or nil)
@@ -648,7 +667,7 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
     end
     PracticeRange.record(player, weaponId, 1, confirmedHit and 1 or 0, targetsDown)
     -- One local cue per shell, even when it damages several opponents.
-    if confirmedHit and not PracticeMode.active(player) then Profile.add(player, "Hits", 1, true) end
+    if confirmedHit and not survivalMode() and not PracticeMode.active(player) then Profile.add(player, "Hits", 1, true) end
     if confirmedHit then
         local entry = confirmedHit
         sendFeedback(player, {

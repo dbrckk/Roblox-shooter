@@ -254,7 +254,9 @@ local function buildArena(folder)
     signText.Font = Enum.Font.GothamBold
     signText.TextScaled = true
     signText.TextWrapped = true
-    signText.Text = "IRON YARD\nFREIGHT TERMINAL\nFIRST TO 15 ELIMINATIONS"
+    signText.Text = workspace:GetAttribute("IronYardMatchMode") == "SURVIVAL"
+        and "IRON YARD\nTERMINAL SURVIVAL\nHOLD OUT AGAINST THE INFECTED"
+        or "IRON YARD\nFREIGHT TERMINAL\nFIRST TO 15 ELIMINATIONS"
     signText.TextColor3 = P.pale
     signText.Parent = signGui
 end

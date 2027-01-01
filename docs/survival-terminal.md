@@ -1,0 +1,18 @@
+# IRON YARD : Survie au terminal
+
+Branche de développement PvE, indépendante du jeu publié. Ambiance et contenu originaux : une équipe de 1 à 8 joueurs défend un terminal industriel contre des infectés. La difficulté monte par vagues. Les joueurs éliminés peuvent revenir entre deux vagues ; si l’équipe tombe ou dépasse le temps de vague, elle repart de la vague 1. Les éliminations donnent 100 points de manche, sans XP ou classement PvP. Le poste de soins dépense 200 points et rend jusqu’à 45 PV.
+
+## Charger les six modèles industriels
+
+Dans une copie locale du jeu, importer les quatre GLB ajustés et les deux variantes de palette. Placer les MeshParts ou Models, nommés comme les fichiers sans leur extension, dans `ServerStorage.IRON_YARD_FittedInputs`. Le serveur aligne les visuels sur les huit conteneurs et cinq palettes existants. Les collisions, tailles et positions de la carte ne sont pas modifiées. Sans modèles importés ou si les dimensions sont invalides, le décor natif reste en place.
+
+Vérifier `IYFittedVisualState` sur Workspace : `ACTIVE` confirme le placement serveur des visuels présents dans la copie ; `NATIVE_FALLBACK` indique que le décor natif est utilisé. Le code n’attribue aucun ID Roblox fictif et ne crée aucun asset dans le compte.
+
+## Jalon Studio
+
+- Démarrer en solo puis à deux clients ; vérifier l’entrée en vague 1 et le passage en vague 2.
+- Confirmer dégâts contre les infectés, absence de dégâts alliés, réapparition entre vagues et reprise après défaite.
+- Vérifier le nombre d’ennemis actifs, la navigation autour des obstacles, le soin et le HUD mobile.
+- Importer les six fichiers et vérifier le rendu des surfaces depuis les deux clients. Pas de publication à ce stade.
+
+Aucun modèle, son, nom de carte ou visuel n’est repris de Call of Duty.

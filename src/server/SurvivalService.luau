@@ -1,0 +1,255 @@
+-- Authoritative co-op wave scheduler. Clients only read replicated status.
+local Players = game:GetService("Players")
+local Pathfinding = game:GetService("PathfindingService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Plan = require(Shared.SurvivalPlan)
+local Rig = require(script.Parent.SurvivalRig)
+local Service = {}
+
+local folder, started
+local members, enemies, loading = {}, {}, {}
+local pathJobs, serial, cursor = 0, 0, 0
+local pads = {}
+for _, offset in ipairs({-133, -68, 0, 68, 133}) do
+	table.insert(pads, Vector3.new(offset,3.3,-156))
+	table.insert(pads, Vector3.new(offset,3.3,156))
+	table.insert(pads, Vector3.new(-156,3.3,offset))
+	table.insert(pads, Vector3.new(156,3.3,offset))
+end
+
+local function status(phase, detail, wave, left, untilTime)
+	workspace:SetAttribute("IYSurvivalStage",detail)
+	workspace:SetAttribute("IYSurvivalWave",wave)
+	workspace:SetAttribute("IYSurvivalRemaining",left)
+	workspace:SetAttribute("IYSurvivalDeadline",untilTime or 0)
+	workspace:SetAttribute("NeonMatchPhase",phase)
+end
+
+local function living()
+	local result = {}
+	for player in pairs(members) do
+		local ch = player.Parent == Players and player.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		if hum and root and hum.Health > 0 then
+			table.insert(result,{character=ch,humanoid=hum,root=root})
+		end
+	end
+	return result
+end
+
+local function preparePlayers(reset)
+	local nextMembers, count = {}, 0
+	local list = Players:GetPlayers()
+	table.sort(list,function(a,b)
+		if (members[a] == true) ~= (members[b] == true) then return members[a] == true end
+		return a.UserId < b.UserId
+	end)
+	for _, player in ipairs(list) do
+		if count >= Plan.MAX_PLAYERS then break end
+		count += 1
+		nextMembers[player] = true
+		player:SetAttribute("IYSurvivalMember",true)
+		if reset then player:SetAttribute("IYSurvivalPoints",0) end
+		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if not loading[player] and (reset or not hum or hum.Health <= 0) then
+			loading[player] = true
+			task.spawn(function()
+				pcall(function()
+					if player.Parent == Players then
+						player:LoadCharacter()
+						if player.Character then player.Character:SetAttribute("NeonSpawnProtectedUntil", workspace:GetServerTimeNow()+3) end
+					end
+				end)
+				loading[player] = nil
+			end)
+		end
+	end
+	members = nextMembers
+end
+
+local spawnOverlap = OverlapParams.new()
+spawnOverlap.RespectCanCollide = true
+spawnOverlap.MaxParts = 1
+local function spawnPosition(team)
+	for _ = 1,#pads do
+		cursor = (cursor % #pads) + 1
+		local pos = pads[cursor]
+		local safe = true
+		for _, t in ipairs(team) do
+			if (t.root.Position - pos).Magnitude < 24 then safe = false; break end
+		end
+		if safe and #workspace:GetPartBoundsInBox(
+			CFrame.new(pos),Vector3.new(4.4,5.6,4.4),spawnOverlap) == 0 then
+			return pos
+		end
+	end
+end
+
+local function planRoute(enemy, dest, now)
+	if enemy.busy or pathJobs >= 2 or now < enemy.pathAt then return end
+	enemy.pathAt = now + 1.9
+	enemy.busy = true
+	pathJobs += 1
+	task.spawn(function()
+		local ok, waypoints = pcall(function()
+			local path = Pathfinding:CreatePath({AgentRadius=1.6, AgentHeight=5, AgentCanJump=true, WaypointSpacing=4})
+			path:ComputeAsync(enemy.root.Position,dest)
+			if path.Status == Enum.PathStatus.Success then return path:GetWaypoints() end
+		end)
+		pathJobs -= 1
+		enemy.busy = false
+		if enemy.model.Parent ~= folder then return end
+		if ok and waypoints and #waypoints >= 2 then
+			enemy.waypoints, enemy.step = waypoints, 2
+		else
+			enemy.waypoints = nil
+		end
+	end)
+end
+
+local function updateEnemy(enemy, team, spec, now)
+	local best, distance = nil, math.huge
+	for _, t in ipairs(team) do
+		local d = (t.root.Position - enemy.root.Position).Magnitude
+		if d < distance then best, distance = t, d end
+	end
+	if not best then return end
+	local params = enemy.sight
+	params.FilterDescendantsInstances = {folder, best.character}
+	local from = enemy.head.Position
+	local direct = not workspace:Raycast(from,best.root.Position-from,params)
+	if direct and distance <= 5 then
+		enemy.humanoid:MoveTo(enemy.root.Position)
+		if now >= enemy.attackAt then
+			enemy.attackAt = now + 1.2
+			local protection = best.character:GetAttribute("NeonSpawnProtectedUntil")
+			if type(protection) ~= "number" or now >= protection then best.humanoid:TakeDamage(spec.damage) end
+		end
+	elseif direct then
+		enemy.waypoints = nil
+		enemy.humanoid:MoveTo(best.root.Position)
+	else
+		planRoute(enemy,best.root.Position,now)
+		local point = enemy.waypoints and enemy.waypoints[enemy.step]
+		if point and (point.Position - enemy.root.Position).Magnitude < 4 then
+			enemy.step += 1
+			point = enemy.waypoints[enemy.step]
+		end
+		if point then
+			if point.Action == Enum.PathWaypointAction.Jump then enemy.humanoid.Jump = true end
+			enemy.humanoid:MoveTo(point.Position)
+		end
+	end
+end
+
+local function clearEnemies()
+	for _, enemy in ipairs(enemies) do enemy.model:Destroy() end
+	enemies = {}
+end
+
+local function runWave(wave, spec)
+	local spawned, nextSpawn = 0, 0
+	local deadline = workspace:GetServerTimeNow()+Plan.TIME_LIMIT
+	status("LIVE","WAVE",wave,spec.enemies,deadline)
+	while true do
+		local now = workspace:GetServerTimeNow()
+		local team = living()
+		if #team == 0 or now >= deadline then return false end
+		for i = #enemies,1,-1 do
+			local e = enemies[i]
+			if e.humanoid.Health <= 0 then
+				e.model:Destroy()
+				table.remove(enemies,i)
+			elseif e.model.Parent ~= folder or e.root.Position.Y < -20 then
+				-- Disappearing rigs do not award kills or clear a wave.
+				e.model:Destroy()
+				table.remove(enemies,i)
+				spawned -= 1
+			else
+				updateEnemy(e,team,spec,now)
+			end
+		end
+		if spawned == spec.enemies and #enemies == 0 then return true end
+		if spawned < spec.enemies and #enemies < spec.activeCap and now >= nextSpawn then
+			local pos = spawnPosition(team)
+			nextSpawn = now + spec.spawnDelay
+			if pos then
+				serial += 1
+				local e = Rig.create(folder,pos,spec,serial)
+				e.sight = RaycastParams.new()
+				e.sight.FilterType = Enum.RaycastFilterType.Exclude
+				e.sight.RespectCanCollide, e.sight.IgnoreWater = true, true
+				table.insert(enemies,e)
+				spawned += 1
+			end
+		end
+		local left = spec.enemies - spawned + #enemies
+		if workspace:GetAttribute("IYSurvivalRemaining") ~= left then
+			workspace:SetAttribute("IYSurvivalRemaining",left)
+		end
+		task.wait(.27)
+	end
+end
+
+local function createAidStation()
+	local station = Instance.new("Part")
+	station.Name = "Survival aid station"
+	station.Anchored, station.CanCollide, station.CanTouch, station.CanQuery = true,false,false,false
+	station.Material, station.Color = Enum.Material.Metal, Color3.fromRGB(72,108,90)
+	station.Size, station.Position = Vector3.new(4.5,3,2), Vector3.new(7,1.5,142)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name, prompt.ObjectText = "AidStation", "POSTE DE SOINS / AID STATION"
+	prompt.ActionText, prompt.MaxActivationDistance, prompt.HoldDuration = "Soins / Heal · 200 PTS", 9, .65
+	prompt.Parent = station
+	prompt.Triggered:Connect(function(player)
+		if members[player] ~= true or workspace:GetAttribute("NeonMatchPhase") ~= "LIVE" then return end
+		local ch = player.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		local points = player:GetAttribute("IYSurvivalPoints") or 0
+		if not hum or not root or hum.Health <= 0 or hum.Health >= hum.MaxHealth
+			or points < 200 or (root.Position-station.Position).Magnitude > 9.5 then return end
+		player:SetAttribute("IYSurvivalPoints",points-200)
+		hum.Health = math.min(hum.MaxHealth,hum.Health+45)
+	end)
+	station.Parent = workspace
+end
+
+function Service.start()
+	if started then return end
+	started = true
+	workspace:SetAttribute("IronYardMatchMode","SURVIVAL")
+	folder = Instance.new("Folder")
+	folder.Name = "IronYardSurvivalEnemies"
+	folder.Parent = workspace
+	createAidStation()
+	Players.PlayerAdded:Connect(function(player) player:SetAttribute("IYSurvivalMember",false) end)
+	Players.PlayerRemoving:Connect(function(player) members[player],loading[player] = nil,nil end)
+	task.spawn(function()
+		local wave = 1
+		while true do
+			clearEnemies()
+			if #Players:GetPlayers() == 0 then
+				wave = 1
+				status("WAITING","WAITING",0,0)
+				task.wait(1)
+			else
+				status("COUNTDOWN","PREPARE",wave,0,workspace:GetServerTimeNow()+Plan.INTERMISSION)
+				preparePlayers(wave == 1)
+				task.wait(Plan.INTERMISSION)
+				local team = living()
+				local ok = #team > 0 and runWave(wave,Plan.forWave(wave,#team))
+				if ok then
+					wave += 1
+				else
+					clearEnemies()
+					status("RESULTS","DEFEAT",wave,0,workspace:GetServerTimeNow()+Plan.RESTART)
+					task.wait(Plan.RESTART)
+					wave = 1
+				end
+			end
+		end
+	end)
+end
+return Service
