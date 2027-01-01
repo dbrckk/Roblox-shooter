@@ -640,6 +640,71 @@ do
 end
 print("PASS: named Studio scenarios do not activate outside Studio")
 '''
+art_source = (root / "src/server/SurvivalEnemyArt.luau").read_text(encoding="utf-8")
+art_body = art_source[art_source.index("local Art = {}"):]
+program += r'''
+do
+    local Plan=require("../src/shared/SurvivalEnemyArtPlan")
+    assert(Plan.calibrationScale(4,4,4,0,0,0,1)==1)
+    assert(Plan.calibrationScale(8,8,8,0,0,0,1)==2)
+    assert(not Plan.calibrationScale(4,5,4,0,0,0,1))
+    assert(not Plan.calibrationScale(4,4,4,0,0,0,-1))
+    assert(not Plan.calibrationScale(4,4,4,.2,0,0,1))
+    assert(not Plan.validPiece(.01,2,2,0,0,0))
+    assert(not Plan.validPiece(1,2,2,0,2,0))
+    local function object(class)
+        local item={children={},attrs={},Transparency=0,Archivable=true}
+        function item:IsA(k) return class==k or k=="BasePart" and class=="MeshPart" end
+        function item:FindFirstChild(name) return self.children[name] end
+        function item:GetChildren() local list={}; for _,c in pairs(self.children) do table.insert(list,c) end; return list end
+        function item:GetDescendants() return self:GetChildren() end
+        function item:GetAttribute(k) return self.attrs[k] end
+        function item:SetAttribute(k,v) self.attrs[k]=v end
+        function item:Destroy() self.dead=true end
+        return item
+    end
+    local function vector(x,y,z)
+        return setmetatable({X=x,Y=y,Z=z},{__mul=function(a,s) return vector(a.X*s,a.Y*s,a.Z*s) end})
+    end
+    local function cf(p)
+        return setmetatable({Position=p,X=p.X,Y=p.Y,Z=p.Z,Rotation=true},{__mul=function(a) return a end})
+    end
+    local CFrame={new=cf}
+    local typeof=function(a) return type(a)=="table" and a.Rotation and "CFrame" or type(a) end
+    local ServerStorage=object("Folder")
+    local cloneCount=0
+    local Instance={new=object}
+    local Art=(function()
+''' + art_body + r'''
+    end)()
+    local rig,root,entry=object("Model"),object("Folder"),object("Folder")
+    root.children.WALKER,ServerStorage.children.TZ_EnemyArt=entry,root
+    entry:SetAttribute("TZArtVersion",1)
+    local missing,missingName
+    for _, plan in ipairs(Plan.PARTS) do
+        local limb,bucket,mesh=object("MeshPart"),object("Folder"),object("MeshPart")
+        limb.CFrame,limb.CanCollide,limb.Name=cf(vector(0,0,0)),true,plan[2]
+        mesh.MeshId,mesh.Size="allowed-test-id",vector(1,1,1)
+        mesh:SetAttribute("TZLimbOffset",cf(vector(0,0,0)))
+        function mesh:Clone()
+            cloneCount+=1
+            local clone=object("MeshPart")
+            clone.Size=self.Size
+            return clone
+        end
+        rig.children[plan[2]],entry.children[plan[2]],bucket.children.mesh=limb,bucket,mesh
+        missing,missingName=bucket,plan[2]
+    end
+    entry.children[missingName]=nil
+    assert(not Art.mount(rig,"WALKER",1) and cloneCount==0 and rig.children.Torso.Transparency==0)
+    assert(rig:GetAttribute("TZVisualState")=="NATIVE_FALLBACK")
+    entry.children[missingName]=missing
+    assert(Art.mount(rig,"WALKER",1) and cloneCount==6)
+    assert(rig:GetAttribute("TZVisualState")=="MOUNTED")
+    assert(rig.children.Torso.Transparency==1 and rig.children.Torso.CanCollide)
+end
+print("PASS: calibrated enemy rigs mount atomically and retain original collision on fallback and success")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")

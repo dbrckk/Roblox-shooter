@@ -18,6 +18,7 @@ Utiliser une **copie locale** du dernier `IRON-YARD-Survie.rbxlx` généré par 
 ## Validation normale et preuve
 
 - Retirer les deux attributs puis refaire une manche naturelle, sans points offerts : vague 1, modules, premier secours, et extraction en solo ou en escouade. C’est ce parcours qui sert à mesurer le rythme.
+- Installer les modèles R6 suivant la [procédure des infectés étalonnés](TERMINAL_ZERO_IMPORT_INFECTES.md), puis confirmer `TZVisualState=MOUNTED` pour chaque famille.
 - Importer les six GLB du kit dans `ServerStorage.IRON_YARD_FittedInputs` comme indiqué dans [Survie au terminal](survival-terminal.md). Confirmer `IYFittedVisualState=ACTIVE` puis regarder l’alignement et tester les passages/collisions. Vérifier aussi le décor de secours sans les modèles.
 - Consigner : commit, scénario, nombre de clients, appareil ou préréglage d’écran, temps mesuré et résultat attendu/observé. L’émulateur d’affichage de Studio n’est pas une mesure de FPS sur Redmi 13C.
 - Laisser un cas « non vérifié » si le test moteur ou appareil n’a pas été fait. La compilation et les simulations Luau ne valident pas à elles seules l’affichage, les collisions ou la navigation dans le moteur.

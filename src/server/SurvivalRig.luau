@@ -1,5 +1,6 @@
 -- Original industrial infected, using a lightweight server-owned R6 rig.
 local Rig = {}
+local EnemyArt = require(script.Parent.SurvivalEnemyArt)
 
 local function part(model, name, size, offset, color, collide)
 	local p = Instance.new("Part")
@@ -71,6 +72,7 @@ function Rig.create(folder, pos, spec, serial)
 		-- starts with the same floor clearance.
 		model:PivotTo(CFrame.new(pos + Vector3.new(0,(spec.scale-1)*3,0)))
 	end
+	EnemyArt.mount(model,spec.kind,spec.scale)
 	model.Parent = folder
 	pcall(function() root:SetNetworkOwner(nil) end)
 	return { model = model, humanoid = hum, root = root, head = head, spec = spec, attackAt = 0, pathAt = 0 }

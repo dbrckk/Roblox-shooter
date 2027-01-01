@@ -33,4 +33,4 @@ Chaque livraison garde le générateur ou fichier Blender source, le GLB, les un
 
 **Premier exemplaire :** Brise-quai v1, [GLB, générateur et rapports dans le dépôt](../assets/blender/terminal-zero/README.md). Six pivots et 3 468 triangles vérifiés hors moteur. Le GLB doit être testé dans Studio avant de remplacer le rig visuel actuel.
 
-**Lot suivant produit :** [Marcheur, Sprinteur et Cogneur](../assets/blender/terminal-zero/README.md#infectés-courants-v1). Trois GLB sous 2 000 triangles, six primitives et un atlas embarqué commun de 128 px par personnage, validés hors moteur. L’intégration des quatre infectés dans Studio reste à faire.
+**Lot suivant produit :** [Marcheur, Sprinteur et Cogneur](../assets/blender/terminal-zero/README.md#infectés-courants-v1). Trois GLB sous 2 000 triangles, six primitives et un atlas embarqué commun de 128 px par personnage, validés hors moteur. Le [montage étalonné pour Studio](TERMINAL_ZERO_IMPORT_INFECTES.md) est prêt ; l’import et le rendu actifs des quatre infectés restent à vérifier.
