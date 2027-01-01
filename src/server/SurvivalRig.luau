@@ -20,7 +20,8 @@ end
 
 function Rig.create(folder, pos, spec, serial)
 	local model = Instance.new("Model")
-	model.Name = spec.kind == "BRUISER" and "Infecté lourd"
+	model.Name = spec.kind == "BREAKER" and "Brise-quai"
+		or spec.kind == "BRUISER" and "Infecté lourd"
 		or spec.kind == "SPRINTER" and "Infecté rapide" or "Infecté"
 	model:SetAttribute("IronYardSurvivalEnemy", true)
 	model:SetAttribute("IYSurvivalKind",spec.kind)
@@ -30,6 +31,9 @@ function Rig.create(folder, pos, spec, serial)
 		uniform = Color3.fromRGB(177,96,46)
 	elseif spec.kind == "BRUISER" then
 		uniform = Color3.fromRGB(84,58,112)
+	elseif spec.kind == "BREAKER" then
+		uniform = Color3.fromRGB(97,57,38)
+		skin = Color3.fromRGB(185,141,100)
 	end
 	local boots = Color3.fromRGB(48,55,59)
 	local root = part(model, "HumanoidRootPart", Vector3.new(2,2,1), pos, boots, false)
@@ -45,6 +49,15 @@ function Rig.create(folder, pos, spec, serial)
 		motor(torso,prefix.." Shoulder",torso,arm,
 			CFrame.new(side, .5, 0) * CFrame.Angles(-1,0,0), CFrame.new(-side*.5,.5,0))
 		motor(torso,prefix.." Hip",torso,leg,CFrame.new(side*.5,-1,0),CFrame.new(0,1,0))
+	end
+	if spec.kind=="BREAKER" then
+		for _, sign in ipairs({-1,1}) do
+			local plate = part(model,"Breaker shoulder plate",Vector3.new(.58,.42,1.14),
+				torso.Position+Vector3.new(sign*.81,.82,0),Color3.fromRGB(246,175,84),false)
+			plate.CanQuery,plate.CanTouch,plate.Massless = false,false,true
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0,weld.Part1,weld.Parent = torso,plate,plate
+		end
 	end
 	local hum = Instance.new("Humanoid")
 	hum.BreakJointsOnDeath = false

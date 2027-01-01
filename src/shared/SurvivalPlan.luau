@@ -48,6 +48,12 @@ end
 
 function Plan.enemyFor(wave, ordinal, base)
 	local surge = Plan.isSurge(wave)
+	if surge and ordinal==5 then
+		return {kind="BREAKER",health=math.min(380,math.floor(base.health*2.35)),
+			speed=base.speed*.69,damage=math.min(37,base.damage),
+			attackDelay=1.6,windup=.70,scale=1.32,
+			shockwave=math.min(42,base.damage+11)}
+	end
 	if wave >= 4 and ordinal % (surge and 4 or 7) == 0 then
 		return { kind = "BRUISER", health = math.min(380, math.floor(base.health * 1.65)),
 			speed = base.speed * .72, damage = math.min(43, base.damage + 8),
@@ -62,7 +68,16 @@ function Plan.enemyFor(wave, ordinal, base)
 		attackDelay = 1.2, windup = .45, scale = 1 }
 end
 
+Plan.SHOCK_RADIUS = 10
+Plan.SHOCK_WINDUP = 1.35
+Plan.SHOCK_RECOVERY = 4
+
+function Plan.shockwaveWithin(dx,dy,dz)
+	return math.abs(dy)<=5 and dx*dx+dz*dz<=Plan.SHOCK_RADIUS^2
+end
+
 function Plan.reward(kind)
+	if kind == "BREAKER" then return 240 end
 	if kind == "BRUISER" then return 160 end
 	if kind == "SPRINTER" then return 120 end
 	return 100

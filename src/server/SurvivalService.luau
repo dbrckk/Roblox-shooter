@@ -6,6 +6,7 @@ local Plan = require(Shared.SurvivalPlan)
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
 local Gate = require(script.Parent.SurvivalGate)
+local Shockwave = require(script.Parent.SurvivalShockwave)
 local Rig = require(script.Parent.SurvivalRig)
 local Wayfinding = require(script.Parent.SurvivalWayfinding)
 local Rescue = require(script.Parent.SurvivalRescue)
@@ -254,6 +255,11 @@ local function updateEnemy(enemy, team, now)
 	end
 	if current and currentDistance <= distance + 8 then best,distance = current,currentDistance end
 	local direct = best and hasSight(enemy,best)
+	if spec.shockwave and Shockwave.update(enemy,team,best,direct,now,rescue) then
+		-- An intentional wind-up must never look like stuck navigation.
+		noteProgress(enemy,now,distance)
+		return
+	end
 	local target = enemy.windupUntil and locked or (not enemy.windupUntil and best or nil)
 	local inReach = target ~= nil and (target.root.Position-enemy.root.Position).Magnitude <= 5
 		and ((target == best and direct) or (target ~= best and hasSight(enemy,target)))
@@ -307,6 +313,7 @@ local function runWave(wave, spec)
 	rescue:beginWave()
 	waveReentries, nextReentryAt = 0,0
 	workspace:SetAttribute("IYSurvivalReentries",0)
+	workspace:SetAttribute("IYBreakerArrivalUntil",nil)
 	local deadline = workspace:GetServerTimeNow()+Plan.TIME_LIMIT
 	status("LIVE","WAVE",wave,spec.enemies,deadline)
 	while true do
@@ -346,6 +353,7 @@ local function runWave(wave, spec)
 				e.sight.FilterType = Enum.RaycastFilterType.Exclude
 				e.sight.RespectCanCollide, e.sight.IgnoreWater = true, true
 				table.insert(enemies,e)
+				if e.spec.kind=="BREAKER" then workspace:SetAttribute("IYBreakerArrivalUntil",now+4) end
 				spawned += 1
 			end
 		end

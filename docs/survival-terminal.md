@@ -8,6 +8,8 @@ Toutes les cinq vagues, la balise au point de départ offre une extraction optio
 
 Les attaques sont annoncées par un mouvement des bras, plus lent chez les infectés lourds. Les dégâts sont vérifiés après le geste : sortir de la portée, se couvrir ou rompre le suivi de la cible fait manquer le coup. L’animation des membres reste une présentation locale ; la tête et le torse restent alignés sur les volumes de combat.
 
+Le Brise-quai apparaît à partir de la vague 5, à raison d’un seul par assaut. Plus grand et lent, il annonce une onde par un disque au sol fixe pendant 1,35 s au minimum. Sortir du disque, changer de niveau ou mettre une couverture entre soi et le centre évite l’onde. Éliminer le Brise-quai avant l’impact annule l’attaque.
+
 Deux relais A/B peuvent être rétablis dans n’importe quel ordre. Le courant est alors rétabli pour toute l’équipe jusqu’à la fin de la manche : soins à 150 points, armure à 250. Avant cela, les deux services restent disponibles au tarif normal. La remise se calcule au moment de l’achat, côté serveur.
 
 Le second relais ouvre aussi le passage nord à travers la cloison du hangar. La porte laisse passer les joueurs et les infectés, et le contournement reste praticable hors courant. Le prix des postes ne dépend pas du franchissement. La porte attend qu’aucun joueur n’occupe le seuil avant de se refermer au début d’une nouvelle manche.

@@ -431,6 +431,78 @@ do
 end
 print("PASS: warehouse gate split, clear corridor and non-blocking reset")
 '''
+shock_src = (root / "src/server/SurvivalShockwave.luau").read_text(encoding="utf-8")
+shock_body = shock_src[shock_src.index("function Shockwave.update("):]
+program += r'''
+do
+    for wave=1,20 do
+        for crew=1,8 do
+            local spec=Plan.forWave(wave,crew)
+            local count=0
+            for i=1,spec.enemies do
+                local e=Plan.enemyFor(wave,i,spec)
+                if e.kind=="BREAKER" then count+=1;assert(i==5 and e.shockwave and e.speed<spec.speed) end
+            end
+            assert(count==(wave%5==0 and 1 or 0))
+        end
+    end
+    local Shockwave={}
+    local function v(x,y,z)
+        return setmetatable({X=x,Y=y,Z=z,Magnitude=math.sqrt(x*x+y*y+z*z)},{
+            __add=function(a,b) return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end,
+            __sub=function(a,b) return v(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end,
+        })
+    end
+    local Vector3={new=v}
+    local Enum={RaycastFilterType={Include="Include"}}
+    local RaycastParams={new=function() return {} end}
+    local floor=true
+    local workspace={FindFirstChild=function() return {} end,Raycast=function(_,from,offset,params)
+        if params.FilterType=="Include" then return floor and {Normal=v(0,1,0),Position=v(from.X,0,from.Z)} or nil end
+        return offset.Z>3 and {} or nil
+    end}
+    local labels={}
+    local enemy={root={Position=v(0,3.8,0)},sight={},spec={shockwave=32},attackAt=0,
+        model={Parent={},SetAttribute=function(_,k,val) labels[k]=val end},
+        humanoid={Health=243,MoveTo=function() end}}
+    local marker
+    local function mark(_,point)
+        marker={point=point,Destroy=function(self) self.dead=true end}
+        return marker
+    end
+    local list={}
+    local rescue={hit=function(_,t,damage) assert(damage==32); list[t.player]=true end,
+        isDown=function(_,p) return p=="down" end}
+    local function member(name,x,y,z,shield)
+        return {player=name,root={Position=v(x,y,z)},humanoid={Health=100},
+            character={GetAttribute=function() return shield end}}
+    end
+    local update=(function()
+''' + shock_body + r'''
+    end)().update
+    local best=member("hit",5,3,0)
+    local exit=member("exit",2,3,0)
+    local team={best,exit,member("wall",0,3,4),member("up",0,10,0),
+        member("shield",2,3,0,110),member("down",2,3,0)}
+    floor=false
+    assert(not update(enemy,team,best,true,100,rescue))
+    floor=true
+    assert(update(enemy,team,best,true,100,rescue))
+    assert(marker.point.Y==0 and labels.IYAttackWindupUntil==101.35)
+    exit.root.Position=v(10.01,3,0)
+    assert(update(enemy,team,best,true,101.34,rescue) and next(list)==nil)
+    enemy.root.Position=v(40,3.8,0)
+    assert(update(enemy,team,best,true,101.35,rescue))
+    assert(marker.dead and list.hit and not list.exit and not list.wall and not list.up and not list.shield and not list.down)
+    enemy.root.Position=v(0,3.8,0)
+    assert(not update(enemy,team,best,true,105.34,rescue))
+    assert(update(enemy,team,best,true,105.35,rescue))
+    enemy.humanoid.Health=0
+    table.clear(list)
+    assert(update(enemy,team,best,true,107,rescue) and marker.dead and next(list)==nil)
+end
+print("PASS: one wave-five breaker, fixed telegraph, cover and range, expiry and cancellation")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")
