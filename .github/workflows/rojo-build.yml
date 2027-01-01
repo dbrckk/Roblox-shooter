@@ -352,6 +352,23 @@ jobs:
       - name: Build place
         run: ./rojo build default.project.json -o iron-yard.rbxlx
 
+      - name: Assemble Terminal Zero Studio kit
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./luau-compile tools/blender/install_terminal_studio.luau >/dev/null
+          python3 tools/blender/package_terminal_studio.py studio \
+            --source assets/blender/terminal-zero --place iron-yard.rbxlx \
+            --revision "$(git rev-parse HEAD)" --out Terminal-Zero-Kit-Montage-Studio.zip
+
+      - name: Upload Terminal Zero Studio import kit
+        uses: actions/upload-artifact@v4
+        with:
+          name: terminal-zero-studio
+          path: Terminal-Zero-Kit-Montage-Studio.zip
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload playable Roblox Studio place
         uses: actions/upload-artifact@v4
         with:

@@ -1,5 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = require(ReplicatedStorage:WaitForChild("Shared").SurvivalModules)
+local Thumbnail = require(script.Parent.SurvivalModuleThumbnail)
 
 return function(parent,player)
 	local remote = ReplicatedStorage:WaitForChild("SurvivalModuleChoice",10)
@@ -89,6 +90,18 @@ return function(parent,player)
 					local owned = Modules.has(player,id)
 					card.button.Active,card.button.Selectable = not owned,not owned
 					card.button.AutoButtonColor = not owned
+					local wide = card.button.AbsoluteSize.X>=290
+					if wide and not card.art and not card.artCheckedThisOffer then
+						card.art = Thumbnail.mount(id,card.button)
+						card.artCheckedThisOffer = true
+					end
+					local hasArt = wide and card.art~=nil
+					if card.art then card.art.Visible=hasArt end
+					if card.hadArt~=hasArt then
+						card.hadArt=hasArt
+						card.heading.Size=UDim2.new(1,hasArt and -60 or -16,0,18)
+						card.detail.Size=UDim2.new(1,hasArt and -60 or -16,0,24)
+					end
 					local chosen = fr and "Déjà équipé" or "Already equipped"
 					local combo = n==2 and ((id=="COIL" and Modules.has(player,"FROST"))
 						or (id=="FROST" and Modules.has(player,"COIL")))
@@ -96,6 +109,8 @@ return function(parent,player)
 							and (fr and "Active la synergie Surtension froide." or "Enables the Cold Surge synergy.")
 						or (fr and card.data.detailFr or card.data.detailEn)
 				end
+			else
+				for _,card in pairs(cards) do card.artCheckedThisOffer=false end
 			end
 			task.wait(.15)
 		end

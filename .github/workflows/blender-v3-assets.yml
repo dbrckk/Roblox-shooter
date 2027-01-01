@@ -66,3 +66,17 @@ jobs:
           path: ${{ runner.temp }}/iy-v3-pallets
           if-no-files-found: error
           retention-days: 7
+
+      - name: Assemble validated Terminal Zero freight pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/blender/package_terminal_studio.py freight \
+            --fitted "$RUNNER_TEMP/iy-v3-fitted" --pallets "$RUNNER_TEMP/iy-v3-pallets" \
+            --revision "$(git rev-parse HEAD)" --out Terminal-Zero-Fret-Studio.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terminal-zero-fret-studio
+          path: Terminal-Zero-Fret-Studio.zip
+          if-no-files-found: error
+          retention-days: 7

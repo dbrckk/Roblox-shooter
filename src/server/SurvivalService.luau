@@ -683,6 +683,7 @@ function Service.start()
 			return false
 		end)
 	Records.start()
+	require(script.Parent.SurvivalModuleArt).prepare()
 	ModuleService.start()
 	Replay.start()
 	createStations()
