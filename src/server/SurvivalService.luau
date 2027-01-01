@@ -5,6 +5,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalPlan)
 local Rig = require(script.Parent.SurvivalRig)
 local Rescue = require(script.Parent.SurvivalRescue)
+local Records = require(script.Parent.SurvivalRecords)
 local Service = {}
 
 local folder, started, rescue
@@ -461,6 +462,7 @@ local function rewardWave(wave)
 	local bonus = Plan.clearBonus(wave)
 	for _, t in ipairs(living()) do
 		local player = t.player
+		Records.note(player,wave,false)
 		player:SetAttribute("IYSurvivalLastWaveAward",bonus)
 		player:SetAttribute("IYSurvivalPoints",(player:GetAttribute("IYSurvivalPoints") or 0)+bonus)
 	end
@@ -550,6 +552,7 @@ function Service.start()
 			end
 			return false
 		end)
+	Records.start()
 	createStations()
 	createKitRacks()
 	createRelays()
@@ -579,6 +582,10 @@ function Service.start()
 					rescue:finish(true)
 					rewardWave(wave)
 					if Plan.isEvacuationWave(wave) and offerEvacuation(wave) then
+						for _, t in ipairs(living()) do
+							if inEvacuation(t.root) then Records.note(t.player,wave,true) end
+						end
+						Records.flushRound()
 						status("RESULTS","EXTRACTED",wave,0,workspace:GetServerTimeNow()+Plan.RESTART)
 						task.wait(Plan.RESTART)
 						wave = 1
@@ -587,6 +594,7 @@ function Service.start()
 					end
 				else
 					rescue:finish(false)
+					Records.flushRound()
 					clearEnemies()
 					status("RESULTS","DEFEAT",wave,0,workspace:GetServerTimeNow()+Plan.RESTART)
 					task.wait(Plan.RESTART)

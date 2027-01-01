@@ -14,6 +14,8 @@ Le repère HUD privilégie l’extraction pendant sa fenêtre et un allié à te
 
 Un infecté qui ne progresse plus recalcule son itinéraire, puis peut reprendre depuis un point libre hors de la vue proche de l’équipe. Le déplacement ne compte pas comme une élimination, ne soigne pas l’infecté et est suspendu s’il vient d’être touché. `IYSurvivalReentries` indique combien de reprises ont eu lieu dans la vague pour vérifier le comportement dans Studio.
 
+Le bilan affiche le nombre de vagues tenues et le record personnel. Les meilleurs scores de vague et d’extraction utilisent un DataStore séparé des statistiques PvP dans une expérience publiée. Les records sont sauvegardés aux jalons et à la fin de la manche ou au départ du joueur ; aucun score inférieur n’écrase un record supérieur. En Studio ou si l’enregistrement échoue, l’interface indique un record de session.
+
 ## Charger les six modèles industriels
 
 Dans une copie locale du jeu, importer les quatre GLB ajustés et les deux variantes de palette. Placer les MeshParts ou Models, nommés comme les fichiers sans leur extension, dans `ServerStorage.IRON_YARD_FittedInputs`. Le serveur aligne les visuels sur les huit conteneurs et cinq palettes existants. Les collisions, tailles et positions de la carte ne sont pas modifiées. Sans modèles importés ou si les dimensions sont invalides, le décor natif reste en place.

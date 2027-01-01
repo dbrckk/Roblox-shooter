@@ -157,4 +157,19 @@ end
 function Plan.safeReentry(distance, occluded)
 	return distance >= 30 and (occluded or distance >= Plan.NAV_VISIBLE_LIMIT)
 end
+local function recordWave(value)
+	if type(value) ~= "number" or value ~= value or value < 0 or value == math.huge then return 0 end
+	return math.min(10000,math.floor(value))
+end
+
+function Plan.mergeRecord(a,b)
+	a = type(a) == "table" and a or {}
+	b = type(b) == "table" and b or {}
+	local extracted = math.max(recordWave(a.extracted),recordWave(b.extracted))
+	return {cleared=math.max(recordWave(a.cleared),recordWave(b.cleared),extracted),extracted=extracted}
+end
+
+function Plan.recordDirty(current,saved)
+	return current.cleared > saved.cleared or current.extracted > saved.extracted
+end
 return Plan

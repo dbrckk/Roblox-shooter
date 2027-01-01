@@ -56,6 +56,11 @@ return function(parent, localPlayer, cycleKit)
 			local armor = localPlayer:GetAttribute("IYSurvivalArmor") or 0
 			local waveAward = localPlayer:GetAttribute("IYSurvivalLastWaveAward") or 0
 			local power = workspace:GetAttribute("IYSurvivalPowerCount") or 0
+			local record = localPlayer:GetAttribute("IYSurvivalBestCleared") or 0
+			local recordState = localPlayer:GetAttribute("IYSurvivalRecordStatus")
+			local sessionOnly = recordState == "LOCAL" or recordState == "OFFLINE"
+			local recordText = (sessionOnly and (fr and "RECORD SESSION %d" or "SESSION BEST %d")
+				or (fr and "RECORD %d" or "BEST %d")):format(record)
 			local kit = (fr and "%d PTS · PROT. %d · RÉSEAU %d/2" or "%d PTS · ARMOR %d · GRID %d/2"):format(points,armor,power)
 			label.TextColor3 = colors[stage] or colors.WAVE
 			if stage == "PREPARE" then
@@ -96,8 +101,12 @@ return function(parent, localPlayer, cycleKit)
 			elseif stage == "EXTRACTED" then
 				label.TextColor3 = Color3.fromRGB(164,245,219)
 				label.Text = (fr and "ÉQUIPE EXTRAITE  ·  VAGUE %d" or "SQUAD EXTRACTED  ·  WAVE %d"):format(wave)
+					.. "\n" .. (fr and "MEILLEURE EXTRACTION %d" or "BEST EXTRACTION %d")
+						:format(localPlayer:GetAttribute("IYSurvivalBestExtraction") or wave)
+					.. (sessionOnly and " · SESSION" or "")
 			elseif stage == "DEFEAT" then
-				label.Text = (fr and "QUAI PERDU  ·  VAGUE %d  ·  REPRISE DANS %ds" or "YARD LOST  ·  WAVE %d  ·  RESTART IN %ds"):format(wave,time)
+				label.Text = (fr and "QUAI PERDU  ·  %d VAGUES TENUES" or "YARD LOST  ·  %d WAVES CLEARED"):format(math.max(0,wave-1))
+					.. ("\n%s · %ds"):format(recordText,time)
 			else
 				label.Text = fr and "IRON YARD  /  SURVIE" or "IRON YARD  /  SURVIVAL"
 			end
