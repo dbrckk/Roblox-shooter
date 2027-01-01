@@ -5,14 +5,24 @@ import json
 import struct
 from pathlib import Path
 
-from check_industrial_fit import TARGETS
+from check_industrial_fit import TARGETS, inspect
 
 def require(condition, message):
     if not condition:
         raise ValueError(message)
 
-def validate(root, fitted=False):
-    if fitted:
+def validate(root, fitted=False, pallets=False):
+    if pallets:
+        targets = dict.fromkeys(('wrapped_freight', 'steel_cage'), TARGETS['crate'])
+        catalog = json.loads((root / 'pallet-catalog.json').read_text())
+        require(set(catalog) == set(targets), 'pallet catalog slot mismatch')
+        rows = [catalog[slot] for slot in targets]
+        for slot, row in zip(targets, rows):
+            name = f'iy_v3_fitted_{slot}.glb'
+            require(row['file'] == name and tuple(row['target_studs_xyz']) == targets[slot],
+                    f'{slot}: unexpected filename or target dimensions')
+            require(inspect(root / name, targets[slot])['passes'], f'{slot}: fit check failed')
+    elif fitted:
         catalog = json.loads((root / "fit-catalog.json").read_text())
         require(set(catalog) == set(TARGETS), "fitted catalog slot mismatch")
         rows = [catalog[slot] for slot in TARGETS]
@@ -76,6 +86,8 @@ def validate(root, fitted=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("--fitted", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--fitted", action="store_true")
+    mode.add_argument("--pallets", action="store_true")
     args = parser.parse_args()
-    validate(args.root, fitted=args.fitted)
+    validate(args.root, fitted=args.fitted, pallets=args.pallets)

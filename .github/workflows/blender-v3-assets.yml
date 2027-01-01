@@ -44,3 +44,13 @@ jobs:
           path: ${{ runner.temp }}/iy-v3-fitted
           if-no-files-found: error
           retention-days: 7
+      - name: Generate the two pallet variants
+        run: blender -b --factory-startup --threads 2 --python-use-system-env --python-exit-code 1 --python tools/blender/generate_fitted_industrial_pack.py -- --pallet-variants --output-dir "$RUNNER_TEMP/iy-v3-pallets"
+      - name: Validate pallet fit, materials and export integrity
+        run: python3 tools/blender/validate_textured_pack_v3.py --pallets "$RUNNER_TEMP/iy-v3-pallets"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iron-yard-v3-pallet-variants
+          path: ${{ runner.temp }}/iy-v3-pallets
+          if-no-files-found: error
+          retention-days: 7

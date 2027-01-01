@@ -3,6 +3,7 @@
 --    ReplicatedStorage.IRON_YARD_FittedInputs with names matching their GLB basenames.
 -- 2. Start a Studio play test. Use the CLIENT Command Bar and paste this file.
 -- 3. To restore the original appearance: workspace.IRON_YARD_InPlaceReview:Destroy()
+-- Optionally include both pallet variants; with neither, the four-file pack still works.
 -- No uploads or server changes. Never save the input folder to the live place.
 local RunService = game:GetService("RunService")
 assert(RunService:IsStudio() and RunService:IsRunning() and RunService:IsClient(),
@@ -26,7 +27,7 @@ local function near(a, b)
 	return math.abs(a / b - 1) <= tolerance
 end
 
-for slot, expected in pairs(expectedSizes) do
+local function loadSource(slot, expected, required)
 	local name = "iy_v3_fitted_" .. slot
 	local part = nil
 	for _, child in ipairs(inputs:GetChildren()) do
@@ -35,12 +36,22 @@ for slot, expected in pairs(expectedSizes) do
 			part = child
 		end
 	end
+	if not part and not required then return false end
 	assert(part and part:IsA("MeshPart") and part.Archivable, "Missing archivable MeshPart: " .. name)
 	local k = expected.X / part.Size.X
 	assert(near(part.Size.Y * k, expected.Y) and near(part.Size.Z * k, expected.Z),
 		"Imported proportions do not match: " .. name)
 	sources[slot] = { instance = part, size = part.Size * k }
+	return true
 end
+for slot, expected in pairs(expectedSizes) do
+	loadSource(slot, expected, true)
+end
+local wrapped = loadSource("wrapped_freight", expectedSizes.crate, false)
+local cage = loadSource("steel_cage", expectedSizes.crate, false)
+assert(wrapped == cage, "Import both optional pallet variants, or neither")
+-- Match PalletVisualPlan.STYLE_BY_INDEX on the existing five collider names.
+local palletSlots = { "crate", "wrapped_freight", "steel_cage", "crate", "wrapped_freight" }
 
 -- MapService.buildArena creates these direct children and supplies their authoritative CFrames.
 local placements, hidden, names = {}, {}, {}
@@ -48,7 +59,7 @@ local containerKeys, palletKeys = {}, {}
 local containerCount, crateCount = 0, 0
 for _, part in ipairs(arena:GetChildren()) do
 	local containerKey = part.Name:match("^CONTAINER / (%-?%d+:%-?%d+)$")
-	local crateKey = part.Name:match("^INDUSTRIAL / pallet stack (%d+)$")
+	local crateKey = part.Name:match("^INDUSTRIAL / pallet stack ([1-5])$")
 	if containerKey or crateKey then
 		assert(part:IsA("BasePart") and part.Anchored and part.CanCollide
 			and part:GetAttribute("MantleTarget") == true, "Unexpected collider: " .. part.Name)
@@ -66,10 +77,12 @@ for _, part in ipairs(arena:GetChildren()) do
 			containerKeys[containerKey] = true
 			containerCount = containerCount + 1
 		else
-			palletKeys[string.format("IY-%02d", tonumber(crateKey))] = true
+			local index = tonumber(crateKey)
+			palletKeys[string.format("IY-%02d", index)] = true
+			if wrapped then slot = palletSlots[index] end
 			crateCount = crateCount + 1
 		end
-		local expected = expectedSizes[slot]
+		local expected = expectedSizes[slot] or expectedSizes.crate
 		assert(near(part.Size.X, expected.X) and near(part.Size.Y, expected.Y)
 			and near(part.Size.Z, expected.Z), "Arena collider dimensions changed: " .. part.Name)
 		hidden[part] = part.LocalTransparencyModifier
