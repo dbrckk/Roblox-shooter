@@ -4,9 +4,10 @@ local Pathfinding = game:GetService("PathfindingService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalPlan)
 local Rig = require(script.Parent.SurvivalRig)
+local Rescue = require(script.Parent.SurvivalRescue)
 local Service = {}
 
-local folder, started
+local folder, started, rescue
 local members, enemies, loading = {}, {}, {}
 local pathJobs, serial, cursor = 0, 0, 0
 local pads = {}
@@ -32,8 +33,8 @@ local function living()
 		local ch = player.Parent == Players and player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		local root = ch and ch:FindFirstChild("HumanoidRootPart")
-		if hum and root and hum.Health > 0 then
-			table.insert(result,{character=ch,humanoid=hum,root=root})
+		if hum and root and hum.Health > 0 and not rescue:isDown(player) then
+			table.insert(result,{player=player,character=ch,humanoid=hum,root=root})
 		end
 	end
 	return result
@@ -114,7 +115,7 @@ local function updateEnemy(enemy, team, now)
 	local best, distance = nil, math.huge
 	for _, t in ipairs(team) do
 		local d = (t.root.Position - enemy.root.Position).Magnitude
-		if d < distance then best, distance = t, d end
+		if d < distance and not rescue:isDown(t.player) and t.humanoid.Health > 0 then best, distance = t, d end
 	end
 	if not best then return end
 	local params = enemy.sight
@@ -126,7 +127,7 @@ local function updateEnemy(enemy, team, now)
 		if now >= enemy.attackAt then
 			enemy.attackAt = now + spec.attackDelay
 			local protection = best.character:GetAttribute("NeonSpawnProtectedUntil")
-			if type(protection) ~= "number" or now >= protection then best.humanoid:TakeDamage(spec.damage) end
+			if type(protection) ~= "number" or now >= protection then rescue:hit(best,spec.damage,now) end
 		end
 	elseif direct then
 		enemy.waypoints = nil
@@ -156,6 +157,7 @@ local function runWave(wave, spec)
 	status("LIVE","WAVE",wave,spec.enemies,deadline)
 	while true do
 		local now = workspace:GetServerTimeNow()
+		rescue:tick(now)
 		local team = living()
 		if #team == 0 or now >= deadline then return false end
 		for i = #enemies,1,-1 do
@@ -205,7 +207,8 @@ local function createAidStation()
 	prompt.ActionText, prompt.MaxActivationDistance, prompt.HoldDuration = "Soins / Heal · 200 PTS", 9, .65
 	prompt.Parent = station
 	prompt.Triggered:Connect(function(player)
-		if members[player] ~= true or workspace:GetAttribute("NeonMatchPhase") ~= "LIVE" then return end
+		if members[player] ~= true or rescue:isDown(player)
+			or workspace:GetAttribute("NeonMatchPhase") ~= "LIVE" then return end
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		local root = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -225,9 +228,19 @@ function Service.start()
 	folder = Instance.new("Folder")
 	folder.Name = "IronYardSurvivalEnemies"
 	folder.Parent = workspace
+	rescue = Rescue.new(function(player) return player.Parent == Players and members[player] == true end,
+		function(player)
+			for _, t in ipairs(living()) do
+				if t.player ~= player then return true end
+			end
+			return false
+		end)
 	createAidStation()
 	Players.PlayerAdded:Connect(function(player) player:SetAttribute("IYSurvivalMember",false) end)
-	Players.PlayerRemoving:Connect(function(player) members[player],loading[player] = nil,nil end)
+	Players.PlayerRemoving:Connect(function(player)
+		rescue:resolve(player,"leave")
+		members[player],loading[player] = nil,nil
+	end)
 	task.spawn(function()
 		local wave = 1
 		while true do
@@ -243,8 +256,10 @@ function Service.start()
 				local team = living()
 				local ok = #team > 0 and runWave(wave,Plan.forWave(wave,#team))
 				if ok then
+					rescue:finish(true)
 					wave += 1
 				else
+					rescue:finish(false)
 					clearEnemies()
 					status("RESULTS","DEFEAT",wave,0,workspace:GetServerTimeNow()+Plan.RESTART)
 					task.wait(Plan.RESTART)

@@ -20,7 +20,7 @@ local workspace={GetServerTimeNow=os.clock,
     end,
     FindFirstChild=function(_,name) if name=="IronYardSurvivalEnemies" then return enemies end end}
 local Players={}
-local p={Parent=Players,Character={}, GetAttribute=function(_,name) return name=="IYSurvivalMember" end}
+local p={Parent=Players,Character={GetAttribute=function() return false end}, GetAttribute=function(_,name) return name=="IYSurvivalMember" end}
 local state={equippedWeaponId="AssaultRifle",reloadUntil={},reloadTokens={},magazines={},
     lastFireAt={},lastSpreadAt={},spreadCount={}}
 local function getState() return state end
@@ -92,10 +92,17 @@ assert(SurvivalPlan.enemyFor(2,4,SurvivalPlan.forWave(2,1)).kind=="SPRINTER")
 assert(SurvivalPlan.enemyFor(4,7,SurvivalPlan.forWave(4,1)).kind=="BRUISER")
 assert(SurvivalPlan.isSurge(5) and SurvivalPlan.enemyFor(5,4,SurvivalPlan.forWave(5,1)).kind=="BRUISER")
 assert(SurvivalPlan.reward("BRUISER")>SurvivalPlan.reward("SPRINTER"))
+assert(SurvivalPlan.withinRescueWindow(10,11,8.5))
+assert(not SurvivalPlan.withinRescueWindow(11,11,3))
+assert(not SurvivalPlan.withinRescueWindow(10,11,8.501))
+assert(not SurvivalPlan.withinRescueWindow(10,11,-1))
 mode="SURVIVAL"
 local before=shots
 local zombie={Parent=enemies,GetAttribute=function(_,key) return key=="IronYardSurvivalEnemy" end}
 assert(canDamage(p,nil,zombie))
+p.Character.GetAttribute=function() return true end
+assert(not canDamage(p,nil,zombie),"downed player must not deal damage")
+p.Character.GetAttribute=function() return false end
 assert(not canDamage(p,p,zombie),"friendly survival damage must be denied")
 assert(not canDamage({GetAttribute=function() return false end},nil,zombie),"spectating player must not receive survival combat admission")
 zombie.Parent={}

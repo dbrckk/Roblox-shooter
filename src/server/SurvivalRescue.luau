@@ -1,0 +1,105 @@
+-- Authoritative co-op rescue. No client remote is used to set health or points.
+local Players = game:GetService("Players")
+local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalPlan)
+local Rescue = {}
+Rescue.__index = Rescue
+
+function Rescue.new(isMember, hasStandingAlly)
+	return setmetatable({pending={},isMember=isMember,hasStandingAlly=hasStandingAlly},Rescue)
+end
+
+function Rescue:isDown(player)
+	return self.pending[player] ~= nil
+end
+
+function Rescue:resolve(player, outcome)
+	local e = self.pending[player]
+	if not e then return end
+	self.pending[player] = nil
+	e.prompt:Destroy()
+	if player.Parent == Players then player:SetAttribute("IYSurvivalDownUntil",nil) end
+	if e.character.Parent then
+		e.character:SetAttribute("IYSurvivalDowned",nil)
+		if e.root.Parent then e.root.Anchored = e.wasAnchored end
+		if e.humanoid.Parent then
+			e.humanoid.AutoRotate = e.wasAutoRotate
+			if player.Character == e.character and e.humanoid.Health > 0 then
+				if outcome == "revive" then
+					e.humanoid.Health = math.min(e.humanoid.MaxHealth,45)
+					e.character:SetAttribute("NeonSpawnProtectedUntil", workspace:GetServerTimeNow()+3)
+				elseif outcome == "expire" then
+					e.humanoid.Health = 0
+				end
+			end
+		end
+	end
+end
+
+function Rescue:finish(revive)
+	local players = {}
+	for player in pairs(self.pending) do table.insert(players,player) end
+	for _, player in ipairs(players) do self:resolve(player,revive and "revive" or "expire") end
+end
+
+function Rescue:tick(now)
+	local due = {}
+	for player, e in pairs(self.pending) do
+		if player.Parent ~= Players or player.Character ~= e.character
+			or not e.root.Parent or e.humanoid.Health <= 0 or now >= e.deadline then
+			table.insert(due,player)
+		end
+	end
+	for _, player in ipairs(due) do self:resolve(player,"expire") end
+end
+
+local function canReach(rescuer, e)
+	local character = rescuer.Character
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not hum or not root or hum.Health <= 0 or not e.root.Parent then return false end
+	local offset = e.root.Position-root.Position
+	if not Plan.withinRescueWindow(workspace:GetServerTimeNow(), e.deadline, offset.Magnitude) then
+		return false
+	end
+	if offset.Magnitude < .001 then return true end
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
+	ray.FilterDescendantsInstances = {character,e.character}
+	ray.RespectCanCollide, ray.IgnoreWater = true,true
+	return not workspace:Raycast(root.Position,offset,ray)
+end
+
+function Rescue:hit(target, amount, now)
+	local player, char, hum, root = target.player,target.character,target.humanoid,target.root
+	if not player or not self.isMember(player) or self.pending[player]
+		or player.Character ~= char or hum.Health <= 0 then return end
+	if hum.Health > amount or not self.hasStandingAlly(player)
+		or char:FindFirstChildOfClass("ForceField") then
+		hum:TakeDamage(amount)
+		return
+	end
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "SurvivalRescue"
+	prompt.ObjectText = player.DisplayName
+	prompt.ActionText = "Relever / Revive"
+	prompt.MaxActivationDistance = Plan.RESCUE_REACH
+	prompt.HoldDuration = 1.2
+	prompt.RequiresLineOfSight = true
+	local e = {character=char,humanoid=hum,root=root,prompt=prompt,deadline=now+Plan.BLEEDOUT,
+		wasAnchored=root.Anchored,wasAutoRotate=hum.AutoRotate}
+	self.pending[player] = e
+	hum.Health, hum.AutoRotate, root.Anchored = 1,false,true
+	char:SetAttribute("IYSurvivalDowned",true)
+	player:SetAttribute("IYSurvivalDownUntil",e.deadline)
+	prompt.Triggered:Connect(function(rescuer)
+		if rescuer == player or self.pending[player] ~= e or self.pending[rescuer]
+			or workspace:GetAttribute("NeonMatchPhase") ~= "LIVE"
+			or not self.isMember(rescuer) or not self.isMember(player)
+			or player.Character ~= char or hum.Health <= 0 or not canReach(rescuer,e) then return end
+		self:resolve(player,"revive")
+	end)
+	prompt.Parent = root
+end
+
+return Rescue

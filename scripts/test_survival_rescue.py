@@ -1,0 +1,68 @@
+"""Exercise the actual co-op rescue controller with deterministic Roblox stand-ins."""
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+src = (root / "src/server/SurvivalRescue.luau").read_text(encoding="utf-8")
+body = src[src.index("local Rescue = {}"):]
+program = r'''
+local Plan = require("../src/shared/SurvivalPlan")
+local Players = {}
+local now,blocked = 100,false
+local workspace = {GetServerTimeNow=function() return now end, GetAttribute=function() return "LIVE" end,
+    Raycast=function() return blocked and {} or nil end}
+local function pos(n)
+    return setmetatable({x=n,Magnitude=math.abs(n)},{__sub=function(a,b) return pos(a.x-b.x) end})
+end
+local RaycastParams = {new=function() return {} end}
+local Enum = {RaycastFilterType={Exclude="exclude"}}
+local Instance = {new=function()
+    local prompt = {dead=false}
+    function prompt:Destroy() self.dead=true end
+    prompt.Triggered={Connect=function(_,callback) prompt.fire=callback end}
+    return prompt
+end}
+local function operator(x)
+    local attrs={}
+    local p={Parent=Players,DisplayName="Operator"}
+    function p:SetAttribute(k,v) attrs[k]=v end
+    function p:GetAttribute(k) return attrs[k] end
+    local h={Health=100,MaxHealth=100,AutoRotate=true,Parent=true}
+    function h:TakeDamage(amount) self.Health=math.max(0,self.Health-amount) end
+    local r={Anchored=false,Position=pos(x),Parent=true}
+    local c={Parent=true}
+    function c:FindFirstChildOfClass(k) if k=="Humanoid" then return h end end
+    function c:FindFirstChild(k) if k=="HumanoidRootPart" then return r end end
+    function c:SetAttribute(k,v) attrs[k]=v end
+    p.Character=c
+    return p,{player=p,character=c,root=r,humanoid=h}
+end
+''' + "local Rescue = (function()\n" + body + "\nend)()\n" + r'''
+local a,t=operator(0)
+local b,bState=operator(5)
+local outsider=operator(2)
+local allies={[a]=true,[b]=true}
+local allow=true
+local r=Rescue.new(function(player) return allies[player]==true end,function() return allow end)
+r:hit(t,100,now)
+assert(r:isDown(a) and t.humanoid.Health==1 and t.root.Anchored and a:GetAttribute("IYSurvivalDownUntil")==118)
+local prompt=r.pending[a].prompt
+prompt.fire(a); prompt.fire(outsider); assert(r:isDown(a))
+blocked=true;prompt.fire(b);assert(r:isDown(a));blocked=false
+bState.root.Position=pos(9);prompt.fire(b);assert(r:isDown(a))
+bState.root.Position=pos(8);prompt.fire(b)
+assert(not r:isDown(a) and prompt.dead and t.humanoid.Health==45 and not t.root.Anchored)
+assert(a:GetAttribute("NeonSpawnProtectedUntil")==103 and a:GetAttribute("IYSurvivalDownUntil")==nil)
+prompt.fire(b);assert(t.humanoid.Health==45)
+r:hit(t,100,now);now=118;r:tick(now);assert(not r:isDown(a) and t.humanoid.Health==0 and not t.root.Anchored)
+t.humanoid.Health=100;r:hit(t,100,now);r:finish(true);assert(t.humanoid.Health==45)
+r:hit(t,100,now);r:finish(false);assert(t.humanoid.Health==0 and not r:isDown(a))
+t.humanoid.Health=100;allow=false;r:hit(t,100,now);assert(t.humanoid.Health==0 and not r:isDown(a))
+print("PASS: coop rescue enforces team, distance, line of sight, expiry, wave cleanup, and solo defeat")
+'''
+with tempfile.TemporaryDirectory(dir=root) as tmp:
+    script = Path(tmp) / "rescue.luau"
+    script.write_text(program, encoding="utf-8")
+    subprocess.run([str(Path(sys.argv[1]).resolve()), str(script)], check=True)

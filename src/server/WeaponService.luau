@@ -61,7 +61,7 @@ end
 
 local function getLiveCharacter(player)
     local character = player.Character
-    if not character then
+    if not character or character:GetAttribute("IYSurvivalDowned") == true then
         return nil
     end
 
@@ -253,6 +253,7 @@ local function canDamage(attacker, targetPlayer, targetCharacter)
         local enemies = workspace:FindFirstChild("IronYardSurvivalEnemies")
         return enemies ~= nil and workspace:GetAttribute("NeonMatchPhase") == "LIVE"
             and attacker:GetAttribute("IYSurvivalMember") == true
+            and attacker.Character ~= nil and attacker.Character:GetAttribute("IYSurvivalDowned") ~= true
             and targetPlayer == nil and targetCharacter.Parent == enemies
             and targetCharacter:GetAttribute("IronYardSurvivalEnemy") == true
     end

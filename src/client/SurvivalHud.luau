@@ -46,7 +46,12 @@ return function(parent, localPlayer)
 			elseif stage == "WAVE" then
 				local c = localPlayer.Character
 				local h = c and c:FindFirstChildOfClass("Humanoid")
-				if not h or h.Health <= 0 then
+				local untilRescue = localPlayer:GetAttribute("IYSurvivalDownUntil")
+				if typeof(untilRescue) == "number" and h and h.Health > 0 then
+					local left = math.max(0,math.ceil(untilRescue-workspace:GetServerTimeNow()))
+					label.TextColor3 = Color3.fromRGB(255,159,153)
+					label.Text = (fr and "À TERRE  ·  SECOURS %ds" or "DOWNED  ·  RESCUE %ds"):format(left)
+				elseif not h or h.Health <= 0 then
 					label.Text = fr and "EN ATTENTE DE LA PROCHAINE VAGUE" or "WAITING FOR THE NEXT WAVE"
 				else
 					local title = surge and (fr and "ASSAUT" or "SURGE") or (fr and "VAGUE" or "WAVE")

@@ -1,6 +1,6 @@
 # IRON YARD : Survie au terminal
 
-Branche de développement PvE, indépendante du jeu publié. Ambiance et contenu originaux : une équipe de 1 à 8 joueurs défend un terminal industriel contre des infectés. La difficulté monte par vagues. Les joueurs éliminés peuvent revenir entre deux vagues ; si l’équipe tombe ou dépasse le temps de vague, elle repart de la vague 1. Les éliminations donnent 100 points de manche, sans XP ou classement PvP. Le poste de soins dépense 200 points et rend jusqu’à 45 PV.
+Branche de développement PvE, indépendante du jeu publié. Ambiance et contenu originaux : une équipe de 1 à 8 joueurs défend un terminal industriel contre des infectés. La difficulté monte par vagues. Un joueur à terre a 18 secondes pour être relevé par un coéquipier proche. Il ne peut pas tirer ni utiliser le poste de soins avant d’être relevé. Les joueurs éliminés peuvent revenir entre deux vagues ; si l’équipe tombe ou dépasse le temps de vague, elle repart de la vague 1. Les éliminations donnent 100 points de manche, sans XP ou classement PvP. Le poste de soins dépense 200 points et rend jusqu’à 45 PV.
 
 ## Charger les six modèles industriels
 
