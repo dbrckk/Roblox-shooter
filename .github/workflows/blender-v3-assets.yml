@@ -1,0 +1,27 @@
+name: Blender V3 asset validation
+on:
+  pull_request:
+    paths:
+      - 'tools/blender/**'
+      - '.github/workflows/blender-v3-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update && sudo apt-get install -y blender
+      - name: Generate six GLBs
+        run: blender -b --factory-startup --python-exit-code 1 --python tools/blender/generate_textured_pack_v3.py -- --output-dir "$RUNNER_TEMP/iy-v3"
+      - name: Validate GLB package
+        run: python3 tools/blender/validate_textured_pack_v3.py "$RUNNER_TEMP/iy-v3"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iron-yard-v3-validated
+          path: ${{ runner.temp }}/iy-v3
+          if-no-files-found: error
+          retention-days: 7
