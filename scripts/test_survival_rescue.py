@@ -109,6 +109,12 @@ for damage=1,60 do
         assert(hp+armor-left==damage and hp>=math.ceil(damage/2) and left>=0 and left<=armor)
     end
 end
+assert(Plan.deploymentStep(0,1,100,120)=="LOADING")
+assert(Plan.deploymentStep(0,1,119.99,120)=="LOADING")
+assert(Plan.deploymentStep(0,1,120,120)=="RETRY")
+assert(Plan.deploymentStep(1,2,119.99,120)=="READY")
+assert(Plan.deploymentStep(1,1,120,120)=="READY")
+assert(Plan.deploymentStep(0,0,108,120)=="EMPTY")
 local a,t=operator(0)
 local b,bState=operator(5)
 local outsider=operator(2)
@@ -142,6 +148,41 @@ t.humanoid.Health=100;r:hit(t,100,now);r:finish(true);assert(t.humanoid.Health==
 r:hit(t,100,now);r:finish(false);assert(t.humanoid.Health==0 and not r:isDown(a))
 t.humanoid.Health=100;allow=false;r:hit(t,100,now);assert(t.humanoid.Health==0 and not r:isDown(a))
 print("PASS: coop rescue enforces team, distance, line of sight, expiry, wave cleanup, and solo defeat")
+'''
+director = (root / "src/server/SurvivalService.luau").read_text(encoding="utf-8")
+deployment = director[director.index("local function deployFirstWave()"):director.index("local spawnOverlap")]
+program += r'''
+do
+    local readyAt, disconnectAt, expectedDeadline, calls, checks
+    local task = {wait=function(dt) assert(dt==.25); now += dt end}
+    local Players = {GetPlayers=function()
+        return now < disconnectAt and {true} or {}
+    end}
+    local function living()
+        checks += 1
+        return now >= readyAt and {true} or {}
+    end
+    local function preparePlayers(reset)
+        assert(reset and calls==1)
+        calls += 1
+    end
+    local function status(phase,stage,wave,left,deadline)
+        assert(phase=="WAITING" and stage=="DEPLOY" and wave==1 and left==0 and deadline==expectedDeadline)
+        calls += 1
+    end
+''' + deployment + r'''
+    local function scenario(ready, disconnect, expected, finished)
+        now,readyAt,disconnectAt,expectedDeadline,calls,checks=100,ready,disconnect,120,0,0
+        assert(deployFirstWave()==expected and now==finished)
+        assert(calls==2 and checks<=81)
+    end
+    scenario(100,999,true,100)
+    scenario(112,999,true,112)
+    scenario(121,999,false,120)
+    scenario(120,999,true,120)
+    scenario(130,104,false,104)
+end
+print("PASS: live deployment code handles instant and slow loading, deadline, and disconnection")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"

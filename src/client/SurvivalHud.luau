@@ -63,13 +63,21 @@ return function(parent, localPlayer, cycleKit)
 				or (fr and "RECORD %d" or "BEST %d")):format(record)
 			local kit = (fr and "%d PTS · PROT. %d · RÉSEAU %d/2" or "%d PTS · ARMOR %d · GRID %d/2"):format(points,armor,power)
 			label.TextColor3 = colors[stage] or colors.WAVE
-			if stage == "PREPARE" then
+			if stage == "DEPLOY" then
+				label.Text = fr and "DÉPLOIEMENT DU GROUPE\nEn attente du premier survivant"
+					or "DEPLOYING SQUAD\nWaiting for the first survivor"
+			elseif stage == "PREPARE" then
 				if surge then
 					label.Text = (fr and "ASSAUT %d DANS %ds" or "SURGE %d IN %ds"):format(wave,time)
 				else
 					label.Text = (fr and "VAGUE %d DANS %ds" or "WAVE %d IN %ds"):format(wave,time)
 				end
-				label.Text ..= "\n" .. (wave > 1 and waveAward > 0 and ("+" .. waveAward .. "  ·  ") or "") .. kit
+				if wave == 1 and localPlayer:GetAttribute("IYSurvivalMember") == true then
+					label.Text ..= fr and "\nTenez le terminal · Le repère indique les relais"
+						or "\nHold the terminal · Follow the relay marker"
+				else
+					label.Text ..= "\n" .. (waveAward > 0 and ("+" .. waveAward .. "  ·  ") or "") .. kit
+				end
 			elseif stage == "WAVE" then
 				local c = localPlayer.Character
 				local h = c and c:FindFirstChildOfClass("Humanoid")
@@ -78,7 +86,7 @@ return function(parent, localPlayer, cycleKit)
 					local left = math.max(0,math.ceil(untilRescue-workspace:GetServerTimeNow()))
 					label.TextColor3 = Color3.fromRGB(255,159,153)
 					label.Text = (fr and "À TERRE  ·  SECOURS %ds" or "DOWNED  ·  RESCUE %ds"):format(left)
-				elseif not h or h.Health <= 0 then
+				elseif localPlayer:GetAttribute("IYSurvivalMember") ~= true or not h or h.Health <= 0 then
 					label.Text = fr and "EN ATTENTE DE LA PROCHAINE VAGUE" or "WAITING FOR THE NEXT WAVE"
 				else
 					local title = surge and (fr and "ASSAUT" or "SURGE") or (fr and "VAGUE" or "WAVE")

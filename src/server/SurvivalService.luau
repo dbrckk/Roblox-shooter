@@ -41,7 +41,7 @@ end
 local function living()
 	local result = {}
 	for player in pairs(members) do
-		local ch = player.Parent == Players and player.Character
+		local ch = not loading[player] and player.Parent == Players and player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		local root = ch and ch:FindFirstChild("HumanoidRootPart")
 		if hum and root and hum.Health > 0 and not rescue:isDown(player) then
@@ -87,6 +87,19 @@ local function preparePlayers(reset)
 		end
 	end
 	members = nextMembers
+end
+
+local function deployFirstWave()
+	local deadline = workspace:GetServerTimeNow()+Plan.DEPLOY_TIMEOUT
+	status("WAITING","DEPLOY",1,0,deadline)
+	preparePlayers(true)
+	while true do
+		local now = workspace:GetServerTimeNow()
+		local step = Plan.deploymentStep(#living(),#Players:GetPlayers(),now,deadline)
+		if step == "READY" then return true end
+		if step ~= "LOADING" then return false end
+		task.wait(.25)
+	end
 end
 
 local spawnOverlap = OverlapParams.new()
@@ -572,11 +585,23 @@ function Service.start()
 				status("WAITING","WAITING",0,0)
 				task.wait(1)
 			else
-				if wave == 1 then relayMask = 0; refreshPower() end
+				if wave == 1 then
+					relayMask = 0
+					refreshPower()
+					if not deployFirstWave() then
+						-- Character loading is not a loss or a record event.
+						task.wait(1)
+						continue
+					end
+				end
 				status("COUNTDOWN","PREPARE",wave,0,workspace:GetServerTimeNow()+Plan.INTERMISSION)
-				preparePlayers(wave == 1)
+				if wave > 1 then preparePlayers(false) end
 				task.wait(Plan.INTERMISSION)
 				local team = living()
+				if wave == 1 and #team == 0 then
+					task.wait(1)
+					continue
+				end
 				local ok = #team > 0 and runWave(wave,Plan.forWave(wave,#team))
 				if ok then
 					rescue:finish(true)

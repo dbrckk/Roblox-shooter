@@ -3,6 +3,15 @@ local Plan = {}
 Plan.ENABLED = true -- active only on the dedicated survival development branch
 Plan.MAX_PLAYERS = 8
 Plan.INTERMISSION = 9
+Plan.DEPLOY_TIMEOUT = 20
+
+-- A ready operator gets a full countdown even when character creation is slow.
+function Plan.deploymentStep(ready, connected, now, deadline)
+	if connected == 0 then return "EMPTY" end
+	if ready > 0 then return "READY" end
+	if now >= deadline then return "RETRY" end
+	return "LOADING"
+end
 Plan.RESTART = 10
 Plan.TIME_LIMIT = 180
 

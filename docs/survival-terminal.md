@@ -24,9 +24,14 @@ Dans une copie locale du jeu, importer les quatre GLB ajustés et les deux varia
 
 Vérifier `IYFittedVisualState` sur Workspace : `ACTIVE` confirme le placement serveur des visuels présents dans la copie ; `NATIVE_FALLBACK` indique que le décor natif est utilisé. Le code n’attribue aucun ID Roblox fictif et ne crée aucun asset dans le compte.
 
+## Début de manche
+
+Le compte à rebours complet de neuf secondes commence dès qu’au moins un personnage est chargé côté serveur. Si aucun personnage n’est prêt au bout de 20 secondes, le serveur réessaie sans annoncer de défaite. Le HUD présente l’objectif de départ et le repère des relais en français et en anglais. Le temps de chargement côté serveur ne réduit plus la préparation ; l’affichage sur un client mobile plus lent reste à vérifier.
+
 ## Jalon Studio
 
 - Démarrer en solo puis à deux clients ; vérifier l’entrée en vague 1 et le passage en vague 2.
+- Simuler un chargement de personnage lent et vérifier que le compte à rebours ne démarre pas à zéro.
 - Confirmer dégâts contre les infectés, absence de dégâts alliés, réapparition entre vagues et reprise après défaite.
 - Vérifier le nombre d’ennemis actifs, la navigation autour des obstacles, le soin et le HUD mobile.
 - Importer les six fichiers et vérifier le rendu des surfaces depuis les deux clients. Pas de publication à ce stade.
