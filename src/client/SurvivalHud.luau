@@ -34,17 +34,25 @@ return function(parent, localPlayer)
 			local remaining = workspace:GetAttribute("IYSurvivalRemaining") or 0
 			local deadline = workspace:GetAttribute("IYSurvivalDeadline") or 0
 			local time = math.max(0,math.ceil(deadline-workspace:GetServerTimeNow()))
+			local surge = workspace:GetAttribute("IYSurvivalSurge") == true
 			local points = localPlayer:GetAttribute("IYSurvivalPoints") or 0
 			label.TextColor3 = colors[stage] or colors.WAVE
 			if stage == "PREPARE" then
-				label.Text = (fr and "VAGUE %d DANS %ds" or "WAVE %d IN %ds"):format(wave,time)
+				if surge then
+					label.Text = (fr and "ASSAUT %d DANS %ds" or "SURGE %d IN %ds"):format(wave,time)
+				else
+					label.Text = (fr and "VAGUE %d DANS %ds" or "WAVE %d IN %ds"):format(wave,time)
+				end
 			elseif stage == "WAVE" then
 				local c = localPlayer.Character
 				local h = c and c:FindFirstChildOfClass("Humanoid")
 				if not h or h.Health <= 0 then
 					label.Text = fr and "EN ATTENTE DE LA PROCHAINE VAGUE" or "WAITING FOR THE NEXT WAVE"
 				else
-					label.Text = (fr and "VAGUE %d  ·  %d INFECTÉS  ·  %d PTS" or "WAVE %d  ·  %d INFECTED  ·  %d PTS"):format(wave,remaining,points)
+					local title = surge and (fr and "ASSAUT" or "SURGE") or (fr and "VAGUE" or "WAVE")
+					if surge then label.TextColor3 = Color3.fromRGB(255,176,132) end
+					label.Text = (fr and "%s %d  ·  %d INFECTÉS  ·  %d PTS" or "%s %d  ·  %d INFECTED  ·  %d PTS")
+						:format(title,wave,remaining,points)
 				end
 			elseif stage == "DEFEAT" then
 				label.Text = (fr and "QUAI PERDU  ·  VAGUE %d  ·  REPRISE DANS %ds" or "YARD LOST  ·  WAVE %d  ·  RESTART IN %ds"):format(wave,time)

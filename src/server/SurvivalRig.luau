@@ -19,10 +19,17 @@ end
 
 function Rig.create(folder, pos, spec, serial)
 	local model = Instance.new("Model")
-	model.Name = "Infecté"
+	model.Name = spec.kind == "BRUISER" and "Infecté lourd"
+		or spec.kind == "SPRINTER" and "Infecté rapide" or "Infecté"
 	model:SetAttribute("IronYardSurvivalEnemy", true)
+	model:SetAttribute("IYSurvivalKind",spec.kind)
 	local skin = Color3.fromRGB(119, 137, 108)
 	local uniform = serial % 3 == 0 and Color3.fromRGB(120,74,44) or Color3.fromRGB(64,78,87)
+	if spec.kind == "SPRINTER" then
+		uniform = Color3.fromRGB(177,96,46)
+	elseif spec.kind == "BRUISER" then
+		uniform = Color3.fromRGB(84,58,112)
+	end
 	local boots = Color3.fromRGB(48,55,59)
 	local root = part(model, "HumanoidRootPart", Vector3.new(2,2,1), pos, boots, false)
 	root.Transparency, root.CanQuery = 1, false
@@ -44,9 +51,15 @@ function Rig.create(folder, pos, spec, serial)
 	hum.MaxHealth, hum.Health, hum.WalkSpeed = spec.health, spec.health, spec.speed
 	hum.Parent = model
 	model.PrimaryPart = root
+	if spec.scale ~= 1 then
+		model:ScaleTo(spec.scale)
+		-- ScaleTo keeps the root pivot; compensate so the larger model still
+		-- starts with the same floor clearance.
+		model:PivotTo(CFrame.new(pos + Vector3.new(0,(spec.scale-1)*3,0)))
+	end
 	model.Parent = folder
 	pcall(function() root:SetNetworkOwner(nil) end)
-	return { model = model, humanoid = hum, root = root, head = head, attackAt = 0, pathAt = 0 }
+	return { model = model, humanoid = hum, root = root, head = head, spec = spec, attackAt = 0, pathAt = 0 }
 end
 
 return Rig

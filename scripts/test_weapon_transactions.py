@@ -7,12 +7,20 @@ def section(start,end):
     return src[src.index(start):src.index(end,src.index(start))]
 program=r"""
 local WeaponConfig=require("../src/shared/WeaponConfig")
+local SurvivalPlan=require("../src/shared/SurvivalPlan")
 local WeaponSpreadPolicy=require("../src/shared/WeaponSpreadPolicy")
 local now=100
 local os={clock=function() return now end}
-local workspace={GetServerTimeNow=os.clock}
+local mode="FFA"
+local enemies={}
+local workspace={GetServerTimeNow=os.clock,
+    GetAttribute=function(_,name)
+        if name=="IronYardMatchMode" then return mode end
+        if name=="NeonMatchPhase" then return "LIVE" end
+    end,
+    FindFirstChild=function(_,name) if name=="IronYardSurvivalEnemies" then return enemies end end}
 local Players={}
-local p={Parent=Players,Character={}}
+local p={Parent=Players,Character={}, GetAttribute=function(_,name) return name=="IYSurvivalMember" end}
 local state={equippedWeaponId="AssaultRifle",reloadUntil={},reloadTokens={},magazines={},
     lastFireAt={},lastSpreadAt={},spreadCount={}}
 local function getState() return state end
@@ -30,6 +38,7 @@ local function sendFeedback(_,msg) last=msg end
 local callback
 local task={delay=function(_,f) callback=f end}
 """
+program+=section("local function survivalMode","local function damageHit")
 program+=section("local function getLoaded","function WeaponService.refillPracticeMagazines")
 program+=section("local function reloadWeapon","local function acceptedAimReady")
 program+=section("local function acceptedRaycastSpread","local function randomSpread")
@@ -68,6 +77,33 @@ for _,id in ipairs({"VectorSMG","Marksman","Revolver","AssaultRifle","Pistol","S
     assert(not canFire(p,id,config) and last.loaded==0)
     assert(shots-before==config.magazineSize+1)
 end
+for wave=1,200 do
+    for crew=1,8 do
+        local base=SurvivalPlan.forWave(wave,crew)
+        assert(base.enemies<=42 and base.activeCap<=12)
+        for i=1,base.enemies do
+            local enemy=SurvivalPlan.enemyFor(wave,i,base)
+            assert(enemy.health>0 and enemy.health<=380 and enemy.damage<=43 and enemy.speed<=21)
+            if wave==1 then assert(enemy.kind=="WALKER") end
+        end
+    end
+end
+assert(SurvivalPlan.enemyFor(2,4,SurvivalPlan.forWave(2,1)).kind=="SPRINTER")
+assert(SurvivalPlan.enemyFor(4,7,SurvivalPlan.forWave(4,1)).kind=="BRUISER")
+assert(SurvivalPlan.isSurge(5) and SurvivalPlan.enemyFor(5,4,SurvivalPlan.forWave(5,1)).kind=="BRUISER")
+assert(SurvivalPlan.reward("BRUISER")>SurvivalPlan.reward("SPRINTER"))
+mode="SURVIVAL"
+local before=shots
+local zombie={Parent=enemies,GetAttribute=function(_,key) return key=="IronYardSurvivalEnemy" end}
+assert(canDamage(p,nil,zombie))
+assert(not canDamage(p,p,zombie),"friendly survival damage must be denied")
+assert(not canDamage({GetAttribute=function() return false end},nil,zombie),"spectating player must not receive survival combat admission")
+zombie.Parent={}
+assert(not canDamage(p,nil,zombie),"only the active survival folder may receive damage")
+now+=4
+onEquipWeapon(p,"Knife",0)
+assert(canFire(p,"Knife",WeaponConfig.get("Knife")))
+assert(shots==before,"survival shots must not change competitive stats")
 print("Seven firearms: reload delay, cancellation, global cadence, full magazine and shot accounting passed")
 """
 with tempfile.TemporaryDirectory(dir=root) as tmp:

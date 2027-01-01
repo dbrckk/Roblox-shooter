@@ -6,6 +6,7 @@ local Debris = game:GetService("Debris")
 
 local shared = ReplicatedStorage:WaitForChild("Shared")
 local WeaponConfig = require(shared:WaitForChild("WeaponConfig"))
+local SurvivalPlan = require(shared:WaitForChild("SurvivalPlan"))
 local ShotInputPolicy = require(shared:WaitForChild("ShotInputPolicy"))
 local FireEpochPolicy = require(shared:WaitForChild("FireEpochPolicy"))
 local WeaponSpreadPolicy = require(shared:WaitForChild("WeaponSpreadPolicy"))
@@ -242,8 +243,9 @@ local function survivalMode()
     return workspace:GetAttribute("IronYardMatchMode") == "SURVIVAL"
 end
 
-local function awardSurvival(player)
-    player:SetAttribute("IYSurvivalPoints", (player:GetAttribute("IYSurvivalPoints") or 0) + 100)
+local function awardSurvival(player, target)
+    local points = SurvivalPlan.reward(target:GetAttribute("IYSurvivalKind"))
+    player:SetAttribute("IYSurvivalPoints", (player:GetAttribute("IYSurvivalPoints") or 0) + points)
 end
 
 local function canDamage(attacker, targetPlayer, targetCharacter)
@@ -317,7 +319,7 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
     })
 
     if killed and survivalMode() then
-        awardSurvival(attacker)
+        awardSurvival(attacker, targetCharacter)
     elseif killed and not PracticeMode.active(attacker) then
         local stats = attacker:FindFirstChild("leaderstats")
         local kills = stats and stats:FindFirstChild("Eliminations")
@@ -643,7 +645,7 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
                 end
             end
             if killed and survivalMode() then
-                awardSurvival(player)
+                awardSurvival(player, entry.model)
             elseif killed and not PracticeMode.active(player) then
                 DeathNotice.record(entry.model, player.DisplayName, weaponId, entry.headshots > 0,
                     player.Character and player.Character:FindFirstChild("HumanoidRootPart")

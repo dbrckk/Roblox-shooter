@@ -18,4 +18,29 @@ function Plan.forWave(wave, players)
 		spawnDelay = math.max(.50, 1.30 - .04 * wave),
 	}
 end
+function Plan.isSurge(wave)
+	return wave > 0 and wave % 5 == 0
+end
+
+function Plan.enemyFor(wave, ordinal, base)
+	local surge = Plan.isSurge(wave)
+	if wave >= 4 and ordinal % (surge and 4 or 7) == 0 then
+		return { kind = "BRUISER", health = math.min(380, math.floor(base.health * 1.65)),
+			speed = base.speed * .72, damage = math.min(43, base.damage + 8),
+			attackDelay = 1.55, scale = 1.18 }
+	end
+	if wave >= 2 and ordinal % (surge and 3 or 4) == 0 then
+		return { kind = "SPRINTER", health = math.floor(base.health * .72),
+			speed = math.min(21, base.speed + 4.5), damage = math.max(8, base.damage - 3),
+			attackDelay = 1.0, scale = .94 }
+	end
+	return { kind = "WALKER", health = base.health, speed = base.speed, damage = base.damage,
+		attackDelay = 1.2, scale = 1 }
+end
+
+function Plan.reward(kind)
+	if kind == "BRUISER" then return 160 end
+	if kind == "SPRINTER" then return 120 end
+	return 100
+end
 return Plan

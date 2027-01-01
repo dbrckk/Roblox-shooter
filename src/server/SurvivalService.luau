@@ -20,6 +20,7 @@ end
 local function status(phase, detail, wave, left, untilTime)
 	workspace:SetAttribute("IYSurvivalStage",detail)
 	workspace:SetAttribute("IYSurvivalWave",wave)
+	workspace:SetAttribute("IYSurvivalSurge",Plan.isSurge(wave))
 	workspace:SetAttribute("IYSurvivalRemaining",left)
 	workspace:SetAttribute("IYSurvivalDeadline",untilTime or 0)
 	workspace:SetAttribute("NeonMatchPhase",phase)
@@ -80,7 +81,7 @@ local function spawnPosition(team)
 			if (t.root.Position - pos).Magnitude < 24 then safe = false; break end
 		end
 		if safe and #workspace:GetPartBoundsInBox(
-			CFrame.new(pos),Vector3.new(4.4,5.6,4.4),spawnOverlap) == 0 then
+			CFrame.new(pos + Vector3.new(0,.65,0)),Vector3.new(4.9,6.9,4.9),spawnOverlap) == 0 then
 			return pos
 		end
 	end
@@ -108,7 +109,8 @@ local function planRoute(enemy, dest, now)
 	end)
 end
 
-local function updateEnemy(enemy, team, spec, now)
+local function updateEnemy(enemy, team, now)
+	local spec = enemy.spec
 	local best, distance = nil, math.huge
 	for _, t in ipairs(team) do
 		local d = (t.root.Position - enemy.root.Position).Magnitude
@@ -122,7 +124,7 @@ local function updateEnemy(enemy, team, spec, now)
 	if direct and distance <= 5 then
 		enemy.humanoid:MoveTo(enemy.root.Position)
 		if now >= enemy.attackAt then
-			enemy.attackAt = now + 1.2
+			enemy.attackAt = now + spec.attackDelay
 			local protection = best.character:GetAttribute("NeonSpawnProtectedUntil")
 			if type(protection) ~= "number" or now >= protection then best.humanoid:TakeDamage(spec.damage) end
 		end
@@ -167,7 +169,7 @@ local function runWave(wave, spec)
 				table.remove(enemies,i)
 				spawned -= 1
 			else
-				updateEnemy(e,team,spec,now)
+				updateEnemy(e,team,now)
 			end
 		end
 		if spawned == spec.enemies and #enemies == 0 then return true end
@@ -176,7 +178,7 @@ local function runWave(wave, spec)
 			nextSpawn = now + spec.spawnDelay
 			if pos then
 				serial += 1
-				local e = Rig.create(folder,pos,spec,serial)
+				local e = Rig.create(folder,pos,Plan.enemyFor(wave,spawned+1,spec),serial)
 				e.sight = RaycastParams.new()
 				e.sight.FilterType = Enum.RaycastFilterType.Exclude
 				e.sight.RespectCanCollide, e.sight.IgnoreWater = true, true
