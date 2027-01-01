@@ -27,6 +27,8 @@ jobs:
           retention-days: 7
       - name: Generate the four collider-fitted GLBs
         run: blender -b --factory-startup --threads 2 --python-use-system-env --python-exit-code 1 --python tools/blender/generate_fitted_industrial_pack.py -- --output-dir "$RUNNER_TEMP/iy-v3-fitted"
+      - name: Validate fitted GLB materials and export integrity
+        run: python3 tools/blender/validate_textured_pack_v3.py --fitted "$RUNNER_TEMP/iy-v3-fitted"
       - name: Check final exported collider fit
         shell: bash
         run: |

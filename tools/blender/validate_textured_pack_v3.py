@@ -1,21 +1,33 @@
 """Read-only validation of the offline V3 GLB package."""
+import argparse
 import hashlib
 import json
 import struct
-import sys
 from pathlib import Path
+
+from check_industrial_fit import TARGETS
 
 def require(condition, message):
     if not condition:
         raise ValueError(message)
 
-def validate(root):
-    catalog = json.loads((root / "catalog.json").read_text())
-    expected = {"iy_v3_"+k+".glb" for k in ("barricade","crate","container","gantry","duct","facade")}
-    rows = catalog["assets"]
-    require(catalog["schema_version"] == 3 and len(rows) == 6 and {r["file"] for r in rows} == expected, "catalog mismatch")
+def validate(root, fitted=False):
+    if fitted:
+        catalog = json.loads((root / "fit-catalog.json").read_text())
+        require(set(catalog) == set(TARGETS), "fitted catalog slot mismatch")
+        rows = [catalog[slot] for slot in TARGETS]
+        for slot, row in zip(TARGETS, rows):
+            require(row["file"] == f"iy_v3_fitted_{slot}.glb"
+                    and tuple(row["target_studs_xyz"]) == TARGETS[slot],
+                    f"{slot}: unexpected filename or target dimensions")
+    else:
+        catalog = json.loads((root / "catalog.json").read_text())
+        expected = {"iy_v3_"+k+".glb" for k in ("barricade","crate","container","gantry","duct","facade")}
+        rows = catalog["assets"]
+        require(catalog["schema_version"] == 3 and len(rows) == 6 and {r["file"] for r in rows} == expected, "catalog mismatch")
     for row in rows:
         name = row["file"]
+        require((root/name).stat().st_size <= 8*1024*1024, name+": size limit")
         raw = (root/name).read_bytes()
         require(len(raw) == row["size_bytes"] <= 8*1024*1024, name+": size")
         require(hashlib.sha256(raw).hexdigest() == row["sha256"], name+": hash")
@@ -46,9 +58,24 @@ def validate(root):
             for info in (pbr["baseColorTexture"],pbr["metallicRoughnessTexture"],material["normalTexture"]):
                 img = doc["images"][doc["textures"][info["index"]]["source"]]
                 view = doc["bufferViews"][img["bufferView"]]
-                require(view["buffer"] == 0 and view.get("byteOffset",0)+view["byteLength"] <= binary_length, name+": embedded texture")
+                offset = view.get("byteOffset", 0)
+                size = view["byteLength"]
+                require(view["buffer"] == 0 and 0 <= offset < offset + size <= binary_length,
+                        name+": embedded texture")
+                start = 28 + length + offset
+                # Blender packs these images as PNG or JPEG; reject empty,
+                # mislabeled or external textures rather than silently accepting them.
+                signatures = {"image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff"}
+                signature = signatures.get(img.get("mimeType"))
+                require("uri" not in img and signature is not None
+                        and size >= len(signature)
+                        and raw.startswith(signature, start), name+": texture signature")
         print(name, tris, len(raw), "PASS")
-    print("V3_VALIDATED: 6 GLBs")
+    print(f"V3_VALIDATED: {len(rows)} GLBs")
 
 if __name__ == "__main__":
-    validate(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--fitted", action="store_true")
+    args = parser.parse_args()
+    validate(args.root, fitted=args.fitted)
