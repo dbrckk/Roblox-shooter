@@ -4,6 +4,7 @@ local PRESETS = {
 	MODULES={wave=2,points=160},
 	BUILD={wave=4,points=420,first="FROST"},
 	ASSAULT={wave=5,points=650,first="FROST",second="COIL"},
+	FRACTURE={wave=10,points=840,first="FROST",second="COIL"},
 	EXTRACTION={wave=5,points=0,extract=true},
 }
 

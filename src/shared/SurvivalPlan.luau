@@ -49,6 +49,12 @@ end
 function Plan.enemyFor(wave, ordinal, base)
 	local surge = Plan.isSurge(wave)
 	if surge and ordinal==5 then
+		if wave%10==0 then
+			return {kind="PHASER",health=math.min(440,math.floor(base.health*2.15)),
+				speed=base.speed*.82,damage=math.min(31,base.damage),
+				attackDelay=1.48,windup=.64,scale=1.20,
+				fracture=math.min(34,base.damage+3)}
+		end
 		return {kind="BREAKER",health=math.min(380,math.floor(base.health*2.35)),
 			speed=base.speed*.69,damage=math.min(37,base.damage),
 			attackDelay=1.6,windup=.70,scale=1.32,
@@ -76,7 +82,21 @@ function Plan.shockwaveWithin(dx,dy,dz)
 	return math.abs(dy)<=5 and dx*dx+dz*dz<=Plan.SHOCK_RADIUS^2
 end
 
+Plan.FRACTURE_RADIUS = 6.5
+Plan.FRACTURE_WINDUP = 1.95
+Plan.FRACTURE_RECOVERY = 6
+function Plan.fractureRange(distance)
+	return distance >= 7 and distance <= 35
+end
+function Plan.fractureContains(dx,dy,dz)
+	return math.abs(dy)<=4.5 and dx*dx+dz*dz<=Plan.FRACTURE_RADIUS^2
+end
+function Plan.fractureSeparated(dx,dz)
+	return dx*dx+dz*dz >= (2*Plan.FRACTURE_RADIUS+3)^2
+end
+
 function Plan.reward(kind)
+	if kind == "PHASER" then return 260 end
 	if kind == "BREAKER" then return 240 end
 	if kind == "BRUISER" then return 160 end
 	if kind == "SPRINTER" then return 120 end

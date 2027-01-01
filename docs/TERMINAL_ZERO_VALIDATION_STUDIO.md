@@ -38,3 +38,13 @@ En partie, les trois modules importés peuvent avoir des vignettes dans le séle
 ### Récupérer les kits via GitHub Actions
 
 Télécharger `terminal-zero-studio` dans le workflow **Rojo build** et `terminal-zero-fret-studio` dans **Blender V3 asset validation**, pour la même révision de la PR. Ouvrir les ZIP internes. Comparer les fichiers `REVISION.txt` avant import. Les archives portent des empreintes SHA-256 ; elles ne publient aucun modèle ni aucune place sur Roblox.
+
+## Carte de survie et boss
+
+La place native contient six secteurs : aire de secours, cour des conteneurs, hall de tri, quais hauts, cour des relais et balise d’extraction. Le plan garde le couloir central, les boucles latérales, les accès aux rampes, les deux relais, le départ et le cercle d’extraction libres. Vérifier visuellement les six poches de couvert prévues ; le serveur n’en ajoute pas si un volume natif occupe déjà leur emplacement. Les enseignes et guides sont passifs et ne bloquent pas les déplacements.
+
+- `ASSAULT` démarre à la vague 5 : le **Brise-quai** annonce une onde de proximité. Quitter son cercle ou passer derrière un couvert doit éviter le choc. Il revient aux vagues 15, 25, etc.
+- `FRACTURE` démarre à la vague 10 : le **Déphaseur** marque une position au sol en solo et jusqu’à deux positions séparées en coop. Une croix claire et le HUD avertissent presque deux secondes avant l’impact. Les marques ne suivent pas le joueur ; traverser hors de la zone, être sur un autre étage ou arrêter le boss avant l’impact annule les dégâts concernés. Le Déphaseur revient aux vagues 20, 30, etc.
+- Vérifier avec deux clients les marques séparées, une esquive à la limite du cercle, un changement d’étage et une protection de réapparition. Confirmer que tuer le boss retire ses marqueurs et que l’extraction reste optionnelle après chaque cinquième vague.
+
+Les tests Luau simulent ces règles, pas le moteur de navigation ni le rendu dans Roblox Studio.

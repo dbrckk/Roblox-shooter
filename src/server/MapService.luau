@@ -292,6 +292,7 @@ function MapService.start()
     if SurvivalPlan.ENABLED then
         require(script.Parent.SurvivalGate).build(folder)
         require(script.Parent.SurvivalStructureArt).rest(folder)
+        require(script.Parent.SurvivalSectorArt).build(folder)
     end
     ArenaArt.applyLighting()
 end

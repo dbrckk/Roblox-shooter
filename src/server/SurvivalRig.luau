@@ -22,6 +22,7 @@ end
 function Rig.create(folder, pos, spec, serial)
 	local model = Instance.new("Model")
 	model.Name = spec.kind == "BREAKER" and "Brise-quai"
+		or spec.kind == "PHASER" and "Déphaseur"
 		or spec.kind == "BRUISER" and "Infecté lourd"
 		or spec.kind == "SPRINTER" and "Infecté rapide" or "Infecté"
 	model:SetAttribute("IronYardSurvivalEnemy", true)
@@ -35,6 +36,9 @@ function Rig.create(folder, pos, spec, serial)
 	elseif spec.kind == "BREAKER" then
 		uniform = Color3.fromRGB(97,57,38)
 		skin = Color3.fromRGB(185,141,100)
+	elseif spec.kind == "PHASER" then
+		uniform = Color3.fromRGB(64,46,99)
+		skin = Color3.fromRGB(153,144,191)
 	end
 	local boots = Color3.fromRGB(48,55,59)
 	local root = part(model, "HumanoidRootPart", Vector3.new(2,2,1), pos, boots, false)
@@ -60,9 +64,30 @@ function Rig.create(folder, pos, spec, serial)
 			weld.Part0,weld.Part1,weld.Parent = torso,plate,plate
 		end
 	end
+	if spec.kind=="PHASER" then
+		for i=1,3 do
+			local trim = part(model,"Phaser quartz fin",Vector3.new(.23,.94-i*.13,.43),
+				head.Position+Vector3.new((i-2)*.48,.57,.11),Color3.fromRGB(201,163,250),false)
+			trim.CanCollide,trim.CanQuery,trim.CanTouch,trim.Massless=false,false,false,true
+			trim.Material=Enum.Material.Neon
+			local weld=Instance.new("WeldConstraint")
+			weld.Part0,weld.Part1,weld.Parent=head,trim,trim
+		end
+		local badge=part(model,"Phaser chest prism",Vector3.new(.79,.7,.13),
+			torso.Position+Vector3.new(0,.27,-.55),Color3.fromRGB(143,102,220),false)
+		badge.CanQuery=false
+		badge.Material=Enum.Material.Neon
+		local weld=Instance.new("WeldConstraint")
+		weld.Part0,weld.Part1,weld.Parent=torso,badge,badge
+	end
 	local hum = Instance.new("Humanoid")
 	hum.BreakJointsOnDeath = false
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	if spec.kind=="PHASER" or spec.kind=="BREAKER" then
+		hum.DisplayDistanceType=Enum.HumanoidDisplayDistanceType.Subject
+		hum.HealthDisplayType=Enum.HumanoidHealthDisplayType.AlwaysOn
+		hum.NameDisplayDistance,hum.HealthDisplayDistance=42,42
+	end
 	hum.MaxHealth, hum.Health, hum.WalkSpeed = spec.health, spec.health, spec.speed
 	hum.Parent = model
 	model.PrimaryPart = root

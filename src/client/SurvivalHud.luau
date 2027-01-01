@@ -124,7 +124,11 @@ return function(parent, localPlayer, cycleKit)
 					elseif (localPlayer:GetAttribute("IYSurvivalModuleFlashUntil") or 0)>now then
 						line = fr and "BOBINE · ONDE PROPAGÉE" or "COIL · PULSE SPREAD"
 					end
-					if (workspace:GetAttribute("IYBreakerArrivalUntil") or 0)>now then
+					if (workspace:GetAttribute("IYPhaseWarningUntil") or 0)>now then
+						line = fr and "FISSURE · SORTEZ DE LA ZONE VIOLETTE" or "FRACTURE · LEAVE THE VIOLET ZONE"
+					elseif (workspace:GetAttribute("IYPhaserArrivalUntil") or 0)>now then
+						line = fr and "DÉPHASEUR · LE SOL VA SE FISSURER" or "PHASER · WATCH FOR FLOOR FRACTURES"
+					elseif (workspace:GetAttribute("IYBreakerArrivalUntil") or 0)>now then
 						line = fr and "BRISE-QUAI · ÉVITEZ LE CERCLE" or "DOCKBREAKER · AVOID THE CIRCLE"
 					end
 					label.Text = (fr and "%s %d · %d INFECTÉS · %s" or "%s %d · %d INFECTED · %s")

@@ -482,6 +482,81 @@ do
 end
 print("PASS: warehouse gate keeps collision and synchronizes its mounted shutter or native fallback")
 '''
+fracture_src=(root / "src/server/SurvivalFracture.luau").read_text(encoding="utf-8")
+fracture_body=fracture_src[fracture_src.index("local function floorPoint("):]
+program += r'''
+do
+    local Map=require("../src/shared/SurvivalMapPlan")
+    assert(#Map.SECTORS==6 and #Map.POCKETS==6)
+    local ids={}
+    for _,a in ipairs(Map.POCKETS) do
+        assert(Map.clearPocket(a) and not ids[a.id])
+        ids[a.id]=true
+        for _,b in ipairs(Map.POCKETS) do
+            if a~=b then assert(not Map.overlaps(a,b.x-b.w/2,b.x+b.w/2,b.z-b.d/2,b.z+b.d/2)) end
+        end
+    end
+    assert(not Map.clearPocket({x=0,z=61,w=1,d=1}))
+    assert(not Map.clearPocket({x=0,z=149,w=4,d=4}))
+    assert(not Map.clearPocket({x=135,z=54,w=10,d=8}))
+    assert(Plan.fractureContains(6.5,0,0) and not Plan.fractureContains(6.501,0,0))
+    assert(not Plan.fractureContains(0,4.501,0))
+    assert(not Plan.fractureSeparated(15.99,0) and Plan.fractureSeparated(16,0))
+    assert(Plan.fractureRange(7) and Plan.fractureRange(35) and not Plan.fractureRange(36))
+    local function v(x,y,z)
+        return setmetatable({X=x,Y=y,Z=z,Magnitude=math.sqrt(x*x+y*y+z*z)},{
+            __add=function(a,b) return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end,
+            __sub=function(a,b) return v(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end,
+        })
+    end
+    local Vector3={new=v}
+    local Enum={RaycastFilterType={Include="Include"}}
+    local RaycastParams={new=function() return {} end}
+    local Fracture={}
+    local floor=true
+    local warning
+    local workspace={FindFirstChild=function() return {} end,
+        SetAttribute=function(_,_,value) warning=value end,
+        Raycast=function(_,from,offset,params)
+            if params.FilterType=="Include" then
+                return floor and {Normal=v(0,1,0),Position=v(from.X,0,from.Z)} or nil
+            end
+            return nil
+        end}
+    local marks={}
+    local function makeMarker(_,point)
+        local m={point=point,Destroy=function(self) self.dead=true end}
+        table.insert(marks,m)
+        return m
+    end
+    local function target(x,y,z,protection)
+        return {root={Position=v(x,y,z)},character={GetAttribute=function() return protection end},
+            player={},humanoid={Health=100}}
+    end
+    local a,b,protected,upper=target(10,3,0),target(-13,3,0),target(-13,3,1,5),target(-13,12,0)
+    local team={a,b,protected,upper}
+    local hits={}
+    local rescue={isDown=function() return false end,hit=function(_,t,damage) hits[t]=(hits[t] or 0)+damage end}
+    local enemy={root={Position=v(0,3.8,0)},head={Position=v(0,4.6,0)},sight={},spec={fracture=34},
+        attackAt=0,model={Parent={},SetAttribute=function() end},humanoid={Health=250,MoveTo=function() end}}
+''' + fracture_body.removesuffix("return Fracture\n") + r'''
+    assert(not Fracture.update(enemy,team,a,false,0,rescue))
+    assert(Fracture.update(enemy,team,a,true,0,rescue) and #marks==2 and warning==Plan.FRACTURE_WINDUP)
+    a.root.Position=v(20,3,0)
+    assert(Fracture.update(enemy,team,a,true,1,rescue) and next(hits)==nil)
+    assert(Fracture.update(enemy,team,a,true,2,rescue))
+    assert(not hits[a] and hits[b]==34 and not hits[protected] and not hits[upper])
+    assert(marks[1].dead and marks[2].dead)
+    assert(not Fracture.update(enemy,team,a,true,3,rescue))
+    floor=false
+    assert(not Fracture.update(enemy,{a},a,true,9,rescue))
+    floor=true
+    assert(Fracture.update(enemy,{a},a,true,10,rescue) and #marks==3)
+    enemy.humanoid.Health=0
+    assert(Fracture.update(enemy,{a},a,true,12,rescue) and not hits[a] and marks[3].dead)
+end
+print("PASS: six protected-route sectors; Phaser fixed warning, solo and co-op, cooldown, vertical evasion and cancellation")
+'''
 shock_src = (root / "src/server/SurvivalShockwave.luau").read_text(encoding="utf-8")
 shock_body = shock_src[shock_src.index("function Shockwave.update("):]
 program += r'''
@@ -489,12 +564,14 @@ do
     for wave=1,20 do
         for crew=1,8 do
             local spec=Plan.forWave(wave,crew)
-            local count=0
+            local count,phasers=0,0
             for i=1,spec.enemies do
                 local e=Plan.enemyFor(wave,i,spec)
                 if e.kind=="BREAKER" then count+=1;assert(i==5 and e.shockwave and e.speed<spec.speed) end
+                if e.kind=="PHASER" then phasers+=1;assert(i==5 and e.fracture and not e.shockwave) end
             end
-            assert(count==(wave%5==0 and 1 or 0))
+            assert(count==(wave%10==5 and 1 or 0))
+            assert(phasers==(wave%10==0 and 1 or 0))
         end
     end
     local Shockwave={}
@@ -627,7 +704,7 @@ print("PASS: solo replay, group consent, timeout, departure, stale and spectator
 program += r'''
 do
     local Scenario=require("../src/shared/SurvivalStudioScenario")
-    local expected={MODULES=2,BUILD=4,ASSAULT=5,EXTRACTION=5}
+    local expected={MODULES=2,BUILD=4,ASSAULT=5,FRACTURE=10,EXTRACTION=5}
     for name,wave in pairs(expected) do
         assert(Scenario.select(false,name,2)==nil and Scenario.select(nil,name,2)==nil)
         local scenario=Scenario.select(true,name,2)

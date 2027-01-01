@@ -11,6 +11,7 @@ local Gate = require(script.Parent.SurvivalGate)
 local RunStats = require(script.Parent.SurvivalRunStats)
 local Replay = require(script.Parent.SurvivalReplay)
 local Shockwave = require(script.Parent.SurvivalShockwave)
+local Fracture = require(script.Parent.SurvivalFracture)
 local Rig = require(script.Parent.SurvivalRig)
 local Wayfinding = require(script.Parent.SurvivalWayfinding)
 local ObjectiveArt = require(script.Parent.SurvivalObjectiveArt)
@@ -265,7 +266,8 @@ local function updateEnemy(enemy, team, now)
 	end
 	if current and currentDistance <= distance + 8 then best,distance = current,currentDistance end
 	local direct = best and hasSight(enemy,best)
-	if spec.shockwave and Shockwave.update(enemy,team,best,direct,now,rescue) then
+	if (spec.shockwave and Shockwave.update(enemy,team,best,direct,now,rescue))
+		or (spec.fracture and Fracture.update(enemy,team,best,direct,now,rescue)) then
 		-- An intentional wind-up must never look like stuck navigation.
 		noteProgress(enemy,now,distance)
 		return
@@ -314,6 +316,9 @@ local function updateEnemy(enemy, team, now)
 end
 
 local function clearEnemies()
+	workspace:SetAttribute("IYPhaseWarningUntil",nil)
+	workspace:SetAttribute("IYPhaserArrivalUntil",nil)
+	workspace:SetAttribute("IYBreakerArrivalUntil",nil)
 	for _, enemy in ipairs(enemies) do enemy.model:Destroy() end
 	enemies = {}
 end
@@ -324,6 +329,8 @@ local function runWave(wave, spec)
 	waveReentries, nextReentryAt = 0,0
 	workspace:SetAttribute("IYSurvivalReentries",0)
 	workspace:SetAttribute("IYBreakerArrivalUntil",nil)
+	workspace:SetAttribute("IYPhaserArrivalUntil",nil)
+	workspace:SetAttribute("IYPhaseWarningUntil",nil)
 	local deadline = workspace:GetServerTimeNow()+Plan.TIME_LIMIT
 	status("LIVE","WAVE",wave,spec.enemies,deadline)
 	while true do
@@ -341,10 +348,12 @@ local function runWave(wave, spec)
 		for i = #enemies,1,-1 do
 			local e = enemies[i]
 			if e.humanoid.Health <= 0 then
+				if e.spec.fracture then workspace:SetAttribute("IYPhaseWarningUntil",nil) end
 				e.model:Destroy()
 				table.remove(enemies,i)
 			elseif e.model.Parent ~= folder or e.root.Position.Y < -20 then
 				-- Disappearing rigs do not award kills or clear a wave.
+				if e.spec.fracture then workspace:SetAttribute("IYPhaseWarningUntil",nil) end
 				e.model:Destroy()
 				table.remove(enemies,i)
 				spawned -= 1
@@ -363,7 +372,11 @@ local function runWave(wave, spec)
 				e.sight.FilterType = Enum.RaycastFilterType.Exclude
 				e.sight.RespectCanCollide, e.sight.IgnoreWater = true, true
 				table.insert(enemies,e)
-				if e.spec.kind=="BREAKER" then workspace:SetAttribute("IYBreakerArrivalUntil",now+4) end
+				if e.spec.kind=="BREAKER" then
+					workspace:SetAttribute("IYBreakerArrivalUntil",now+4)
+				elseif e.spec.kind=="PHASER" then
+					workspace:SetAttribute("IYPhaserArrivalUntil",now+5)
+				end
 				spawned += 1
 			end
 		end
