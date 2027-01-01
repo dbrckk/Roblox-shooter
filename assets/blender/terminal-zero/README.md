@@ -90,3 +90,20 @@ python3 tools/blender/validate_terminal_survivor.py /tmp/terminal-survivor
 ```
 
 [Rapport de vérification](TZ-Survivant-v1.validation.json). Aucun montage ni essai dans Studio n’est confirmé.
+
+## Kit de départ v1
+
+| Accessoire fictif | En jeu | Triangles proche / loin |
+|---|---|---:|
+| Arc de quai | Habillage principal : fourche longue, ambre et trois touches menthe. | 1 308 / 428 |
+| Veille | Habillage secondaire : coque courte triangulaire et fenêtre bleue. | 852 / 540 |
+| Balise à main | Habillage de l’outil de mêlée : tête ronde émoussée et grand symbole clair. | 840 / 488 |
+
+Les six GLB partagent un atlas embarqué de 128 px et contiennent chacun un seul mesh statique. La paire proche/lointaine conserve l’origine de prise et l’enveloppe générale ; le détail retiré ne porte aucune règle. L’axe avant est +Z en glTF et Y est vertical. Les noms d’assets n’impliquent pas de renommage des équipements existants. Avant montage final, vérifier le raccord aux bras du survivant, la lisibilité dans le viseur et les animations existantes ; les actions, portées, collisions et états ne changent pas.
+
+```sh
+blender -b -t 6 --python-exit-code 1 --python tools/blender/generate_terminal_starter.py -- --out /tmp/terminal-starter
+python3 tools/blender/validate_terminal_starter.py /tmp/terminal-starter
+```
+
+[Rapport de vérification](TZ-Kit-Depart-v1.validation.json). Aucun montage en jeu, transition de niveau de détail ou test sur téléphone n’est confirmé.
