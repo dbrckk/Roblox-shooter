@@ -68,6 +68,8 @@ function Plan.reward(kind)
 end
 Plan.BLEEDOUT = 18
 Plan.RESCUE_REACH = 8.5
+Plan.RESCUE_AWARD = 75
+Plan.RESCUE_NOTICE = 3
 function Plan.withinRescueWindow(now, deadline, distance)
 	return now < deadline and distance >= 0 and distance <= Plan.RESCUE_REACH
 end

@@ -12,6 +12,8 @@ L’équipement de départ inclut la carabine, le pistolet et le couteau. Les ca
 
 Le repère HUD privilégie l’extraction pendant sa fenêtre et un allié à terre pendant une vague. Sinon il indique les soins s’ils sont nécessaires et abordables, le prochain relais ou l’armure. Il indique direction et distance sans signaler la position des infectés.
 
+Le repère d’un allié à terre indique aussi le temps restant avant son élimination. Le premier secours manuel réussi par joueur et par vague rapporte 75 points de manche ; le relevage automatique de fin de vague ne rapporte rien. Le HUD confirme le secours au sauveteur et la protection temporaire au joueur relevé.
+
 Un infecté qui ne progresse plus recalcule son itinéraire, puis peut reprendre depuis un point libre hors de la vue proche de l’équipe. Le déplacement ne compte pas comme une élimination, ne soigne pas l’infecté et est suspendu s’il vient d’être touché. `IYSurvivalReentries` indique combien de reprises ont eu lieu dans la vague pour vérifier le comportement dans Studio.
 
 Le bilan affiche le nombre de vagues tenues et le record personnel. Les meilleurs scores de vague et d’extraction utilisent un DataStore séparé des statistiques PvP dans une expérience publiée. Les records sont sauvegardés aux jalons et à la fin de la manche ou au départ du joueur ; aucun score inférieur n’écrase un record supérieur. En Studio ou si l’enregistrement échoue, l’interface indique un record de session.

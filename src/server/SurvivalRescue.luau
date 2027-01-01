@@ -5,7 +5,25 @@ local Rescue = {}
 Rescue.__index = Rescue
 
 function Rescue.new(isMember, hasStandingAlly)
-	return setmetatable({pending={},isMember=isMember,hasStandingAlly=hasStandingAlly},Rescue)
+	return setmetatable({pending={}, rewarded={},isMember=isMember,hasStandingAlly=hasStandingAlly},Rescue)
+end
+
+function Rescue:beginWave()
+	table.clear(self.rewarded)
+end
+
+function Rescue:confirmManualRevive(rescuer, player)
+	local untilTime = workspace:GetServerTimeNow()+Plan.RESCUE_NOTICE
+	player:SetAttribute("IYSurvivalReviveNoticeUntil",untilTime)
+	local award = 0
+	if not self.rewarded[rescuer] then
+		self.rewarded[rescuer] = true
+		award = Plan.RESCUE_AWARD
+		local points = rescuer:GetAttribute("IYSurvivalPoints") or 0
+		rescuer:SetAttribute("IYSurvivalPoints",points+award)
+	end
+	rescuer:SetAttribute("IYSurvivalRescueAward",award)
+	rescuer:SetAttribute("IYSurvivalRescueNoticeUntil",untilTime)
 end
 
 function Rescue:isDown(player)
@@ -101,7 +119,12 @@ function Rescue:hit(target, amount, now)
 			or workspace:GetAttribute("NeonMatchPhase") ~= "LIVE"
 			or not self.isMember(rescuer) or not self.isMember(player)
 			or player.Character ~= char or hum.Health <= 0 or not canReach(rescuer,e) then return end
+		local ally = rescuer.Character
+		local allyHum = ally and ally:FindFirstChildOfClass("Humanoid")
+		-- An obsolete prompt must not credit a changed or removed character.
+		if not char.Parent or not hum.Parent or not allyHum or allyHum.Health <= 0 then return end
 		self:resolve(player,"revive")
+		self:confirmManualRevive(rescuer,player)
 	end)
 	prompt.Parent = root
 end

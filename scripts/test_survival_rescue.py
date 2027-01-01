@@ -154,9 +154,18 @@ bState.root.Position=pos(9);prompt.fire(b);assert(r:isDown(a))
 bState.root.Position=pos(8);prompt.fire(b)
 assert(not r:isDown(a) and prompt.dead and t.humanoid.Health==45 and not t.root.Anchored)
 assert(a:GetAttribute("NeonSpawnProtectedUntil")==103 and a:GetAttribute("IYSurvivalDownUntil")==nil)
-prompt.fire(b);assert(t.humanoid.Health==45)
+assert(b:GetAttribute("IYSurvivalPoints")==75 and a:GetAttribute("IYSurvivalReviveNoticeUntil")==103)
+prompt.fire(b);assert(t.humanoid.Health==45 and b:GetAttribute("IYSurvivalPoints")==75)
+r:hit(t,100,now)
+r.pending[a].prompt.fire(b)
+assert(b:GetAttribute("IYSurvivalPoints")==75 and b:GetAttribute("IYSurvivalRescueAward")==0)
+r:beginWave()
+r:hit(t,100,now)
+r.pending[a].prompt.fire(b)
+assert(b:GetAttribute("IYSurvivalPoints")==150)
+
 r:hit(t,100,now);now=118;r:tick(now);assert(not r:isDown(a) and t.humanoid.Health==0 and not t.root.Anchored)
-t.humanoid.Health=100;r:hit(t,100,now);r:finish(true);assert(t.humanoid.Health==45)
+t.humanoid.Health=100;r:hit(t,100,now);r:finish(true);assert(t.humanoid.Health==45 and b:GetAttribute("IYSurvivalPoints")==150)
 r:hit(t,100,now);r:finish(false);assert(t.humanoid.Health==0 and not r:isDown(a))
 t.humanoid.Health=100;allow=false;r:hit(t,100,now);assert(t.humanoid.Health==0 and not r:isDown(a))
 print("PASS: coop rescue enforces team, distance, line of sight, expiry, wave cleanup, and solo defeat")
@@ -201,7 +210,7 @@ program += r'''
 do
     local enemies,waveReentries,nextReentryAt
     local team = {true}
-    local rescue = {tick=function() end}
+    local rescue = {tick=function() end,beginWave=function() end}
     local workspace = {GetServerTimeNow=function() return now end, SetAttribute=function() end}
     local function living() return team end
     local function status(phase,stage,wave,left,deadline)

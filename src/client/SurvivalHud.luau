@@ -101,6 +101,15 @@ return function(parent, localPlayer, cycleKit)
 					local hintUntil = playerGui:GetAttribute("IYSurvivalKitHintUntil") or 0
 					local hint = playerGui:GetAttribute("IYSurvivalKitHint")
 					local line = os.clock() < hintUntil and type(hint) == "string" and hint or kit
+					local reviveUntil = localPlayer:GetAttribute("IYSurvivalReviveNoticeUntil") or 0
+					local rescueUntil = localPlayer:GetAttribute("IYSurvivalRescueNoticeUntil") or 0
+					if reviveUntil > now then
+						line = fr and "RELEVÉ · PROTECTION TEMPORAIRE" or "REVIVED · TEMPORARY SHIELD"
+					elseif rescueUntil > now then
+						local award = localPlayer:GetAttribute("IYSurvivalRescueAward") or 0
+						line = fr and "ALLIÉ RELEVÉ" or "TEAMMATE REVIVED"
+						if award > 0 then line ..= (" · +%d PTS"):format(award) end
+					end
 					label.Text = (fr and "%s %d · %d INFECTÉS · %s" or "%s %d · %d INFECTED · %s")
 						:format(title,wave,remaining,clock) .. "\n" .. line
 				end

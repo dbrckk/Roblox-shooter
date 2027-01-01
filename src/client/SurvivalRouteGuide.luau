@@ -14,7 +14,7 @@ local function part(name)
 end
 
 local function nearestTeammate(player, origin, now)
-	local nearest,best = nil,math.huge
+	local nearest,best,expires = nil,math.huge,nil
 	for _, other in ipairs(Players:GetPlayers()) do
 		local untilTime = other:GetAttribute("IYSurvivalDownUntil")
 		local ch = other.Character
@@ -22,10 +22,10 @@ local function nearestTeammate(player, origin, now)
 		if other ~= player and other:GetAttribute("IYSurvivalMember") == true
 			and root and type(untilTime) == "number" and untilTime > now then
 			local distance=(root.Position-origin).Magnitude
-			if distance < best then nearest,best=root,distance end
+			if distance < best then nearest,best,expires=root,distance,untilTime end
 		end
 	end
-	return nearest
+	return nearest,expires
 end
 
 local function nearestRelay(origin, mask)
@@ -77,14 +77,15 @@ return function(parent,player)
 			local hum = character and character:FindFirstChildOfClass("Humanoid")
 			local camera = workspace.CurrentCamera
 			local active = stage == "EXTRACT" or stage == "PREPARE" or stage == "WAVE"
-			local target,goal,index
+			local target,goal,index,rescueExpires
+			local now = workspace:GetServerTimeNow()
 			if active and root and hum and hum.Health > 0 and not character:GetAttribute("IYSurvivalDowned") and camera then
 				local mask = workspace:GetAttribute("IYSurvivalRelayMask") or 0
 				local points = player:GetAttribute("IYSurvivalPoints") or 0
 				local armor = player:GetAttribute("IYSurvivalArmor") or 0
 				local rescue,relay
 				if stage == "WAVE" then
-					rescue = nearestTeammate(player,root.Position,workspace:GetServerTimeNow())
+					rescue,rescueExpires = nearestTeammate(player,root.Position,now)
 				end
 				if stage ~= "EXTRACT" and not rescue then
 					relay,index = nearestRelay(root.Position,mask)
@@ -107,7 +108,12 @@ return function(parent,player)
 				local name = labels[goal]
 				if goal == "RELAY" then name ..= index == 1 and " A" or " B" end
 				local direction = studs < 4 and (fr and "ici" or "here") or sectors[sector]
-				caption.Text = ("%s · %s · %d st"):format(name,direction,studs)
+				if goal == "RESCUE" then
+					caption.Text = (fr and "Allié à relever · %ds\n%s · %d st" or "Revive teammate · %ds\n%s · %d st")
+						:format(math.max(0,math.ceil(rescueExpires-now)),direction,studs)
+				else
+					caption.Text = ("%s · %s · %d st"):format(name,direction,studs)
+				end
 			end
 			task.wait(.18)
 		end

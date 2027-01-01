@@ -64,6 +64,8 @@ local function preparePlayers(reset)
 		count += 1
 		nextMembers[player] = true
 		player:SetAttribute("IYSurvivalMember",true)
+		player:SetAttribute("IYSurvivalReviveNoticeUntil",nil)
+		player:SetAttribute("IYSurvivalRescueNoticeUntil",nil)
 		if reset then
 			player:SetAttribute("IYSurvivalPoints",0)
 			player:SetAttribute("IYSurvivalLastWaveAward",0)
@@ -295,6 +297,7 @@ end
 
 local function runWave(wave, spec)
 	local spawned, nextSpawn = 0, 0
+	rescue:beginWave()
 	waveReentries, nextReentryAt = 0,0
 	workspace:SetAttribute("IYSurvivalReentries",0)
 	local deadline = workspace:GetServerTimeNow()+Plan.TIME_LIMIT
