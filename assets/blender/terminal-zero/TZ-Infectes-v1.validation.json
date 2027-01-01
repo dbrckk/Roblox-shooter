@@ -1,0 +1,29 @@
+{
+  "profiles": {
+    "WALKER": {
+      "size_bytes": 126516,
+      "triangles": 1680,
+      "primitives": 6,
+      "torso_width": 1.687,
+      "sha256": "26946e4457db41646af36b72d7be2e6eab55792316e9f4279e57cab355a7dffd",
+      "atlas_sha256": "760fbd82068a33eb58221cf9fbf80e2b2cf427c1f04e61b61fda51b623d4c7ac"
+    },
+    "SPRINTER": {
+      "size_bytes": 139096,
+      "triangles": 1840,
+      "primitives": 6,
+      "torso_width": 1.401,
+      "sha256": "c60db46e75c5bb30a6eebb4f56e7569a53490db20ceb28771ea20cfd5c2de1c9",
+      "atlas_sha256": "760fbd82068a33eb58221cf9fbf80e2b2cf427c1f04e61b61fda51b623d4c7ac"
+    },
+    "BRUISER": {
+      "size_bytes": 143280,
+      "triangles": 1900,
+      "primitives": 6,
+      "torso_width": 2.118,
+      "sha256": "b89f45c1e1f5b1b5ab531d4eaade70c5df8f8cd99f7736df39840856320aaa38",
+      "atlas_sha256": "760fbd82068a33eb58221cf9fbf80e2b2cf427c1f04e61b61fda51b623d4c7ac"
+    }
+  },
+  "studio_validated": false
+}

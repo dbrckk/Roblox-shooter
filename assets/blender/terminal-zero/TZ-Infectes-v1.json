@@ -1,0 +1,55 @@
+{
+  "format": "Six independently pivoted meshes, single 128px pigmented atlas",
+  "license": "Original project models and generated palette; no third-party inputs.",
+  "source": "tools/blender/generate_terminal_infected.py",
+  "status": "Offline only; no Roblox IDs or verified import.",
+  "pivots_blender": {
+    "TORSO": [
+      0,
+      0,
+      3
+    ],
+    "HEAD": [
+      0,
+      0,
+      4.5
+    ],
+    "LEFT_ARM": [
+      -1.5,
+      0,
+      3
+    ],
+    "RIGHT_ARM": [
+      1.5,
+      0,
+      3
+    ],
+    "LEFT_LEG": [
+      -0.5,
+      0,
+      1
+    ],
+    "RIGHT_LEG": [
+      0.5,
+      0,
+      1
+    ]
+  },
+  "profiles": {
+    "WALKER": {
+      "file": "TZ-walker-v1.glb",
+      "triangles": 1680,
+      "sha256": "26946e4457db41646af36b72d7be2e6eab55792316e9f4279e57cab355a7dffd"
+    },
+    "SPRINTER": {
+      "file": "TZ-sprinter-v1.glb",
+      "triangles": 1840,
+      "sha256": "c60db46e75c5bb30a6eebb4f56e7569a53490db20ceb28771ea20cfd5c2de1c9"
+    },
+    "BRUISER": {
+      "file": "TZ-bruiser-v1.glb",
+      "triangles": 1900,
+      "sha256": "b89f45c1e1f5b1b5ab531d4eaade70c5df8f8cd99f7736df39840856320aaa38"
+    }
+  }
+}

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tools/blender/**'
+      - 'assets/blender/terminal-zero/**'
       - '.github/workflows/blender-v3-assets.yml'
   workflow_dispatch:
 permissions:
@@ -13,6 +14,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Validate committed Terminal Zero character GLBs
+        run: |
+          python3 tools/blender/validate_terminal_breaker.py assets/blender/terminal-zero/TZ-Brise-quai-v1.glb
+          python3 tools/blender/validate_terminal_infected.py assets/blender/terminal-zero
       - name: Install Blender
         run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
       - name: Generate six GLBs
