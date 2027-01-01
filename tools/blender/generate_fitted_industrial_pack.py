@@ -27,24 +27,34 @@ def build(slot, width, depth, height):
     dark = material("Fitted panel seams", (.045, .052, .058), .35, .66)
 
     def c(name, x, y, z, w, d, h, m, bevel=0):
-        cube(name, (x, y, z), (w, d, h), m, bevel)
+        obj = cube(name, (x, y, z), (w, d, h), m)
+        if bevel:
+            # Faceted bevels catch light without smoothing the flat panels.
+            mod = obj.modifiers.new("Light-catching edges", "BEVEL")
+            mod.width = bevel
+            mod.segments = 1
+            bpy.ops.object.modifier_apply(modifier=mod.name)
 
     if slot == "crate":
-        c("Low cargo tub", 0, 0, height/2, width-.09, depth-.09, height-.06, steel)
+        c("Low cargo tub", 0, 0, height/2, width-.09, depth-.09, height-.06, steel, .024)
         for x in (-width/2+.065, width/2-.065):
             for y in (-depth/2+.065, depth/2-.065):
-                c("Flush corner boot", x, y, height/2, .13, .13, height, alloy)
+                c("Flush corner boot", x, y, height/2, .13, .13, height, alloy, .010)
         for side in (-1, 1):
             c("Lid seam", 0, side*(depth/2-.027), height-.085, width-.30, .028, .038, dark)
             for x in (-.34, .34):
                 c("Lid latch", x, side*(depth/2-.018), height-.11, .13, .034, .09, amber)
-            c("Forklift pocket trim", 0, side*(depth/2-.019), .085, .54, .032, .075, alloy)
+            for x in (-width*.23, width*.23):
+                c("Forklift pocket rim", x, side*(depth/2-.021), .079,
+                  .24, .034, .084, alloy, .006)
+                c("Forklift pocket recess", x, side*(depth/2-.009), .079,
+                  .181, .016, .049, dark)
         return
 
-    c("Weathered corrugated container body", 0, 0, height/2, width-.11, depth-.11, height-.10, steel)
+    c("Weathered corrugated container body", 0, 0, height/2, width-.11, depth-.11, height-.10, steel, .018)
     for x in (-width/2+.075, width/2-.075):
         for y in (-depth/2+.075, depth/2-.075):
-            c("Corner load post", x, y, height/2, .15, .15, height, alloy)
+            c("Corner load post", x, y, height/2, .15, .15, height, alloy, .012)
     count = {"short": 11, "medium": 13, "tall": 15}[slot]
     for side in (-1, 1):
         for z in (.092, height-.092):
@@ -56,9 +66,12 @@ def build(slot, width, depth, height):
         for door in (-1, 1):
             y = door*(depth-.24)/4
             c("Recessed framed door", side*(width/2-.046), y, height/2,
-              .032, (depth-.25)/2-.025, height-.32, dark)
+              .032, (depth-.25)/2-.025, height-.32, dark, .006)
             c("Vertical locking rail", side*(width/2-.024), y, height/2,
               .029, .042, height-.38, alloy)
+            for z in (.22, height-.22):
+                c("Door hinge plates", side*(width/2-.017), y+door*(depth-.40)/4, z,
+                  .026, .089, .085, alloy, .006)
             c("Recessed latch handle", side*(width/2-.012), y+.065, height*.43,
               .023, .16, .051, amber)
     if slot == "tall":
