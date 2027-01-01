@@ -12,6 +12,7 @@ local evacPad, evacPrompt, evacDeadline, evacArmed
 local relayMask, relays, stationPrompts = 0,{},{}
 local members, enemies, loading = {}, {}, {}
 local pathJobs, serial, cursor = 0, 0, 0
+local waveReentries, nextReentryAt = 0, 0
 local pads = {}
 for _, offset in ipairs({-133, -68, 0, 68, 133}) do
 	table.insert(pads, Vector3.new(offset,3.3,-156))
@@ -90,7 +91,7 @@ end
 local spawnOverlap = OverlapParams.new()
 spawnOverlap.RespectCanCollide = true
 spawnOverlap.MaxParts = 1
-local function spawnPosition(team)
+local function spawnPosition(team, recovering)
 	local ranked = {}
 	for advance = 1,#pads do
 		local index = (cursor+advance-1) % #pads+1
@@ -100,21 +101,44 @@ local function spawnPosition(team)
 			nearest = math.min(nearest,(t.root.Position-pos).Magnitude)
 		end
 		local score = Plan.spawnScore(nearest)
-		if score then
+		if score and (not recovering or nearest >= 30) then
 			local repeated = index == cursor and 8 or 0
-			table.insert(ranked,{index=index,score=score+repeated,advance=advance})
+			local preferred = recovering and math.abs(nearest-(Plan.NAV_VISIBLE_LIMIT+6)) or score
+			table.insert(ranked,{index=index,score=preferred+repeated,advance=advance})
 		end
 	end
 	table.sort(ranked,function(a,b)
 		if a.score == b.score then return a.advance < b.advance end
 		return a.score < b.score
 	end)
-	for _, candidate in ipairs(ranked) do
+	local sight
+	if recovering then
+		local ignore = {folder}
+		for _, t in ipairs(team) do table.insert(ignore,t.character) end
+		sight = RaycastParams.new()
+		sight.FilterType = Enum.RaycastFilterType.Exclude
+		sight.FilterDescendantsInstances = ignore
+		sight.IgnoreWater, sight.RespectCanCollide = true,true
+	end
+	for order, candidate in ipairs(ranked) do
+		if recovering and order > 10 then break end
 		local pos = pads[candidate.index]
 		if #workspace:GetPartBoundsInBox(
 			CFrame.new(pos + Vector3.new(0,.65,0)),Vector3.new(4.9,6.9,4.9),spawnOverlap) == 0 then
-			cursor = candidate.index
-			return pos
+			local hidden = true
+			if recovering then
+				for _, t in ipairs(team) do
+					local origin = t.root.Position + Vector3.new(0,1.4,0)
+					local delta = pos + Vector3.new(0,1.4,0)-origin
+					local blocked = delta.Magnitude < Plan.NAV_VISIBLE_LIMIT
+						and workspace:Raycast(origin,delta,sight) ~= nil
+					if not Plan.safeReentry(delta.Magnitude,blocked) then hidden=false; break end
+				end
+			end
+			if hidden then
+				cursor = candidate.index
+				return pos
+			end
 		end
 	end
 end
@@ -123,6 +147,7 @@ local function planRoute(enemy, dest, now)
 	if enemy.busy or pathJobs >= 2 or now < enemy.pathAt then return end
 	enemy.pathAt = now + 1.9
 	enemy.busy = true
+	local version = enemy.routeVersion
 	pathJobs += 1
 	task.spawn(function()
 		local ok, waypoints = pcall(function()
@@ -132,13 +157,57 @@ local function planRoute(enemy, dest, now)
 		end)
 		pathJobs -= 1
 		enemy.busy = false
-		if enemy.model.Parent ~= folder then return end
+		if enemy.model.Parent ~= folder or enemy.routeVersion ~= version then return end
 		if ok and waypoints and #waypoints >= 2 then
 			enemy.waypoints, enemy.step = waypoints, 2
 		else
 			enemy.waypoints = nil
 		end
 	end)
+end
+
+local function noteProgress(enemy, now, distance)
+	enemy.lastProgress, enemy.bestDistance, enemy.retried = now,distance,false
+end
+
+local function resetRoute(enemy)
+	enemy.routeVersion = (enemy.routeVersion or 0)+1
+	enemy.pathAt,enemy.waypoints,enemy.step = 0,nil,nil
+end
+
+local function recoverMovement(enemy, best, distance, team, now)
+	if enemy.followed ~= best.character then
+		enemy.followed = best.character
+		resetRoute(enemy)
+		noteProgress(enemy,now,distance)
+	elseif distance < enemy.bestDistance-2.5 then
+		noteProgress(enemy,now,distance)
+	end
+	local lastHit = enemy.model:GetAttribute("IronYardLastHitTime") or -math.huge
+	local action = Plan.navRecovery(now,enemy.lastProgress,enemy.retried,lastHit)
+	if action == "REROUTE" then
+		enemy.retried = true
+		resetRoute(enemy)
+	elseif action == "RECOVER" and now >= nextReentryAt then
+		-- One search per second across the server. Preserve the same enemy,
+		-- health, type and kill count; no free eliminations for navigation.
+		nextReentryAt = now+1
+		local pos = spawnPosition(team,true)
+		if pos then
+			resetRoute(enemy)
+			enemy.humanoid:MoveTo(enemy.root.Position)
+			enemy.root.AssemblyLinearVelocity = Vector3.zero
+			enemy.root.AssemblyAngularVelocity = Vector3.zero
+			local groundOffset = (enemy.spec.scale-1)*3
+			enemy.model:PivotTo(CFrame.new(pos+Vector3.new(0,groundOffset,0)))
+			enemy.humanoid:MoveTo(enemy.root.Position)
+			noteProgress(enemy,now,math.huge)
+			waveReentries += 1
+			workspace:SetAttribute("IYSurvivalReentries",waveReentries)
+			return true
+		end
+	end
+	return false
 end
 
 local function hasSight(enemy, candidate)
@@ -150,14 +219,16 @@ end
 
 local function updateEnemy(enemy, team, now)
 	local spec = enemy.spec
-	local best, distance, locked = nil, math.huge, nil
+	local best, distance, locked, current, currentDistance = nil, math.huge, nil, nil, math.huge
 	for _, t in ipairs(team) do
 		if not rescue:isDown(t.player) and t.humanoid.Health > 0 then
 			if t.character == enemy.attackTarget then locked = t end
 			local d = (t.root.Position - enemy.root.Position).Magnitude
+			if t.character == enemy.followed then current, currentDistance = t, d end
 			if d < distance then best, distance = t, d end
 		end
 	end
+	if current and currentDistance <= distance + 8 then best,distance = current,currentDistance end
 	local direct = best and hasSight(enemy,best)
 	local target = enemy.windupUntil and locked or (not enemy.windupUntil and best or nil)
 	local inReach = target ~= nil and (target.root.Position-enemy.root.Position).Magnitude <= 5
@@ -167,6 +238,7 @@ local function updateEnemy(enemy, team, now)
 	enemy.windupUntil,enemy.attackAt = untilTime,ready
 	if action == "TELEGRAPH" then
 		enemy.attackTarget = target.character
+		noteProgress(enemy,now,distance)
 		enemy.model:SetAttribute("IYAttackWindupAt",now)
 		enemy.model:SetAttribute("IYAttackWindupUntil",untilTime)
 		enemy.humanoid:MoveTo(enemy.root.Position)
@@ -183,7 +255,7 @@ local function updateEnemy(enemy, team, now)
 		end
 		return
 	end
-	if not best then return end
+	if not best or recoverMovement(enemy,best,distance,team,now) then return end
 	if direct then
 		enemy.waypoints = nil
 		enemy.humanoid:MoveTo(best.root.Position)
@@ -208,6 +280,8 @@ end
 
 local function runWave(wave, spec)
 	local spawned, nextSpawn = 0, 0
+	waveReentries, nextReentryAt = 0,0
+	workspace:SetAttribute("IYSurvivalReentries",0)
 	local deadline = workspace:GetServerTimeNow()+Plan.TIME_LIMIT
 	status("LIVE","WAVE",wave,spec.enemies,deadline)
 	while true do

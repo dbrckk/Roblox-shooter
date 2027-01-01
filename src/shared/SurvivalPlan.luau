@@ -143,4 +143,18 @@ end
 function Plan.relayActive(mask, index)
 	return mask == 3 or mask == index
 end
+Plan.NAV_REROUTE_AFTER = 8
+Plan.NAV_RECOVER_AFTER = 17
+Plan.NAV_VISIBLE_LIMIT = 90
+
+function Plan.navRecovery(now,lastProgress,retried,lastHit)
+	local age = now-lastProgress
+	if age >= Plan.NAV_RECOVER_AFTER and now-lastHit >= 3 then return "RECOVER" end
+	if age >= Plan.NAV_REROUTE_AFTER and not retried then return "REROUTE" end
+	return nil
+end
+
+function Plan.safeReentry(distance, occluded)
+	return distance >= 30 and (occluded or distance >= Plan.NAV_VISIBLE_LIMIT)
+end
 return Plan

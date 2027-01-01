@@ -12,6 +12,8 @@ L’équipement de départ inclut la carabine, le pistolet et le couteau. Les ca
 
 Le repère HUD privilégie l’extraction pendant sa fenêtre et un allié à terre pendant une vague. Sinon il indique les soins s’ils sont nécessaires et abordables, le prochain relais ou l’armure. Il indique direction et distance sans signaler la position des infectés.
 
+Un infecté qui ne progresse plus recalcule son itinéraire, puis peut reprendre depuis un point libre hors de la vue proche de l’équipe. Le déplacement ne compte pas comme une élimination, ne soigne pas l’infecté et est suspendu s’il vient d’être touché. `IYSurvivalReentries` indique combien de reprises ont eu lieu dans la vague pour vérifier le comportement dans Studio.
+
 ## Charger les six modèles industriels
 
 Dans une copie locale du jeu, importer les quatre GLB ajustés et les deux variantes de palette. Placer les MeshParts ou Models, nommés comme les fichiers sans leur extension, dans `ServerStorage.IRON_YARD_FittedInputs`. Le serveur aligne les visuels sur les huit conteneurs et cinq palettes existants. Les collisions, tailles et positions de la carte ne sont pas modifiées. Sans modèles importés ou si les dimensions sont invalides, le décor natif reste en place.
