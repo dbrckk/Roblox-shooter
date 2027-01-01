@@ -1,0 +1,44 @@
+{
+  "assets": {
+    "RELAY": {
+      "size_bytes": 68384,
+      "triangles": 872,
+      "primitives": 2,
+      "dimensions_xyz": [
+        2.36,
+        4,
+        1.663
+      ],
+      "sha256": "c2449971a389ed53e98077c91cb729a34a9d865ead5f0e4c5eddf887a66449ee",
+      "atlas_sha256": "a24204ceb5cf9269da43f85d6b9d3d8faf92ebe5145592831a0b2de74fb04103",
+      "base_y": 0
+    },
+    "BEACON": {
+      "size_bytes": 46480,
+      "triangles": 596,
+      "primitives": 2,
+      "dimensions_xyz": [
+        2.62,
+        4.35,
+        1.58
+      ],
+      "sha256": "e5e300f9a2e8f78ab992fc942e7641c4951f7f086af192d4b48437c9b1bb9ac6",
+      "atlas_sha256": "a24204ceb5cf9269da43f85d6b9d3d8faf92ebe5145592831a0b2de74fb04103",
+      "base_y": 0
+    },
+    "MARKER": {
+      "size_bytes": 20208,
+      "triangles": 232,
+      "primitives": 2,
+      "dimensions_xyz": [
+        0.82,
+        1.71,
+        0.82
+      ],
+      "sha256": "bf0321730b9798cfb0cb370c96821f37aff5a8e013d92b94cb3ac59b41628233",
+      "atlas_sha256": "a24204ceb5cf9269da43f85d6b9d3d8faf92ebe5145592831a0b2de74fb04103",
+      "base_y": 0
+    }
+  },
+  "studio_validated": false
+}

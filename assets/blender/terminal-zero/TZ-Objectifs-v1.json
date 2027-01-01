@@ -1,0 +1,52 @@
+{
+  "license": "Original project models and local generated atlas; no third-party inputs.",
+  "source": "tools/blender/generate_terminal_objectives.py",
+  "status": "Offline only; no verified Studio import.",
+  "assets": {
+    "RELAY": {
+      "filename": "TZ-relay-v1.glb",
+      "triangles": 872,
+      "pivot_blender": [
+        0,
+        0,
+        0
+      ],
+      "lens_pivot_blender": [
+        0.4,
+        -0.807,
+        2.4
+      ],
+      "sha256": "c2449971a389ed53e98077c91cb729a34a9d865ead5f0e4c5eddf887a66449ee"
+    },
+    "BEACON": {
+      "filename": "TZ-beacon-v1.glb",
+      "triangles": 596,
+      "pivot_blender": [
+        0,
+        0,
+        0
+      ],
+      "lens_pivot_blender": [
+        0,
+        -0.036,
+        3.57
+      ],
+      "sha256": "e5e300f9a2e8f78ab992fc942e7641c4951f7f086af192d4b48437c9b1bb9ac6"
+    },
+    "MARKER": {
+      "filename": "TZ-marker-v1.glb",
+      "triangles": 232,
+      "pivot_blender": [
+        0,
+        0,
+        0
+      ],
+      "lens_pivot_blender": [
+        0,
+        0,
+        1.43
+      ],
+      "sha256": "bf0321730b9798cfb0cb370c96821f37aff5a8e013d92b94cb3ac59b41628233"
+    }
+  }
+}

@@ -23,3 +23,20 @@ Un atlas embarqué de 128 px, identique dans les trois GLB, et six primitives pa
 blender -b -t 6 --python-exit-code 1 --python tools/blender/generate_terminal_infected.py -- --out /tmp/terminal-infected
 python3 tools/blender/validate_terminal_infected.py /tmp/terminal-infected
 ```
+
+## Repères d’objectif v1
+
+| Modèle | Signature | Triangles |
+|---|---|---:|
+| [Relais A/B](TZ-relay-v1.glb) | Armoire verte à toit ambre, commande saillante et fenêtre d’état | 872 |
+| [Balise d’extraction](TZ-beacon-v1.glb) | Châssis triangulaire turquoise et lanterne haute | 596 |
+| [Borne de périmètre](TZ-marker-v1.glb) | Potelet bas à capuchon, à instancier aux quatre points | 232 |
+
+Chaque export contient **un corps** et **une lentille distincte**. Le corps a son pivot au sol et réutilise le même atlas couleur de 128 px. La lentille a son propre matériau de présentation ; monter une lentille pilotable par Roblox pour les états éteint, ouvert, armé et regroupé. Garder les textes A/B, la progression et les repères dynamiques côté jeu. Le carter du relais garde la hauteur et la largeur d’origine ; son panneau avant déborde visuellement de la profondeur native. Il ne doit pas recevoir de collision ou de raycast.
+
+```sh
+blender -b -t 6 --python-exit-code 1 --python tools/blender/generate_terminal_objectives.py -- --out /tmp/terminal-objectives
+python3 tools/blender/validate_terminal_objectives.py /tmp/terminal-objectives
+```
+
+[Rapport de vérification](TZ-Objectifs-v1.validation.json). Aucun des trois maillages n’a encore été installé dans Studio.
