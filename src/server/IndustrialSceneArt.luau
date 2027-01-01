@@ -58,12 +58,37 @@ function Art.build(arena)
             if ok then skylinePlaced += 1 else skylineRejected += 1 end
         end
     end
+    -- Stacked freight beyond the perimeter: never replace playable cover.
+    local freightPlaced = 0
+    local freightRejected = 0
+    for _, wall in ipairs(boundaries) do
+        local outward = wall.Position.Z >= 0 and 1 or -1
+        local size = Vector3.new(32.8,20.8,18.56)
+        for level = 1, 3 do
+            local proxy = Instance.new("Part")
+            proxy.Name = wall.Name .. " / exterior freight " .. level
+            proxy.Size = size
+            proxy.CFrame = CFrame.new(wall.Position.X + 100,
+                wall.Position.Y-wall.Size.Y/2+size.Y*(level-0.5),
+                wall.Position.Z+outward*(wall.Size.Z/2+size.Z/2+2))
+                * CFrame.Angles(0,outward > 0 and math.pi or 0,0)
+            local ok = Loader.decorate(folder,proxy,Registry.iy_v2_container)
+            proxy:Destroy()
+            if not ok then
+                freightRejected += 1
+                break -- Never leave upper freight floating above a failed base.
+            end
+            freightPlaced += 1
+        end
+    end
+    folder:SetAttribute("FreightPlacedCount",freightPlaced)
+    folder:SetAttribute("FreightRejectedCount",freightRejected)
     folder:SetAttribute("SkylinePlacedCount",skylinePlaced)
     folder:SetAttribute("SkylineRejectedCount",skylineRejected)
     folder:SetAttribute("PlacedCount",placed)
     folder:SetAttribute("CandidateCount",#candidates)
     folder:SetAttribute("RejectedCount",rejected)
-    folder:SetAttribute("PlacementSchema",3)
+    folder:SetAttribute("PlacementSchema",4)
     if placed == 0 and #candidates > 0 then
         warn("[IRON YARD] V2 facade placement unavailable; native art retained")
     end
