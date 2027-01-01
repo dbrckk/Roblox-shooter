@@ -107,3 +107,22 @@ python3 tools/blender/validate_terminal_starter.py /tmp/terminal-starter
 ```
 
 [Rapport de vérification](TZ-Kit-Depart-v1.validation.json). Aucun montage en jeu, transition de niveau de détail ou test sur téléphone n’est confirmé.
+
+## Équipements des casiers v1
+
+| Nom de l’asset | Silhouette | Emplacement existant | Triangles proche / loin |
+|---|---|---|---:|
+| Ronde | Noyau rond à trois repères ambre. | `Revolver` | 1 368 / 560 |
+| Mistral | Coque courte et arceau turquoise. | `VectorSMG` | 1 048 / 472 |
+| Onde | Face large et bandeaux ambre. | `Shotgun` | 1 004 / 472 |
+| Prisme | Instrument hexagonal au-dessus d’une coque claire. | `Marksman` | 1 116 / 628 |
+| Horizon | Longue arête surélevée, panneaux sable. | `Sniper` | 1 172 / 508 |
+
+Dix GLB statiques sur le même atlas embarqué de 128 px que le kit de départ. Le point de prise est à l’origine et l’avant est +Z en glTF. Le nom de chaque modèle sert au catalogue Blender, pas à réécrire les offres. L’association aux cinq emplacements conserve les prix, les délais, les animations, les règles de jeu et les visuels de secours. Vérifier le cadrage, les poses, la continuité proche/distante et la correspondance avec le casier dans Studio.
+
+```sh
+blender -b -t 6 --python-exit-code 1 --python tools/blender/generate_terminal_racks.py -- --out /tmp/terminal-racks
+python3 tools/blender/validate_terminal_racks.py assets/blender/terminal-zero
+```
+
+[Rapport de vérification](TZ-Casiers-v1.validation.json). Aucun montage en jeu ni test Studio ou mobile confirmé.

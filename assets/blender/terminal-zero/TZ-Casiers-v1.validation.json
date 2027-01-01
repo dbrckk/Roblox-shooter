@@ -1,0 +1,220 @@
+{
+  "supply_props": {
+    "ronde": {
+      "existing_slot": "Revolver",
+      "near": {
+        "size_bytes": 103360,
+        "triangles": 1368,
+        "primitives": 1,
+        "sha256": "d50c60a73ae5fdb6d3e1437e76ed3ebcf31e9a121f552d394703ebdb96b63e43",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-rack-ronde-near-v1.glb",
+        "bounds": [
+          [
+            -0.34200000762939453,
+            -0.3009653687477112,
+            -0.5800649523735046
+          ],
+          [
+            0.3420000374317169,
+            0.7619338631629944,
+            0.49453452229499817
+          ]
+        ]
+      },
+      "far": {
+        "size_bytes": 43212,
+        "triangles": 560,
+        "primitives": 1,
+        "sha256": "aac0a2b1a9d218d7e25fd209f0be33046529e030ed753797945bbfc28c578488",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-rack-ronde-far-v1.glb",
+        "bounds": [
+          [
+            -0.3199999928474426,
+            -0.3009653687477112,
+            -0.5800649523735046
+          ],
+          [
+            0.320000022649765,
+            0.7619338631629944,
+            0.49453452229499817
+          ]
+        ]
+      }
+    },
+    "mistral": {
+      "existing_slot": "VectorSMG",
+      "near": {
+        "size_bytes": 80256,
+        "triangles": 1048,
+        "primitives": 1,
+        "sha256": "686df6a3564090c28f2370c606a09df3074ec86019ae5c5c77cadf14a19d34ca",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-rack-mistral-near-v1.glb",
+        "bounds": [
+          [
+            -0.3205000162124634,
+            -0.3009653687477112,
+            -0.7190111875534058
+          ],
+          [
+            0.320499986410141,
+            0.8314999938011169,
+            0.7528687715530396
+          ]
+        ]
+      },
+      "far": {
+        "size_bytes": 36860,
+        "triangles": 472,
+        "primitives": 1,
+        "sha256": "4851d34b117da7190e9c9d581aea982bb255aee3ed1914a55bf6ace9a07b6e8d",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-rack-mistral-far-v1.glb",
+        "bounds": [
+          [
+            -0.2980000376701355,
+            -0.3009653687477112,
+            -0.7190111875534058
+          ],
+          [
+            0.2980000078678131,
+            0.8219999670982361,
+            0.7528687715530396
+          ]
+        ]
+      }
+    },
+    "onde": {
+      "existing_slot": "Shotgun",
+      "near": {
+        "size_bytes": 76724,
+        "triangles": 1004,
+        "primitives": 1,
+        "sha256": "692c692aab75088dac90eaa30435f9c7f2360fb2436ead23425689f27e0a8814",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-rack-onde-near-v1.glb",
+        "bounds": [
+          [
+            -0.3605000674724579,
+            -0.3009653687477112,
+            -0.9603895545005798
+          ],
+          [
+            0.36049994826316833,
+            0.668999969959259,
+            1.6191701889038086
+          ]
+        ]
+      },
+      "far": {
+        "size_bytes": 36664,
+        "triangles": 472,
+        "primitives": 1,
+        "sha256": "bc01a8ff0f64bc4b8b9d6f4e03c142a11e560b7d92ed2df0f3d5f8dce27d2894",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-rack-onde-far-v1.glb",
+        "bounds": [
+          [
+            -0.3380000591278076,
+            -0.3009653687477112,
+            -0.9603895545005798
+          ],
+          [
+            0.33799993991851807,
+            0.6399999856948853,
+            1.6191701889038086
+          ]
+        ]
+      }
+    },
+    "prisme": {
+      "existing_slot": "Marksman",
+      "near": {
+        "size_bytes": 84184,
+        "triangles": 1116,
+        "primitives": 1,
+        "sha256": "fd8e23e693babe5dc438be7bb8db01278b582f2b5f4a843551644db08b384ad6",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-rack-prisme-near-v1.glb",
+        "bounds": [
+          [
+            -0.3055000305175781,
+            -0.3009653687477112,
+            -1.1321552991867065
+          ],
+          [
+            0.30549997091293335,
+            0.9228760004043579,
+            1.6211764812469482
+          ]
+        ]
+      },
+      "far": {
+        "size_bytes": 47464,
+        "triangles": 628,
+        "primitives": 1,
+        "sha256": "5b0cb3419fe86a22fa1764e1ecb983448a5482ad8b0e0d7ac6fcecb3cf38c213",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-rack-prisme-far-v1.glb",
+        "bounds": [
+          [
+            -0.28300002217292786,
+            -0.3009653687477112,
+            -1.1321552991867065
+          ],
+          [
+            0.2829999625682831,
+            0.9228760004043579,
+            1.6211764812469482
+          ]
+        ]
+      }
+    },
+    "horizon": {
+      "existing_slot": "Sniper",
+      "near": {
+        "size_bytes": 88680,
+        "triangles": 1172,
+        "primitives": 1,
+        "sha256": "d03d1390f1288cc6cc69e67529e64db99eb3c85abcc84748e3ed5189e542f263",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-rack-horizon-near-v1.glb",
+        "bounds": [
+          [
+            -0.3055000901222229,
+            -0.3009653687477112,
+            -1.215144395828247
+          ],
+          [
+            0.30549994111061096,
+            0.8299999833106995,
+            2.1710658073425293
+          ]
+        ]
+      },
+      "far": {
+        "size_bytes": 38616,
+        "triangles": 508,
+        "primitives": 1,
+        "sha256": "d4a9a6ad18fb2e2e6871b6b3d8e7d1bdc5d0d6365f6a2fbc35b92dddb39bcd19",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-rack-horizon-far-v1.glb",
+        "bounds": [
+          [
+            -0.28300008177757263,
+            -0.3009653687477112,
+            -1.215144395828247
+          ],
+          [
+            0.2829999327659607,
+            0.8299999833106995,
+            2.1710658073425293
+          ]
+        ]
+      }
+    }
+  },
+  "studio_validated": false
+}
