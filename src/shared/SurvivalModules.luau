@@ -5,6 +5,9 @@ Modules.COIL_DAMAGE = 18
 Modules.COIL_RADIUS = 12
 Modules.COIL_LIMIT = 2
 Modules.COIL_COOLDOWN = 3
+Modules.COMBO_DAMAGE = 28
+Modules.COMBO_EXTEND = .75
+Modules.COMBO_HUD_SECONDS = 2
 Modules.FROST_SECONDS = 1.5
 Modules.FROST_SPEED = .72
 Modules.FROST_RECOVERY = 2
@@ -29,9 +32,9 @@ function Modules.slowedSpeed(base, now, slowedUntil)
 	return type(slowedUntil)=="number" and now<slowedUntil and base*Modules.FROST_SPEED or base
 end
 
-function Modules.coilDamage(health)
+function Modules.coilDamage(health, combo)
 	-- Leave the finish (and its feedback / points) to a primary hit.
-	return math.max(0,math.min(Modules.COIL_DAMAGE,health-1))
+	return math.max(0,math.min(combo and Modules.COMBO_DAMAGE or Modules.COIL_DAMAGE,health-1))
 end
 
 function Modules.medicArmor(armor, capacity)

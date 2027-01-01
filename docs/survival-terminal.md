@@ -36,6 +36,8 @@ Les postes et les cinq casiers ont des plaques bilingues lisibles des deux côt�
 
 Une fois la première vague tenue, chaque survivant dispose de l’intervague pour un choix gratuit et indépendant : Bobine (onde non létale de 18 dégâts sur deux cibles proches et visibles), Cryogivre (ralentissement 28 % pendant 1,5 s) ou Secouriste (+20 armure à la fin d’une vague, jusqu’au plafond, et protection de 5 s aux alliés relevés manuellement). Passer ou ne rien faire ne bloque pas la vague 2. Le module dure une manche et ne modifie ni les données persistantes ni le PvP.
 
+**Surtension froide :** une Bobine disponible qui touche un infecté ralenti par un autre joueur Cryogivre déclenche l’onde sans attendre l’élimination. Elle affaiblit jusqu’à deux infectés visibles (28 dégâts non létaux) et prolonge le ralentissement de la cible d’environ trois quarts de seconde si elle survit. La même application de Cryogivre ne déclenche la synergie qu’une fois et la Bobine garde sa récupération de 3 secondes. Les deux joueurs voient la confirmation. Le vêtement de la cible ralentie prend une teinte glacée sans créer de lumière ou de contour à travers les murs.
+
 ## Début de manche
 
 Le compte à rebours complet de neuf secondes commence dès qu’au moins un personnage est chargé côté serveur. Si aucun personnage n’est prêt au bout de 20 secondes, le serveur réessaie sans annoncer de défaite. Le HUD présente l’objectif de départ et le repère des relais en français et en anglais. Le temps de chargement côté serveur ne réduit plus la préparation ; l’affichage sur un client mobile plus lent reste à vérifier.

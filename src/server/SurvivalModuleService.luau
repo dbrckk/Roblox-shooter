@@ -5,6 +5,7 @@ local Modules = require(Shared.SurvivalModules)
 local Plan = require(Shared.SurvivalPlan)
 local Service = {}
 local counter = 0
+local FrostOwners = setmetatable({}, {__mode="k"})
 
 function Service.start()
 	local remote = Instance.new("RemoteEvent")
@@ -41,6 +42,7 @@ function Service.reset(player)
 	player:SetAttribute("IYSurvivalModule",nil)
 	player:SetAttribute("IYSurvivalCoilAt",nil)
 	player:SetAttribute("IYSurvivalModuleFlashUntil",nil)
+	player:SetAttribute("IYSurvivalComboUntil",nil)
 end
 
 function Service.waveClear(player)
@@ -55,16 +57,24 @@ function Service.onHit(player, target, killed)
 	local id = player:GetAttribute("IYSurvivalModule")
 	if id~="COIL" and id~="FROST" then return end
 	local now = workspace:GetServerTimeNow()
+	local folder = workspace:FindFirstChild("IronYardSurvivalEnemies")
+	if not folder or target.Parent~=folder or target:GetAttribute("IronYardSurvivalEnemy")~=true then return end
 	if id=="FROST" then
 		if killed or now < (target:GetAttribute("IYFrostReadyAt") or 0) then return end
+		FrostOwners[target] = player
 		target:SetAttribute("IYFrostUntil",now+Modules.FROST_SECONDS)
 		target:SetAttribute("IYFrostReadyAt",now+Modules.FROST_SECONDS+Modules.FROST_RECOVERY)
 		return
 	end
-	if not killed or now < (player:GetAttribute("IYSurvivalCoilAt") or 0) then return end
-	local folder = workspace:FindFirstChild("IronYardSurvivalEnemies")
+	if now < (player:GetAttribute("IYSurvivalCoilAt") or 0) then return end
+	local owner = FrostOwners[target]
+	local chilledUntil = target:GetAttribute("IYFrostUntil") or 0
+	local combo = owner~=nil and owner~=player and owner.Parent==Players
+		and owner:GetAttribute("IYSurvivalMember")==true and owner:GetAttribute("IYSurvivalModule")=="FROST"
+		and now<chilledUntil
+	if not killed and not combo then return end
 	local root = target:FindFirstChild("HumanoidRootPart")
-	if not folder or target.Parent~=folder or not root then return end
+	if not root then return end
 	local from = root.Position
 	local closest = {}
 	for _, model in ipairs(folder:GetChildren()) do
@@ -79,23 +89,31 @@ function Service.onHit(player, target, killed)
 			end
 		end
 	end
-	if #closest==0 then return end
+	if #closest==0 and not combo then return end
 	table.sort(closest,function(a,b) return a.distance<b.distance end)
 	local params = RaycastParams.new()
 	params.FilterType,params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude,{folder}
 	params.RespectCanCollide,params.IgnoreWater = true,true
+	-- Consume the chill token once. No proc chaining: these are secondary hits.
+	if combo then
+		FrostOwners[target] = nil
+		if not killed then target:SetAttribute("IYFrostUntil",chilledUntil+Modules.COMBO_EXTEND) end
+		local flash = now+Modules.COMBO_HUD_SECONDS
+		player:SetAttribute("IYSurvivalComboUntil",flash)
+		owner:SetAttribute("IYSurvivalComboUntil",flash)
+	end
 	local hits = 0
 	for _, entry in ipairs(closest) do
 		if entry.distance<.001 or not workspace:Raycast(from,entry.delta,params) then
 			local before = entry.hum.Health
-			entry.hum:TakeDamage(Modules.coilDamage(before))
+			entry.hum:TakeDamage(Modules.coilDamage(before,combo))
 			if entry.hum.Health<before then hits += 1 end
 			if hits>=Modules.COIL_LIMIT then break end
 		end
 	end
-	if hits>0 then
+	if combo or hits>0 then
 		player:SetAttribute("IYSurvivalCoilAt",now+Modules.COIL_COOLDOWN)
-		player:SetAttribute("IYSurvivalModuleFlashUntil",now+1.4)
+		if not combo then player:SetAttribute("IYSurvivalModuleFlashUntil",now+1.4) end
 	end
 end
 return Service

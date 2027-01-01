@@ -362,8 +362,35 @@ do
     ModuleService.offer(p)
     endpoint.fire(p,p:GetAttribute("IYSurvivalModuleOffer"),"PASS")
     assert(p:GetAttribute("IYSurvivalModule")=="PASS" and p:GetAttribute("IYSurvivalModuleOffer")==nil)
+
+    local frost=operator(2)
+    frost.Parent=Players
+    frost:SetAttribute("IYSurvivalMember",true)
+    frost:SetAttribute("IYSurvivalModule","FROST")
+    p:SetAttribute("IYSurvivalModule","COIL")
+    local center,centerHum=fighter(0,55)
+    local near,nearHum=fighter(3,80)
+    local frail,frailHum=fighter(7,12)
+    local out,outHum=fighter(13,80)
+    children={out,frail,center,near}
+    now=170
+    ModuleService.onHit(frost,center,false)
+    ModuleService.onHit(p,center,false)
+    assert(centerHum.Health==55 and center:GetAttribute("IYFrostUntil")==172.25)
+    assert(nearHum.Health==52 and frailHum.Health==1 and outHum.Health==80)
+    assert(p:GetAttribute("IYSurvivalComboUntil")==172 and frost:GetAttribute("IYSurvivalComboUntil")==172)
+    -- Bypassing the recovery in the fixture must not re-arm the same chill token.
+    p:SetAttribute("IYSurvivalCoilAt",nil)
+    ModuleService.onHit(p,center,false)
+    assert(nearHum.Health==52 and center:GetAttribute("IYFrostUntil")==172.25)
+    now=174
+    ModuleService.onHit(frost,center,false)
+    frost.Parent=nil
+    ModuleService.onHit(p,center,false)
+    assert(nearHum.Health==52 and p:GetAttribute("IYSurvivalComboUntil")==172)
+    assert(center:GetAttribute("IYFrostUntil")==175.5)
 end
-print("PASS: module selection, stale requests, bounded nonlethal pulse, freeze recovery and armor cap")
+print("PASS: module selection, stale requests, bounded nonlethal pulse, freeze recovery, armor cap and two-player cold surge")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"

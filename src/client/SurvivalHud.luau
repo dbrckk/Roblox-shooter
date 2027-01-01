@@ -113,6 +113,8 @@ return function(parent, localPlayer, cycleKit)
 						local award = localPlayer:GetAttribute("IYSurvivalRescueAward") or 0
 						line = fr and "ALLIÉ RELEVÉ" or "TEAMMATE REVIVED"
 						if award > 0 then line ..= (" · +%d PTS"):format(award) end
+					elseif (localPlayer:GetAttribute("IYSurvivalComboUntil") or 0)>now then
+						line = fr and "SYNERGIE · SURTENSION FROIDE" or "SYNERGY · COLD SURGE"
 					elseif (localPlayer:GetAttribute("IYSurvivalModuleFlashUntil") or 0)>now then
 						line = fr and "BOBINE · ONDE PROPAGÉE" or "COIL · PULSE SPREAD"
 					end

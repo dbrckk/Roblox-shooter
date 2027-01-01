@@ -3,6 +3,8 @@ local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local FROST_TINT = Color3.fromRGB(142,215,237)
+
 local function joint(torso, name)
 	local item = torso:FindFirstChild(name)
 	return item and item:IsA("Motor6D") and item or nil
@@ -31,7 +33,8 @@ return function()
 						local l,r = joint(torso,"Left Shoulder"),joint(torso,"Right Shoulder")
 						local ll,rl = joint(torso,"Left Hip"),joint(torso,"Right Hip")
 						if l and r and ll and rl then
-							cache[model] = {root=root,l=l,r=r,ll=ll,rl=rl,phase=0,active=false}
+							cache[model] = {root=root,torso=torso,uniform=torso.Color,iced=false,
+								l=l,r=r,ll=ll,rl=rl,phase=0,active=false}
 						end
 					end
 				end
@@ -46,6 +49,11 @@ return function()
 				cache[model] = nil
 			elseif (rig.root.Position-camera.CFrame.Position).Magnitude <= maxDistance then
 				rig.active = true
+				local iced = now < (model:GetAttribute("IYFrostUntil") or 0)
+				if iced ~= rig.iced then
+					rig.iced = iced
+					rig.torso.Color = iced and rig.uniform:Lerp(FROST_TINT,.76) or rig.uniform
+				end
 				local velocity = rig.root.AssemblyLinearVelocity
 				local pace = math.sqrt(velocity.X^2+velocity.Z^2)
 				rig.phase = (rig.phase+step*math.clamp(pace*.72,0,13)) % (2*math.pi)
@@ -66,6 +74,7 @@ return function()
 				rig.rl.Transform = CFrame.Angles(-stride,0,0)
 			elseif rig.active then
 				rig.active = false
+				if rig.iced then rig.torso.Color,rig.iced = rig.uniform,false end
 				rig.l.Transform,rig.r.Transform,rig.ll.Transform,rig.rl.Transform =
 					CFrame.identity,CFrame.identity,CFrame.identity,CFrame.identity
 			end
