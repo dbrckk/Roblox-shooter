@@ -53,7 +53,7 @@ function Art.build(arena)
             proxy.Name = wall.Name .. " / skyline " .. tostring(spec.asset.assetId)
             proxy.Size = spec.size
             proxy.CFrame = wall.CFrame * CFrame.new(spec.x,wall.Size.Y/2+spec.size.Y/2,0)
-            local ok = Loader.decorate(folder,proxy,spec.asset)
+            local ok = Loader.decorate(folder,proxy,spec.asset,{backdrop=true})
             proxy:Destroy()
             if ok then skylinePlaced += 1 else skylineRejected += 1 end
         end
@@ -72,7 +72,7 @@ function Art.build(arena)
                 wall.Position.Y-wall.Size.Y/2+size.Y*(level-0.5),
                 wall.Position.Z+outward*(wall.Size.Z/2+size.Z/2+2))
                 * CFrame.Angles(0,outward > 0 and math.pi or 0,0)
-            local ok = Loader.decorate(folder,proxy,Registry.iy_v2_container)
+            local ok = Loader.decorate(folder,proxy,Registry.iy_v2_container,{backdrop=true})
             proxy:Destroy()
             if not ok then
                 freightRejected += 1
