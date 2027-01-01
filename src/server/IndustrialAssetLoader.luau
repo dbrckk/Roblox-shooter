@@ -3,6 +3,7 @@ local InsertService = game:GetService("InsertService")
 local Loader = {}
 local cache = {}
 local MAX_PARTS = 128
+local MAX_FOLDER_PARTS = 768
 local RETRY_SECONDS = 60
 
 local function template(assetId)
@@ -51,12 +52,21 @@ local function template(assetId)
     return entry.model
 end
 
-function Loader.decorate(folder, collider, asset)
+function Loader.decorate(folder, collider, asset, options)
     if type(asset) ~= "table" or asset.visualOnly ~= true then return false end
     local id = asset.assetId
     if type(id) ~= "number" or id <= 0 or id % 1 ~= 0 or id >= 2^53 then return false end
     local source = template(id)
     if not source then return false end
+    local existing = 0
+    for _, item in ipairs(folder:GetDescendants()) do
+        if item:IsA("BasePart") then existing += 1 end
+    end
+    local incoming = #source:GetChildren()
+    if existing + incoming > MAX_FOLDER_PARTS then
+        folder:SetAttribute("IYBudgetRejected", (folder:GetAttribute("IYBudgetRejected") or 0) + 1)
+        return false
+    end
     local clone = source:Clone()
     local ok = pcall(function()
         local _, size = clone:GetBoundingBox()
@@ -76,6 +86,12 @@ function Loader.decorate(folder, collider, asset)
         clone:SetAttribute("IYVisualOnly",true)
         clone:SetAttribute("IYSource","Blender-MCP")
         clone:SetAttribute("IYCollider",collider.Name)
+        if options and options.backdrop == true then
+            for _, part in ipairs(clone:GetChildren()) do
+                if part:IsA("BasePart") then part.CastShadow = false end
+            end
+        end
+        clone:SetAttribute("IYPartCount",incoming)
         clone.Parent = folder
     end)
     if not ok then clone:Destroy(); return false end
