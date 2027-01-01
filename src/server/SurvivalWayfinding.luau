@@ -1,4 +1,5 @@
 -- Original dock signage. Passive geometry: no collisions, queries, shadows or animation.
+local ObjectiveArt = require(script.Parent.SurvivalObjectiveArt)
 local Art = {}
 local INK = Color3.fromRGB(18,26,29)
 local CREAM = Color3.fromRGB(247,237,211)
@@ -48,19 +49,26 @@ function Art.extraction(pad,radius)
 	local folder = Instance.new("Folder")
 	folder.Name = "Extraction markers"
 	folder.Parent = pad
-	local bases,lenses = {},{}
+	local bases,lenses,models = {},{},{}
 	local p = pad.Position
 	for _, offset in ipairs({Vector3.new(1,0,0),Vector3.new(-1,0,0),Vector3.new(0,0,1),Vector3.new(0,0,-1)}) do
 		local foot = p+offset*(radius+.45)
-		table.insert(bases,piece(folder,"Beacon housing",Vector3.new(.45,1.9,.45),
-			CFrame.new(foot+Vector3.new(0,.95,0)),INK,Enum.Material.Metal))
-		table.insert(lenses,piece(folder,"Beacon lens",Vector3.new(.52,.38,.52),
-			CFrame.new(foot+Vector3.new(0,2.1,0)),CREAM,Enum.Material.Neon))
+		local mount=ObjectiveArt.mount("MARKER",folder,CFrame.lookAt(foot,foot+offset))
+		if mount then
+			table.insert(models,mount)
+		else
+			table.insert(bases,piece(folder,"Beacon housing",Vector3.new(.45,1.9,.45),
+				CFrame.new(foot+Vector3.new(0,.95,0)),INK,Enum.Material.Metal))
+			table.insert(lenses,piece(folder,"Beacon lens",Vector3.new(.52,.38,.52),
+				CFrame.new(foot+Vector3.new(0,2.1,0)),CREAM,Enum.Material.Neon))
+		end
 	end
+	folder:SetAttribute("TZVisualState",#models==4 and "MOUNTED" or "NATIVE_FALLBACK")
 	local state
 	return function(nextState)
 		if nextState == state then return end
 		state = nextState
+		for _, apply in ipairs(models) do apply(state) end
 		local visible = state ~= "OFF"
 		local color = state == "HOLD" and Color3.fromRGB(199,255,234)
 			or state == "ARMED" and Color3.fromRGB(88,228,199)

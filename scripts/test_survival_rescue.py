@@ -705,6 +705,66 @@ do
 end
 print("PASS: calibrated enemy rigs mount atomically and retain original collision on fallback and success")
 '''
+obj_src=(root / "src/server/SurvivalObjectiveArt.luau").read_text(encoding="utf-8")
+obj_body=obj_src[obj_src.index("local Art={}"):]
+
+program += r'''
+do
+    local Plan=require("../src/shared/SurvivalObjectivePlan")
+    local function object(class)
+        local item={children={},attrs={},Transparency=0,Archivable=true}
+        function item:IsA(k) return class==k end
+        function item:FindFirstChild(name) return self.children[name] end
+        function item:GetDescendants() return {} end
+        function item:GetAttribute(k) return self.attrs[k] end
+        function item:Destroy() self.dead=true end
+        return item
+    end
+    local axis={Dot=function() return 1 end}
+    local Vector3={yAxis=axis,xAxis=axis}
+    local Enum={Material={Neon="Neon"}}
+    local Color3={fromRGB=function(r,g,b) return r..","..g..","..b end}
+    local cf=setmetatable({UpVector=axis,RightVector=axis,X=0,Y=2,Z=0},{__mul=function(a) return a end})
+    local ServerStorage=object("Folder")
+    local Instance={new=object}
+    local Art=(function()
+''' + obj_body + r'''
+    end)()
+    local parent,registry,entry=object("Folder"),object("Folder"),object("Folder")
+    ServerStorage.children.TZ_ObjectiveArt=registry
+    registry.children.RELAY=entry
+    entry.attrs.TZArtVersion=1
+    local clones={}
+    local function fixture(size,center)
+        local v=object("MeshPart")
+        v.MeshId,v.Size,v.CFrame="authorized-fixture",size,center
+        function v:Clone()
+            local replica=object("MeshPart")
+            replica.CFrame=self.CFrame
+            table.insert(clones,replica)
+            return replica
+        end
+        return v
+    end
+    entry.children.BODY=fixture({X=2.36,Y=4,Z=1.6},cf)
+    assert(not Art.mount("RELAY",parent,cf) and #clones==0)
+    entry.children.LENS=fixture({X=.46,Y=.235,Z=.036},
+        setmetatable({UpVector=axis,RightVector=axis,X=-.4,Y=2.4,Z=-.807},getmetatable(cf)))
+    local apply=Art.mount("RELAY",parent,cf)
+    assert(apply and #clones==2 and clones[1].Transparency==1 and not clones[2].CanQuery)
+    apply("OPEN")
+    assert(clones[1].Transparency==0 and clones[2].Color=="255,195,103")
+    apply("ARMED")
+    assert(clones[2].Color=="88,228,199" and not clones[1].CanCollide)
+    apply("HOLD")
+    assert(clones[2].Color=="199,255,234")
+    apply("OFF")
+    assert(clones[1].Transparency==1 and clones[2].Transparency==1)
+    assert(not Plan.validPiece("RELAY","BODY",2.3,4,1.5,50,2,0))
+    assert(not Plan.validPiece("RELAY","BODY",2.3,3,1.5,0,2,0))
+end
+print("PASS: objective mounting is atomic; visible states, colors and no-collision contracts hold")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")

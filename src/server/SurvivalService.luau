@@ -13,6 +13,7 @@ local Replay = require(script.Parent.SurvivalReplay)
 local Shockwave = require(script.Parent.SurvivalShockwave)
 local Rig = require(script.Parent.SurvivalRig)
 local Wayfinding = require(script.Parent.SurvivalWayfinding)
+local ObjectiveArt = require(script.Parent.SurvivalObjectiveArt)
 local Rescue = require(script.Parent.SurvivalRescue)
 local Records = require(script.Parent.SurvivalRecords)
 local Service = {}
@@ -407,6 +408,7 @@ local function refreshPower()
 		local lit = relayMask == index or relayMask == 3
 		relay.prompt.Enabled = not lit
 		relay.lamp.Enabled = lit
+		if relay.setModel then relay.setModel(lit and "ARMED" or "LOCKED") end
 		relay.lampPart.Color = lit and Color3.fromRGB(102,234,189) or Color3.fromRGB(233,135,58)
 		relay.label.Text = ("RELAIS %s / RELAY %s · %s"):format(
 			index == 1 and "A" or "B",index == 1 and "A" or "B",lit and "ON" or "OFF")
@@ -505,7 +507,10 @@ local function createRelays()
 		prompt.ObjectText = index == 1 and "RELAIS A / RELAY A" or "RELAIS B / RELAY B"
 		prompt.ActionText,prompt.MaxActivationDistance,prompt.HoldDuration = "Rétablir / Restore",9,1.1
 		prompt.RequiresLineOfSight,prompt.Parent = true,relay
-		relays[index] = {prompt=prompt,lamp=lamp,lampPart=lampPart,label=label}
+		local setModel=ObjectiveArt.mount("RELAY",relay,CFrame.new(pos-Vector3.new(0,relay.Size.Y/2,0)))
+		relay:SetAttribute("TZVisualState",setModel and "MOUNTED" or "NATIVE_FALLBACK")
+		if setModel then relay.Transparency,relay.CastShadow,lampPart.Transparency=1,false,1 end
+		relays[index] = {prompt=prompt,lamp=lamp,lampPart=lampPart,label=label,setModel=setModel}
 		prompt.Triggered:Connect(function(player)
 			if not validInteraction(player,relay) then return end
 			local nextMask = Plan.activateRelay(relayMask,index)
@@ -545,7 +550,13 @@ local function createEvacuation()
 	evacPad.CFrame = CFrame.new(0,.08,149) * CFrame.Angles(0,0,math.pi/2)
 	evacPad.Anchored,evacPad.CanCollide,evacPad.CanTouch,evacPad.CanQuery = true,false,false,false
 	evacPad.Transparency,evacPad.CastShadow = 1,false
-	showEvacMarkers = Wayfinding.extraction(evacPad,Plan.EVACUATION_RADIUS)
+	local setMarkers = Wayfinding.extraction(evacPad,Plan.EVACUATION_RADIUS)
+	local setBeacon = ObjectiveArt.mount("BEACON",evacPad,CFrame.new(evacPad.Position))
+	evacPad:SetAttribute("TZVisualState",setBeacon and "MOUNTED" or "NATIVE_FALLBACK")
+	showEvacMarkers = function(state)
+		setMarkers(state)
+		if setBeacon then setBeacon(state) end
+	end
 	showEvacMarkers("OFF")
 	evacPrompt = Instance.new("ProximityPrompt")
 	evacPrompt.Name,evacPrompt.ObjectText = "ArmExtraction","BALISE / EXTRACTION BEACON"

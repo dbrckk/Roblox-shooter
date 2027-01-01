@@ -3,27 +3,8 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalEnemyArtPlan)
+local Calibration = require(script.Parent.SurvivalStudioCalibration)
 local Installer = {}
-
-local function unique(root,name)
-	local found
-	for _, node in ipairs(root:GetDescendants()) do
-		if (node.Name==name or node.Name==name.."_MESH") and (node:IsA("MeshPart") or node:IsA("Model")) then
-			if not found or found:IsDescendantOf(node) then
-				found=node
-			elseif not node:IsDescendantOf(found) then
-				return nil
-			end
-		end
-	end
-	return found
-end
-
-local function center(node)
-	if not node then return nil end
-	if node:IsA("MeshPart") then return node.Position end
-	return (node:GetBoundingBox()).Position
-end
 
 local function getPieces(group)
 	if group:IsA("MeshPart") then return {group} end
@@ -38,18 +19,8 @@ function Installer.install(root,kind)
 	if not RunService:IsStudio() or RunService:IsRunning() then return false,"Studio edit mode only" end
 	if typeof(root)~="Instance" or not root:IsA("Model") or not root:IsDescendantOf(workspace)
 		or not Plan.KINDS[kind] then return false,"Select the imported model and pass a valid kind" end
-	local o=center(unique(root,"TZ_CAL_O"))
-	local x=center(unique(root,"TZ_CAL_X"))
-	local y=center(unique(root,"TZ_CAL_Y"))
-	local z=center(unique(root,"TZ_CAL_Z"))
-	if not (o and x and y and z) then return false,"Four uniquely named calibration markers required" end
-	x,y,z=x-o,y-o,z-o
-	local ux,uy,uz=x.Unit,y.Unit,z.Unit
-	local scale=Plan.calibrationScale(x.Magnitude,y.Magnitude,z.Magnitude,
-		ux:Dot(uy),ux:Dot(uz),uy:Dot(uz),ux:Cross(uy):Dot(uz))
-	if not scale then return false,"Calibration axes are mirrored, skewed or scaled unevenly" end
-
-	local basis=CFrame.fromMatrix(o,ux,uy,uz)
+	local basis,scale=Calibration.read(root)
+	if not basis then return false,scale end
 	local turn=CFrame.Angles(0,math.pi,0)
 	local pending=Instance.new("Folder")
 	pending.Name=kind
@@ -61,7 +32,7 @@ function Installer.install(root,kind)
 	end
 	for _, row in ipairs(Plan.PARTS) do
 		local suffix,limb,px,py=table.unpack(row)
-		local group=unique(root,"TZ_"..kind.."_"..suffix)
+		local group=Calibration.unique(root,"TZ_"..kind.."_"..suffix)
 		if not group then return decline("Missing or repeated source group: "..suffix) end
 		local meshes=getPieces(group)
 		if #meshes<1 or #meshes>7 then return decline("Unexpected mesh count in "..suffix) end

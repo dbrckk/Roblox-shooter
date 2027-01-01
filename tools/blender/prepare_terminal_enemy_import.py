@@ -11,6 +11,7 @@ from pathlib import Path
 
 NAMES={"WALKER":"TZ-walker-v1.glb","SPRINTER":"TZ-sprinter-v1.glb",
        "BRUISER":"TZ-bruiser-v1.glb","BREAKER":"TZ-Brise-quai-v1.glb"}
+OBJECTIVES={kind:f"TZ-{kind.lower()}-v1.glb" for kind in ("RELAY","BEACON","MARKER")}
 ORIGIN=(10,0,0)
 AXES={"O":ORIGIN,"X":(14,0,0),"Y":(10,4,0),"Z":(10,0,4)}
 PARTS={"TORSO","HEAD","LEFT_ARM","RIGHT_ARM","LEFT_LEG","RIGHT_LEG"}
@@ -35,10 +36,10 @@ def padded(raw, char):
     return raw+char*(-len(raw)%4)
 
 
-def prepare(raw,kind):
+def prepare(raw,kind,parts=PARTS):
     doc,data=parse(raw)
     root=doc["scenes"][doc.get("scene",0)]["nodes"]
-    assert {doc["nodes"][i]["name"] for i in root}=={f"TZ_{kind}_{part}" for part in PARTS}
+    assert {doc["nodes"][i]["name"] for i in root}=={f"TZ_{kind}_{part}" for part in parts}
     assert len(doc["buffers"])==1 and not doc["buffers"][0].get("uri")
     views,accessors=doc["bufferViews"],doc["accessors"]
     material=len(doc["materials"])
@@ -68,7 +69,7 @@ def prepare(raw,kind):
     out+=j+struct.pack("<I4s",len(data),b"BIN\0")+data
     check,buffer=parse(out)
     assert buffer.startswith(parse(raw)[1])
-    assert len(check["scenes"][check.get("scene",0)]["nodes"])==10
+    assert len(check["scenes"][check.get("scene",0)]["nodes"])==len(parts)+4
     return out
 
 
@@ -76,15 +77,18 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--source",type=Path,required=True)
     p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--objectives",action="store_true",help="Pack the relay, beacon and marker instead of infected")
     args=p.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     hashes={}
-    for kind,name in NAMES.items():
+    files=OBJECTIVES if args.objectives else NAMES
+    parts={"BODY","LENS"} if args.objectives else PARTS
+    for kind,name in files.items():
         raw=(args.source/name).read_bytes()
-        out=prepare(raw,kind)
+        out=prepare(raw,kind,parts)
         name=f"TZ-{kind}-STUDIO.glb"
         (args.out/name).write_bytes(out)
         hashes[name]={"source_sha256":hashlib.sha256(raw).hexdigest(),
                       "studio_sha256":hashlib.sha256(out).hexdigest()}
     (args.out/"CALIBRATION.json").write_text(json.dumps(hashes,indent=2)+"\n")
-    print("PASS: four calibrated import GLBs, six original groups + four removable markers each")
+    print(f"PASS: {len(files)} calibrated import GLBs, {len(parts)} original groups + four removable markers each")
