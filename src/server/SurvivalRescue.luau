@@ -1,6 +1,7 @@
 -- Authoritative co-op rescue. No client remote is used to set health or points.
 local Players = game:GetService("Players")
 local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalPlan)
+local Modules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalModules)
 local Rescue = {}
 Rescue.__index = Rescue
 
@@ -30,7 +31,7 @@ function Rescue:isDown(player)
 	return self.pending[player] ~= nil
 end
 
-function Rescue:resolve(player, outcome)
+function Rescue:resolve(player, outcome, shield)
 	local e = self.pending[player]
 	if not e then return end
 	self.pending[player] = nil
@@ -44,7 +45,7 @@ function Rescue:resolve(player, outcome)
 			if player.Character == e.character and e.humanoid.Health > 0 then
 				if outcome == "revive" then
 					e.humanoid.Health = math.min(e.humanoid.MaxHealth,45)
-					e.character:SetAttribute("NeonSpawnProtectedUntil", workspace:GetServerTimeNow()+3)
+					e.character:SetAttribute("NeonSpawnProtectedUntil", workspace:GetServerTimeNow()+(shield or 3))
 				elseif outcome == "expire" then
 					e.humanoid.Health = 0
 				end
@@ -123,7 +124,8 @@ function Rescue:hit(target, amount, now)
 		local allyHum = ally and ally:FindFirstChildOfClass("Humanoid")
 		-- An obsolete prompt must not credit a changed or removed character.
 		if not char.Parent or not hum.Parent or not allyHum or allyHum.Health <= 0 then return end
-		self:resolve(player,"revive")
+		local shield = rescuer:GetAttribute("IYSurvivalModule")=="MEDIC" and Modules.MEDIC_SHIELD or 3
+		self:resolve(player,"revive",shield)
 		self:confirmManualRevive(rescuer,player)
 	end)
 	prompt.Parent = root

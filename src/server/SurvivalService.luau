@@ -3,6 +3,8 @@ local Players = game:GetService("Players")
 local Pathfinding = game:GetService("PathfindingService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalPlan)
+local Modules = require(Shared.SurvivalModules)
+local ModuleService = require(script.Parent.SurvivalModuleService)
 local Rig = require(script.Parent.SurvivalRig)
 local Wayfinding = require(script.Parent.SurvivalWayfinding)
 local Rescue = require(script.Parent.SurvivalRescue)
@@ -68,6 +70,7 @@ local function preparePlayers(reset)
 		player:SetAttribute("IYSurvivalReviveNoticeUntil",nil)
 		player:SetAttribute("IYSurvivalRescueNoticeUntil",nil)
 		if reset then
+			ModuleService.reset(player)
 			player:SetAttribute("IYSurvivalPoints",0)
 			player:SetAttribute("IYSurvivalLastWaveAward",0)
 			for _, weaponId in ipairs(Plan.KIT_ORDER) do
@@ -237,6 +240,8 @@ end
 
 local function updateEnemy(enemy, team, now)
 	local spec = enemy.spec
+	local speed = Modules.slowedSpeed(spec.speed,now,enemy.model:GetAttribute("IYFrostUntil"))
+	if enemy.humanoid.WalkSpeed~=speed then enemy.humanoid.WalkSpeed=speed end
 	local best, distance, locked, current, currentDistance = nil, math.huge, nil, nil, math.huge
 	for _, t in ipairs(team) do
 		if not rescue:isDown(t.player) and t.humanoid.Health > 0 then
@@ -493,6 +498,7 @@ local function rewardWave(wave)
 	for _, t in ipairs(living()) do
 		local player = t.player
 		Records.note(player,wave,false)
+		ModuleService.waveClear(player)
 		player:SetAttribute("IYSurvivalLastWaveAward",bonus)
 		player:SetAttribute("IYSurvivalPoints",(player:GetAttribute("IYSurvivalPoints") or 0)+bonus)
 	end
@@ -611,6 +617,7 @@ function Service.start()
 			return false
 		end)
 	Records.start()
+	ModuleService.start()
 	createStations()
 	createKitRacks()
 	createRelays()
@@ -641,7 +648,13 @@ function Service.start()
 				end
 				status("COUNTDOWN","PREPARE",wave,0,workspace:GetServerTimeNow()+Plan.INTERMISSION)
 				if wave > 1 then preparePlayers(false) end
+				if wave == 2 then
+					for _, t in ipairs(living()) do
+						if (t.player:GetAttribute("IYSurvivalLastWaveAward") or 0)>0 then ModuleService.offer(t.player) end
+					end
+				end
 				task.wait(Plan.INTERMISSION)
+				if wave == 2 then ModuleService.closeOffers() end
 				local team = living()
 				if wave == 1 and #team == 0 then
 					task.wait(1)

@@ -32,6 +32,10 @@ Le HUD affiche le temps restant pendant la vague à partir de l’horloge serveu
 
 Les postes et les cinq casiers ont des plaques bilingues lisibles des deux côtés. Elles affichent le prix en jeu, y compris les remises après rétablissement du courant. Quatre petites balises matérialisent la zone d’extraction pendant sa fenêtre et changent de teinte à l’activation ou au regroupement. Elles n’ajoutent ni collision, ni ombre dynamique, ni clignotement.
 
+## Premier module
+
+Une fois la première vague tenue, chaque survivant dispose de l’intervague pour un choix gratuit et indépendant : Bobine (onde non létale de 18 dégâts sur deux cibles proches et visibles), Cryogivre (ralentissement 28 % pendant 1,5 s) ou Secouriste (+20 armure à la fin d’une vague, jusqu’au plafond, et protection de 5 s aux alliés relevés manuellement). Passer ou ne rien faire ne bloque pas la vague 2. Le module dure une manche et ne modifie ni les données persistantes ni le PvP.
+
 ## Début de manche
 
 Le compte à rebours complet de neuf secondes commence dès qu’au moins un personnage est chargé côté serveur. Si aucun personnage n’est prêt au bout de 20 secondes, le serveur réessaie sans annoncer de défaite. Le HUD présente l’objectif de départ et le repère des relais en français et en anglais. Le temps de chargement côté serveur ne réduit plus la préparation ; l’affichage sur un client mobile plus lent reste à vérifier.

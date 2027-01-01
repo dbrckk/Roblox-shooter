@@ -9,6 +9,7 @@ src = (root / "src/server/SurvivalRescue.luau").read_text(encoding="utf-8")
 body = src[src.index("local Rescue = {}"):]
 program = r'''
 local Plan = require("../src/shared/SurvivalPlan")
+local Modules = require("../src/shared/SurvivalModules")
 local Players = {}
 local now,blocked = 100,false
 local workspace = {GetServerTimeNow=function() return now end, GetAttribute=function() return "LIVE" end,
@@ -173,6 +174,11 @@ r:beginWave()
 r:hit(t,100,now)
 r.pending[a].prompt.fire(b)
 assert(b:GetAttribute("IYSurvivalPoints")==150)
+b:SetAttribute("IYSurvivalModule","MEDIC")
+r:hit(t,100,now)
+r.pending[a].prompt.fire(b)
+assert(a:GetAttribute("NeonSpawnProtectedUntil")==105 and b:GetAttribute("IYSurvivalPoints")==150)
+
 
 r:hit(t,100,now);now=118;r:tick(now);assert(not r:isDown(a) and t.humanoid.Health==0 and not t.root.Anchored)
 t.humanoid.Health=100;r:hit(t,100,now);r:finish(true);assert(t.humanoid.Health==45 and b:GetAttribute("IYSurvivalPoints")==150)
@@ -271,6 +277,93 @@ do
     assert(table.concat(markerStates,",")=="OPEN,HOLD,HOLD,OFF")
 end
 print("PASS: departure countdown restarts when a teammate leaves")
+'''
+module_service = (root / "src/server/SurvivalModuleService.luau").read_text(encoding="utf-8")
+module_body = module_service[module_service.index("local Service = {}"):]
+program += r'''
+do
+    local players={}
+    local Players={GetPlayers=function() return players end}
+    local ReplicatedStorage={}
+    local endpoint
+    local Instance={new=function()
+        endpoint={OnServerEvent={Connect=function(_,fn) endpoint.fire=fn end}}
+        return endpoint
+    end}
+    local state={IYSurvivalStage="PREPARE",IYSurvivalWave=2,IYSurvivalDeadline=150}
+    local blocked=false
+    local children={}
+    local folder={GetChildren=function() return children end}
+    local workspace={GetAttribute=function(_,key) return state[key] end,
+        GetServerTimeNow=function() return now end, FindFirstChild=function() return folder end,
+        Raycast=function() return blocked and {} or nil end}
+    local function fighter(x,hp)
+        local m=operator(x)
+        function m.Character:GetAttribute(key) return m:GetAttribute(key) end
+        local h=m.Character:FindFirstChildOfClass("Humanoid")
+        h.Health=hp
+        m.Character.Parent=folder
+        m.Character:SetAttribute("IronYardSurvivalEnemy",true)
+        return m.Character,h
+    end
+    local ModuleService=(function()
+''' + module_body + r'''
+    end)()
+    local p=operator(1)
+    function p.Character:GetAttribute(k) return p:GetAttribute(k) end
+    players={p}
+    p:SetAttribute("IYSurvivalMember",true)
+    now=149
+    ModuleService.start()
+    ModuleService.offer(p)
+    local serial=p:GetAttribute("IYSurvivalModuleOffer")
+    endpoint.fire(p,serial-1,"COIL")
+    endpoint.fire(p,serial,"WRONG")
+    assert(p:GetAttribute("IYSurvivalModule")==nil)
+    endpoint.fire(p,serial,"COIL")
+    endpoint.fire(p,serial,"MEDIC")
+    assert(p:GetAttribute("IYSurvivalModule")=="COIL")
+    local source=fighter(0,0)
+    local a,ah=fighter(3,10)
+    local b,bh=fighter(6,80)
+    local c,ch=fighter(9,80)
+    children={source,c,b,a}
+    blocked=true
+    ModuleService.onHit(p,source,true)
+    assert(ah.Health==10 and bh.Health==80)
+    blocked=false
+    ModuleService.onHit(p,source,true)
+    assert(ah.Health==1 and bh.Health==62 and ch.Health==80)
+    ModuleService.onHit(p,source,true)
+    assert(ch.Health==80)
+    ModuleService.reset(p)
+    ModuleService.offer(p)
+    local current=p:GetAttribute("IYSurvivalModuleOffer")
+    now=150
+    endpoint.fire(p,current,"FROST")
+    assert(p:GetAttribute("IYSurvivalModule")==nil)
+    now=148
+    endpoint.fire(p,serial,"FROST")
+    assert(p:GetAttribute("IYSurvivalModule")==nil)
+    endpoint.fire(p,current,"FROST")
+    ModuleService.onHit(p,b,false)
+    assert(math.abs(Modules.slowedSpeed(10,149,b:GetAttribute("IYFrostUntil"))-7.2)<.00001)
+    assert(Modules.slowedSpeed(10,149.5,b:GetAttribute("IYFrostUntil"))==10)
+    now=149
+    ModuleService.onHit(p,b,false)
+    assert(b:GetAttribute("IYFrostUntil")==149.5)
+    ModuleService.reset(p)
+    ModuleService.offer(p)
+    endpoint.fire(p,p:GetAttribute("IYSurvivalModuleOffer"),"MEDIC")
+    p:SetAttribute("IYSurvivalArmor",55)
+    ModuleService.waveClear(p)
+    assert(p:GetAttribute("IYSurvivalArmor")==60)
+    ModuleService.reset(p)
+    ModuleService.offer(p)
+    endpoint.fire(p,p:GetAttribute("IYSurvivalModuleOffer"),"PASS")
+    assert(p:GetAttribute("IYSurvivalModule")=="PASS" and p:GetAttribute("IYSurvivalModuleOffer")==nil)
+end
+print("PASS: module selection, stale requests, bounded nonlethal pulse, freeze recovery and armor cap")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"

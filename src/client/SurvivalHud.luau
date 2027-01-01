@@ -1,6 +1,8 @@
 -- Survivor HUD; uses the same server clock as the wave director.
 local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalPlan)
 
+local Modules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalModules)
+
 return function(parent, localPlayer, cycleKit)
 	local label = Instance.new("TextLabel")
 	label.Name = "SurvivalStatus"
@@ -103,12 +105,16 @@ return function(parent, localPlayer, cycleKit)
 					local line = os.clock() < hintUntil and type(hint) == "string" and hint or kit
 					local reviveUntil = localPlayer:GetAttribute("IYSurvivalReviveNoticeUntil") or 0
 					local rescueUntil = localPlayer:GetAttribute("IYSurvivalRescueNoticeUntil") or 0
+					local module = Modules.CARDS[localPlayer:GetAttribute("IYSurvivalModule")]
+					if module and os.clock() >= hintUntil then line ..= " · " .. (fr and module.fr or module.en) end
 					if reviveUntil > now then
 						line = fr and "RELEVÉ · PROTECTION TEMPORAIRE" or "REVIVED · TEMPORARY SHIELD"
 					elseif rescueUntil > now then
 						local award = localPlayer:GetAttribute("IYSurvivalRescueAward") or 0
 						line = fr and "ALLIÉ RELEVÉ" or "TEAMMATE REVIVED"
 						if award > 0 then line ..= (" · +%d PTS"):format(award) end
+					elseif (localPlayer:GetAttribute("IYSurvivalModuleFlashUntil") or 0)>now then
+						line = fr and "BOBINE · ONDE PROPAGÉE" or "COIL · PULSE SPREAD"
 					end
 					label.Text = (fr and "%s %d · %d INFECTÉS · %s" or "%s %d · %d INFECTED · %s")
 						:format(title,wave,remaining,clock) .. "\n" .. line

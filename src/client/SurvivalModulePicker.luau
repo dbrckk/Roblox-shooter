@@ -1,0 +1,84 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Modules = require(ReplicatedStorage:WaitForChild("Shared").SurvivalModules)
+
+return function(parent,player)
+	local remote = ReplicatedStorage:WaitForChild("SurvivalModuleChoice",10)
+	if not remote then return end
+	local fr = string.sub(string.lower(player.LocaleId),1,2)=="fr"
+	local frame = Instance.new("Frame")
+	frame.Name = "SurvivalModulePicker"
+	frame.AnchorPoint,frame.Position = Vector2.new(.5,0),UDim2.new(.5,0,0,132)
+	frame.Size = UDim2.new(.91,0,0,234)
+	frame.BackgroundColor3,frame.BackgroundTransparency = Color3.fromRGB(17,26,30),.04
+	frame.Visible,frame.ZIndex = false,20
+	local clamp = Instance.new("UISizeConstraint")
+	clamp.MaxSize = Vector2.new(365,234)
+	clamp.Parent = frame
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0,8)
+	corner.Parent = frame
+
+	local title = Instance.new("TextLabel")
+	title.Position,title.Size = UDim2.fromOffset(10,4),UDim2.new(1,-20,0,24)
+	title.BackgroundTransparency,title.TextColor3 = 1,Color3.fromRGB(252,237,204)
+	title.Font,title.TextSize,title.ZIndex = Enum.Font.GothamBold,16,21
+	title.Parent = frame
+
+	local function request(id)
+		local serial = player:GetAttribute("IYSurvivalModuleOffer")
+		if frame.Visible and type(serial)=="number" then remote:FireServer(serial,id) end
+	end
+	for index,id in ipairs(Modules.ORDER) do
+		local data = Modules.CARDS[id]
+		local button = Instance.new("TextButton")
+		button.Position,button.Size = UDim2.fromOffset(8,31+(index-1)*52),UDim2.new(1,-16,0,48)
+		button.BackgroundColor3 = Color3.fromRGB(33,45,51)
+		button.Text,button.Selectable,button.ZIndex = "",true,21
+		local paddingCorner = Instance.new("UICorner")
+		paddingCorner.CornerRadius = UDim.new(0,5)
+		paddingCorner.Parent = button
+		local heading = Instance.new("TextLabel")
+		heading.Position,heading.Size = UDim2.fromOffset(8,3),UDim2.new(1,-16,0,18)
+		heading.Text = fr and data.fr or data.en
+		heading.TextColor3 = Color3.fromRGB(table.unpack(data.accent))
+		heading.BackgroundTransparency,heading.TextXAlignment = 1,Enum.TextXAlignment.Left
+		heading.Font,heading.TextSize,heading.ZIndex = Enum.Font.GothamBold,14,22
+		heading.Parent = button
+		local detail = Instance.new("TextLabel")
+		detail.Position,detail.Size = UDim2.fromOffset(8,21),UDim2.new(1,-16,0,24)
+		detail.Text = fr and data.detailFr or data.detailEn
+		detail.BackgroundTransparency,detail.TextXAlignment = 1,Enum.TextXAlignment.Left
+		detail.TextColor3,detail.Font = Color3.fromRGB(238,239,237),Enum.Font.Gotham
+		detail.TextWrapped,detail.TextScaled,detail.ZIndex = true,true,22
+		local fontSize = Instance.new("UITextSizeConstraint")
+		fontSize.MinTextSize,fontSize.MaxTextSize = 10,13
+		fontSize.Parent = detail
+		detail.Parent = button
+		button.Activated:Connect(function() request(id) end)
+		button.Parent = frame
+	end
+
+	local skip = Instance.new("TextButton")
+	skip.Position,skip.Size = UDim2.fromOffset(8,187),UDim2.new(1,-16,0,40)
+	skip.Text = fr and "Continuer sans module" or "Continue without a module"
+	skip.TextColor3,skip.BackgroundColor3 = Color3.fromRGB(239,231,211),Color3.fromRGB(39,44,47)
+	skip.Font,skip.TextSize,skip.ZIndex = Enum.Font.GothamMedium,13,21
+	skip.Activated:Connect(function() request("PASS") end)
+	skip.Parent = frame
+	frame.Parent = parent
+
+	task.spawn(function()
+		while frame.Parent do
+			local seconds = math.max(0,math.ceil((workspace:GetAttribute("IYSurvivalDeadline") or 0)
+				-workspace:GetServerTimeNow()))
+			local character = player.Character
+			local hum = character and character:FindFirstChildOfClass("Humanoid")
+			frame.Visible = workspace:GetAttribute("IYSurvivalStage")=="PREPARE"
+				and workspace:GetAttribute("IYSurvivalWave")==2 and seconds>0
+				and player:GetAttribute("IYSurvivalModuleOffer")~=nil
+				and not player:GetAttribute("IYSurvivalModule") and hum~=nil and hum.Health>0
+			if frame.Visible then title.Text = (fr and "MODULE DE MANCHE · %ds" or "RUN MODULE · %ds"):format(seconds) end
+			task.wait(.15)
+		end
+	end)
+end

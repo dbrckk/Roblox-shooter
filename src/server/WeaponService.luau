@@ -7,6 +7,7 @@ local Debris = game:GetService("Debris")
 local shared = ReplicatedStorage:WaitForChild("Shared")
 local WeaponConfig = require(shared:WaitForChild("WeaponConfig"))
 local SurvivalPlan = require(shared:WaitForChild("SurvivalPlan"))
+local SurvivalModules = require(script.Parent:WaitForChild("SurvivalModuleService"))
 local ShotInputPolicy = require(shared:WaitForChild("ShotInputPolicy"))
 local FireEpochPolicy = require(shared:WaitForChild("FireEpochPolicy"))
 local WeaponSpreadPolicy = require(shared:WaitForChild("WeaponSpreadPolicy"))
@@ -326,6 +327,7 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
         distance = origin and (raycastResult.Position - origin).Magnitude or 0,
     })
 
+    if survivalMode() then SurvivalModules.onHit(attacker,targetCharacter,killed) end
     if killed and survivalMode() then
         awardSurvival(attacker, targetCharacter)
     elseif killed and not PracticeMode.active(attacker) then
@@ -639,6 +641,7 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
             if humanoid.Health < oldHealth then
                 entry.model:SetAttribute("IronYardLastHitPosition", origin)
                 entry.model:SetAttribute("IronYardLastHitTime", workspace:GetServerTimeNow())
+                if survivalMode() then SurvivalModules.onHit(player,entry.model,killed) end
                 entry.removed=FeedbackPolicy.actualDamage(oldHealth, humanoid.Health)
                 entry.power=damage
                 totalDamage += entry.removed

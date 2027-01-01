@@ -29,7 +29,7 @@
 | **J3 : jeu publiable** | Inviter un ami et rejoindre sans lobby imposé, défi hebdomadaire à règles communes, records séparés solo/escouade et défi, cosmétiques gagnables, retour fiable après interruption, fiche Roblox et visuels issus du vrai gameplay. | Critères ci-dessous satisfaits, vérification achats/records et rollback. Publication seulement à la demande du propriétaire. |
 | **Après la sortie** | Variantes hebdomadaires et contenus réutilisant la carte ; deuxième carte seulement si la première retient les joueurs. | Prioriser ce que les données et les parties observées montrent ; pas de dépenses publicitaires pour masquer une mauvaise première session. |
 
-**En place dans la branche, pas encore validé en jeu :** vagues et difficulté, trois types d’infectés, secours, économie de manche, deux relais avec remises, extraction, HUD, records, éclairage, signalétique. Les six GLB sont prêts ; leur intégration et leur rendu dans une vraie session Studio ne sont pas prouvés. Les modules, le raccourci, les défis et les mécaniques sociales sont **à faire**.
+**En place dans la branche, pas encore validé en jeu :** vagues et difficulté, trois types d’infectés, secours, économie de manche, deux relais avec remises, extraction, HUD, records, éclairage, signalétique. Les six GLB sont prêts ; leur intégration et leur rendu dans une vraie session Studio ne sont pas prouvés. Le premier choix entre trois modules a été intégré côté serveur et dans le HUD. Leur équilibrage et le parcours tactile restent à mesurer. Le catalogue complet de 12 modules, les synergies, le raccourci, les défis et les mécaniques sociales restent **à faire**.
 
 ## 4. Critères d’acceptation concrets
 
@@ -48,4 +48,4 @@
 - **Mesurer sobrement.** Événements de partie et de performance agrégés, sans chat, coordonnées privées ni identifiants externes. Définir les dénominateurs avant chaque comparaison et séparer le trafic de test du trafic réel. Budget initial : **0 € de publicité**.
 - **Règle de priorité :** stabiliser les premières minutes et obtenir des parties complètes, puis approfondir les builds, ensuite investir dans la découvrabilité et les cosmétiques. Refuser ce qui retarde un jalon sans améliorer la clarté, la rejouabilité, le jeu à plusieurs ou la fiabilité.
 
-**Prochain lot recommandé :** implémenter le premier choix de modules après la vague 1 (Bobine / Cryogivre / Secouriste), définir son test en solo et à deux, puis le vérifier sur la même place de développement que les six GLB. Cahier à mettre à jour quand une mesure réelle contredit une hypothèse.
+**Prochain lot recommandé :** vérifier le premier choix de modules après la vague 1 en solo et à deux, sur la même place de développement que les six GLB ; puis ajouter la première synergie et le raccourci alimenté. Cahier à mettre à jour quand une mesure réelle contredit une hypothèse.
