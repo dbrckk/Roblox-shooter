@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 PROFILES={"RELAY":(900,2.5,4.05,1.81),"BEACON":(850,2.65,4.38,1.61),"MARKER":(500,.84,1.74,.84)}
+STATIONS={"AID":(720,4.4,3.04,2.14),"ARMOR":(820,4.4,3.04,2.14),"SUPPLY":(900,4.4,3.04,2.14)}
 
 
 def verify(file,kind,config):
@@ -69,6 +70,7 @@ def verify(file,kind,config):
 
 
 directory=Path(sys.argv[1])
-reports={kind:verify(directory/f"TZ-{kind.lower()}-v1.glb",kind,c) for kind,c in PROFILES.items()}
+profiles=STATIONS if "--stations" in sys.argv[2:] else PROFILES
+reports={kind:verify(directory/f"TZ-{kind.lower()}-v1.glb",kind,c) for kind,c in profiles.items()}
 assert len({r["atlas_sha256"] for r in reports.values()})==1
 print(json.dumps({"assets":reports,"studio_validated":False},indent=2))

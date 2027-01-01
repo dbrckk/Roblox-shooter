@@ -1,0 +1,44 @@
+{
+  "assets": {
+    "AID": {
+      "size_bytes": 45816,
+      "triangles": 572,
+      "primitives": 2,
+      "dimensions_xyz": [
+        4.34,
+        3,
+        1.995
+      ],
+      "sha256": "9475ded7f91cd9980562494e49a24a9f02cd75f18fef356f299cbd63fefc37d6",
+      "atlas_sha256": "a24204ceb5cf9269da43f85d6b9d3d8faf92ebe5145592831a0b2de74fb04103",
+      "base_y": 0
+    },
+    "ARMOR": {
+      "size_bytes": 52752,
+      "triangles": 660,
+      "primitives": 2,
+      "dimensions_xyz": [
+        4.35,
+        3,
+        2.068
+      ],
+      "sha256": "08004d375d7fb69ae6ba66b995e124aa5f033c4e8e885047aae377429cecb692",
+      "atlas_sha256": "a24204ceb5cf9269da43f85d6b9d3d8faf92ebe5145592831a0b2de74fb04103",
+      "base_y": 0
+    },
+    "SUPPLY": {
+      "size_bytes": 63292,
+      "triangles": 792,
+      "primitives": 2,
+      "dimensions_xyz": [
+        4.36,
+        3,
+        2.068
+      ],
+      "sha256": "f997dfb67f5933ffbceda86bd218af16400e5f95b7d51b0d52c1d30e91aa6263",
+      "atlas_sha256": "a24204ceb5cf9269da43f85d6b9d3d8faf92ebe5145592831a0b2de74fb04103",
+      "base_y": 0
+    }
+  },
+  "studio_validated": false
+}

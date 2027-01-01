@@ -40,3 +40,18 @@ python3 tools/blender/validate_terminal_objectives.py /tmp/terminal-objectives
 ```
 
 [Rapport de vérification](TZ-Objectifs-v1.validation.json). Aucun des trois maillages n’a encore été installé dans Studio.
+
+## Postes de service v1
+
+| Modèle | Signature | Triangles |
+|---|---|---:|
+| [Soins](TZ-aid-v1.glb) | Grande croix claire et coffre de distribution | 572 |
+| [Armure](TZ-armor-v1.glb) | Plaque suspendue, renforts et cadre acier | 660 |
+| [Casiers](TZ-supply-v1.glb) | Tiroirs empilés, emplacement pour le nom et le tarif | 792 |
+
+Le casier générique sera instancié cinq fois avec des noms et tarifs distincts. Corps et lentille séparés, même atlas embarqué de 128 px que les relais. [Contrôle hors moteur](TZ-Postes-v1.validation.json), montage dans Studio à faire. Les prix, remises, achats et conditions d’utilisation restent autoritaires dans le jeu.
+
+```sh
+blender -b -t 6 --python-exit-code 1 --python tools/blender/generate_terminal_stations.py -- --out /tmp/terminal-stations
+python3 tools/blender/validate_terminal_objectives.py /tmp/terminal-stations --stations
+```
