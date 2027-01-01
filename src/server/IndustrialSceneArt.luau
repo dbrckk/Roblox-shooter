@@ -20,6 +20,7 @@ function Art.build(arena)
     end
     table.sort(candidates,function(a,b) return a.Name < b.Name end)
     local placed = 0
+    local rejected = 0
     for _, part in ipairs(candidates) do
         if placed >= MAX_PLACEMENTS then break end
         -- Thin facade panel on the front face; no solid collision replacement.
@@ -29,9 +30,14 @@ function Art.build(arena)
         proxy.CFrame = part.CFrame * CFrame.new(0,0,-part.Size.Z/2-0.79)
         local ok = Loader.decorate(folder,proxy,Registry.iy_v2_facade)
         proxy:Destroy()
-        if ok then placed += 1 end
+        if ok then placed += 1 else rejected += 1 end
     end
     folder:SetAttribute("PlacedCount",placed)
     folder:SetAttribute("CandidateCount",#candidates)
+    folder:SetAttribute("RejectedCount",rejected)
+    folder:SetAttribute("PlacementSchema",2)
+    if placed == 0 and #candidates > 0 then
+        warn("[IRON YARD] V2 facade placement unavailable; native art retained")
+    end
 end
 return Art
