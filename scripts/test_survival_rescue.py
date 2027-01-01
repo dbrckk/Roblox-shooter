@@ -7,9 +7,15 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 src = (root / "src/server/SurvivalRescue.luau").read_text(encoding="utf-8")
 body = src[src.index("local Rescue = {}"):]
+stats_source = (root / "src/server/SurvivalRunStats.luau").read_text(encoding="utf-8")
+stats_body = stats_source[stats_source.index("local Stats = {}"):]
 program = r'''
 local Plan = require("../src/shared/SurvivalPlan")
 local Modules = require("../src/shared/SurvivalModules")
+local Summary = require("../src/shared/SurvivalRunSummary")
+local RunStats = (function()
+''' + stats_body + r'''
+end)()
 local Players = {}
 local now,blocked = 100,false
 local workspace = {GetServerTimeNow=function() return now end, GetAttribute=function() return "LIVE" end,
@@ -415,6 +421,9 @@ do
     ModuleService.onHit(p,soloTarget,false)
     assert(soloHum.Health==55 and soloNeighborHum.Health==52 and soloTarget:GetAttribute("IYFrostUntil")==182.25)
     assert(p:GetAttribute("IYSurvivalComboUntil")>now)
+    RunStats.finish({[p]=true},{[p]=true})
+    local completed = Summary.decode(p:GetAttribute(Summary.ATTRIBUTE))
+    assert(completed.extracted and completed.combos==2 and completed.pulse==5 and completed.frost==2)
     ModuleService.reset(p)
     assert(p:GetAttribute("IYSurvivalModule")==nil and p:GetAttribute("IYSurvivalModuleSecondary")==nil)
     state.IYSurvivalWave=4
@@ -537,6 +546,31 @@ do
     assert(update(enemy,team,best,true,107,rescue) and marker.dead and next(list)==nil)
 end
 print("PASS: one wave-five breaker, fixed telegraph, cover and range, expiry and cancellation")
+'''
+program += r'''
+do
+    local x=operator(1)
+    local y=operator(2)
+    local spectator=operator(3)
+    RunStats.note(x,"kills",10)
+    RunStats.note(x,"relays",1)
+    RunStats.note(y,"revives",2)
+    RunStats.note(y,"combos",1)
+    assert(x:GetAttribute(Summary.ATTRIBUTE)==nil)
+    RunStats.finish({[x]=true,[y]=true},{[y]=true})
+    local a=Summary.decode(x:GetAttribute(Summary.ATTRIBUTE))
+    local b=Summary.decode(y:GetAttribute(Summary.ATTRIBUTE))
+    assert(a.kills==10 and a.relays==1 and not a.extracted)
+    assert(b.revives==2 and b.combos==1 and b.extracted and Summary.feature(b)=="combos")
+    assert(spectator:GetAttribute(Summary.ATTRIBUTE)==nil)
+    RunStats.reset(x)
+    assert(x:GetAttribute(Summary.ATTRIBUTE)==nil)
+    RunStats.finish({[x]=true},nil)
+    a=Summary.decode(x:GetAttribute(Summary.ATTRIBUTE))
+    assert(a.kills==0 and a.relays==0 and not a.extracted and not Summary.feature(a))
+    assert(not Summary.decode("0,1,2") and not Summary.decode("1,2,-3,4,0,0,0,0"))
+end
+print("PASS: run report is isolated, honest about extraction, and reset per run")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"

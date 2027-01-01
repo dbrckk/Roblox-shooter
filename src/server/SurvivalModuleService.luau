@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Modules = require(Shared.SurvivalModules)
 local Plan = require(Shared.SurvivalPlan)
+local RunStats = require(script.Parent.SurvivalRunStats)
 local Service = {}
 local counter = 0
 local FrostOwners = setmetatable({}, {__mode="k"})
@@ -60,7 +61,10 @@ function Service.waveClear(player)
 	if Modules.has(player,"MEDIC") then
 		local armor = player:GetAttribute("IYSurvivalArmor") or 0
 		local boosted = Modules.medicArmor(armor,Plan.ARMOR_CAPACITY)
-		if boosted > armor then player:SetAttribute("IYSurvivalArmor",boosted) end
+		if boosted > armor then
+			player:SetAttribute("IYSurvivalArmor",boosted)
+			RunStats.note(player,"armor",boosted-armor)
+		end
 	end
 end
 
@@ -79,6 +83,7 @@ function Service.onHit(player, target, killed)
 		and Modules.has(owner,"FROST") and now<chilledUntil
 	if frost and not killed and now >= (target:GetAttribute("IYFrostReadyAt") or 0) then
 		FrostOwners[target] = player
+		RunStats.note(player,"frost")
 		target:SetAttribute("IYFrostUntil",now+Modules.FROST_SECONDS)
 		target:SetAttribute("IYFrostReadyAt",now+Modules.FROST_SECONDS+Modules.FROST_RECOVERY)
 	end
@@ -111,7 +116,11 @@ function Service.onHit(player, target, killed)
 		if not killed then target:SetAttribute("IYFrostUntil",chilledUntil+Modules.COMBO_EXTEND) end
 		local flash = now+Modules.COMBO_HUD_SECONDS
 		player:SetAttribute("IYSurvivalComboUntil",flash)
-		if owner~=player then owner:SetAttribute("IYSurvivalComboUntil",flash) end
+		RunStats.note(player,"combos")
+		if owner~=player then
+			owner:SetAttribute("IYSurvivalComboUntil",flash)
+			RunStats.note(owner,"combos")
+		end
 	end
 	local hits = 0
 	for _, entry in ipairs(closest) do
@@ -122,6 +131,7 @@ function Service.onHit(player, target, killed)
 			if hits>=Modules.COIL_LIMIT then break end
 		end
 	end
+	if hits>0 then RunStats.note(player,"pulse",hits) end
 	if combo or hits>0 then
 		player:SetAttribute("IYSurvivalCoilAt",now+Modules.COIL_COOLDOWN)
 		if not combo then player:SetAttribute("IYSurvivalModuleFlashUntil",now+1.4) end

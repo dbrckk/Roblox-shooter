@@ -6,6 +6,7 @@ local Plan = require(Shared.SurvivalPlan)
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
 local Gate = require(script.Parent.SurvivalGate)
+local RunStats = require(script.Parent.SurvivalRunStats)
 local Shockwave = require(script.Parent.SurvivalShockwave)
 local Rig = require(script.Parent.SurvivalRig)
 local Wayfinding = require(script.Parent.SurvivalWayfinding)
@@ -73,6 +74,7 @@ local function preparePlayers(reset)
 		player:SetAttribute("IYSurvivalRescueNoticeUntil",nil)
 		if reset then
 			ModuleService.reset(player)
+			RunStats.reset(player)
 			player:SetAttribute("IYSurvivalPoints",0)
 			player:SetAttribute("IYSurvivalLastWaveAward",0)
 			player:SetAttribute("IYSurvivalLastClearedWave",nil)
@@ -503,6 +505,7 @@ local function createRelays()
 			local nextMask = Plan.activateRelay(relayMask,index)
 			if nextMask ~= relayMask then
 				relayMask = nextMask
+				RunStats.note(player,"relays")
 				refreshPower()
 			end
 		end)
@@ -689,9 +692,14 @@ function Service.start()
 					rescue:finish(true)
 					rewardWave(wave)
 					if Plan.isEvacuationWave(wave) and offerEvacuation(wave) then
+						local extracted = {}
 						for _, t in ipairs(living()) do
-							if inEvacuation(t.root) then Records.note(t.player,wave,true) end
+							if inEvacuation(t.root) then
+								extracted[t.player] = true
+								Records.note(t.player,wave,true)
+							end
 						end
+						RunStats.finish(members,extracted)
 						Records.flushRound()
 						status("RESULTS","EXTRACTED",wave,0,workspace:GetServerTimeNow()+Plan.RESTART)
 						task.wait(Plan.RESTART)
@@ -701,6 +709,7 @@ function Service.start()
 					end
 				else
 					rescue:finish(false)
+					RunStats.finish(members,nil)
 					Records.flushRound()
 					clearEnemies()
 					status("RESULTS","DEFEAT",wave,left or 0,workspace:GetServerTimeNow()+Plan.RESTART,failure)

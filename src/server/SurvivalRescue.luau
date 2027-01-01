@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalPlan)
 local Modules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalModules)
+local RunStats = require(script.Parent.SurvivalRunStats)
 local Rescue = {}
 Rescue.__index = Rescue
 
@@ -14,6 +15,7 @@ function Rescue:beginWave()
 end
 
 function Rescue:confirmManualRevive(rescuer, player)
+	RunStats.note(rescuer,"revives")
 	local untilTime = workspace:GetServerTimeNow()+Plan.RESCUE_NOTICE
 	player:SetAttribute("IYSurvivalReviveNoticeUntil",untilTime)
 	local award = 0

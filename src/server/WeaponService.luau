@@ -8,6 +8,7 @@ local shared = ReplicatedStorage:WaitForChild("Shared")
 local WeaponConfig = require(shared:WaitForChild("WeaponConfig"))
 local SurvivalPlan = require(shared:WaitForChild("SurvivalPlan"))
 local SurvivalModules = require(script.Parent:WaitForChild("SurvivalModuleService"))
+local SurvivalRunStats = require(script.Parent:WaitForChild("SurvivalRunStats"))
 local ShotInputPolicy = require(shared:WaitForChild("ShotInputPolicy"))
 local FireEpochPolicy = require(shared:WaitForChild("FireEpochPolicy"))
 local WeaponSpreadPolicy = require(shared:WaitForChild("WeaponSpreadPolicy"))
@@ -252,6 +253,7 @@ local function canUseSurvivalKit(player, weaponId)
 end
 
 local function awardSurvival(player, target)
+    SurvivalRunStats.note(player,"kills")
     local points = SurvivalPlan.reward(target:GetAttribute("IYSurvivalKind"))
     player:SetAttribute("IYSurvivalPoints", (player:GetAttribute("IYSurvivalPoints") or 0) + points)
 end
