@@ -1,6 +1,6 @@
 local Plan = {}
 Plan.VERSION = 1
-Plan.KINDS = {WALKER=true,SPRINTER=true,BRUISER=true,BREAKER=true}
+Plan.KINDS = {WALKER=true,SPRINTER=true,BRUISER=true,BREAKER=true,PHASER=true}
 -- glTF front is +Z; after turning toward Roblox forward (-Z), X swaps sides.
 Plan.PARTS = {
 	{"TORSO","Torso",0,3},

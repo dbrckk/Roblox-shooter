@@ -11,15 +11,18 @@ PALETTE={
 }
 TILE={k:(i%4,i//4) for i,k in enumerate(PALETTE)}
 
-def init_palette():
-    global mat
-    atlas=bpy.data.images.new("TZ starter palette",128,128,alpha=False)
+def init_palette(colors=None, label="TZ starter palette"):
+    global mat,TILE
+    colors=PALETTE if colors is None else colors
+    assert 0<len(colors)<=16,"The palette has sixteen padded tiles"
+    TILE={k:(i%4,i//4) for i,k in enumerate(colors)}
+    atlas=bpy.data.images.new(label,128,128,alpha=False)
     pix=[.08,.08,.08,1.0]*(128**2)
     for name,(tx,ty) in TILE.items():
         for y in range(ty*32,(ty+1)*32):
             for x in range(tx*32,(tx+1)*32):
                 i=(y*128+x)*4
-                pix[i:i+4]=[*PALETTE[name],1.]
+                pix[i:i+4]=[*colors[name],1.]
     atlas.pixels.foreach_set(pix)
     atlas.file_format="PNG"
     atlas.pack()

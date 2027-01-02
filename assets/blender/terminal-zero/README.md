@@ -150,3 +150,14 @@ python3 tools/blender/validate_terminal_hangar.py assets/blender/terminal-zero
 ```
 
 [Rapport de vérification](TZ-Hangar-v1.validation.json). Le validateur compare les dimensions aux plans existants, vérifie chaque triangle du portail par rapport à la baie et vérifie que les garnitures ne dépassent pas la face de circulation. Les images Blender sont des assemblages de revue, pas des captures du jeu.
+
+## Déphaseur v1
+
+Le second boss se distingue par une crête asymétrique en quartz, une plaque claire fendue et un noyau de poitrine violet. [GLB](TZ-phaser-v1.glb) : six pièces R6, **2 156 triangles**, un atlas de 128 px, sans rig ni animation embarqués. Le montage masque la crête et le prisme natifs seulement si les six pièces sont valides. Collisions, dégâts et zones de fissure restent pilotés par le rig et le serveur.
+
+```sh
+blender -b -t 6 --python-exit-code 1 --python tools/blender/generate_terminal_phaser.py -- --out /tmp/terminal-phaser
+python3 tools/blender/validate_terminal_phaser.py /tmp/terminal-phaser/TZ-phaser-v1.glb
+```
+
+[Rapport de vérification](TZ-Dephaseur-v1.validation.json). Le pack d’import fournit `TZ-PHASER-STUDIO.glb` ; le scénario `FRACTURE` permet de vérifier la silhouette et le montage à la vague 10. Aucun essai dans Studio n’est confirmé.

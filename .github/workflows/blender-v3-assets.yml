@@ -18,6 +18,7 @@ jobs:
         run: |
           python3 tools/blender/validate_terminal_breaker.py assets/blender/terminal-zero/TZ-Brise-quai-v1.glb
           python3 tools/blender/validate_terminal_infected.py assets/blender/terminal-zero
+          python3 tools/blender/validate_terminal_phaser.py assets/blender/terminal-zero/TZ-phaser-v1.glb
           python3 tools/blender/validate_terminal_objectives.py assets/blender/terminal-zero
           python3 tools/blender/validate_terminal_objectives.py assets/blender/terminal-zero --stations
           python3 tools/blender/validate_terminal_objectives.py assets/blender/terminal-zero --modules

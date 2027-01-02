@@ -10,7 +10,7 @@ import struct
 from pathlib import Path
 
 NAMES={"WALKER":"TZ-walker-v1.glb","SPRINTER":"TZ-sprinter-v1.glb",
-       "BRUISER":"TZ-bruiser-v1.glb","BREAKER":"TZ-Brise-quai-v1.glb"}
+       "BRUISER":"TZ-bruiser-v1.glb","BREAKER":"TZ-Brise-quai-v1.glb","PHASER":"TZ-phaser-v1.glb"}
 OBJECTIVES={kind:f"TZ-{kind.lower()}-v1.glb" for kind in ("RELAY","BEACON","MARKER")}
 STATIONS={kind:f"TZ-{kind.lower()}-v1.glb" for kind in ("AID","ARMOR","SUPPLY")}
 ORIGIN=(10,0,0)

@@ -8,7 +8,7 @@ Ne changer un état en `TERMINE` qu’en ajoutant le commit ou artefact et les p
 | Lot P0 | Modèles | Intégration / preuve restante |
 |---|---|---|
 | Fret, quatre bases et deux variantes | 6 GLB Blender validés hors moteur | Importer et confirmer les collisions, l’orientation et les matières des 13 placements. |
-| Infectés | 4 GLB, pivots contrôlés : Marcheur, Sprinteur, Cogneur, Brise-quai | Installateur prêt. Monter dans Studio, vérifier animations, atlas et impacts. |
+| Infectés | 5 GLB, pivots contrôlés : Marcheur, Sprinteur, Cogneur, Brise-quai et Déphaseur | Installateur prêt. Monter dans Studio, vérifier animations, atlas et impacts. |
 | Relais, balise et bornes | 3 GLB, corps/lentilles contrôlés | Installateur prêt. Vérifier interactions, visibilité et transitions d’état dans Studio. |
 | Soins, armure et casiers | 3 GLB contrôlés ; un casier réutilisé cinq fois | Montage et plaques reliés au jeu. Confirmer l’import, les prix visibles, les remises et l’absence de nouveaux obstacles dans Studio. |
 | Modules physiques et signalétique finale | 3 GLB contrôlés : Bobine, Cryogivre, Secouriste ; plaques et textes dynamiques déjà en jeu. | Vignettes en partie câblées après import, avec repli texte et largeur minimale. Confirmer l’affichage et la sélection dans Studio. Logo de façade, plaque de direction et signalétique présents dans le lot hangar. |

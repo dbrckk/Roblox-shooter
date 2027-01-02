@@ -53,7 +53,7 @@ def studio(args):
         files["Modeles/"+dest]=calibrated
         rows.append(dict(kind=kind,installer=installer,file=dest,original=name,
                          source_sha256=sha(source),studio_sha256=sha(calibrated)))
-    if len(rows)!=41:
+    if len(rows)!=42:
         raise ValueError("Unexpected count of installable Terminal Zero models")
     rbxlx=args.place.read_bytes()
     if b"<roblox" not in rbxlx[:1024] or any(b">"+name+b"</string>" not in rbxlx for name in

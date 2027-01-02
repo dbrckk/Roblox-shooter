@@ -1105,8 +1105,16 @@ do
     assert(Art.mount(rig,"WALKER",1) and cloneCount==6)
     assert(rig:GetAttribute("TZVisualState")=="MOUNTED")
     assert(rig.children.Torso.Transparency==1 and rig.children.Torso.CanCollide)
+    local fin,prism=object("BasePart"),object("BasePart")
+    fin.Name,prism.Name="Phaser quartz fin","Phaser chest prism"
+    rig.children.fin,rig.children.prism=fin,prism
+    assert(not Art.mount(rig,"PHASER",1.20))
+    assert(fin.Transparency==0 and prism.Transparency==0)
+    root.children.PHASER=entry
+    assert(Art.mount(rig,"PHASER",1.20) and cloneCount==12)
+    assert(rig.children.Torso.CanCollide and fin.Transparency==1 and prism.Transparency==1)
 end
-print("PASS: calibrated enemy rigs mount atomically and retain original collision on fallback and success")
+print("PASS: calibrated enemy rigs mount atomically, retaining native collision and Phaser fallback")
 '''
 obj_src=(root / "src/server/SurvivalObjectiveArt.luau").read_text(encoding="utf-8")
 obj_body=obj_src[obj_src.index("local Art={}"):]

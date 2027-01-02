@@ -50,7 +50,9 @@ function Art.mount(enemy,kind,scale)
 	skins.Parent=enemy
 	for _, bound in ipairs(assembled) do bound.bone.Transparency=1 end
 	for _, child in ipairs(enemy:GetChildren()) do
-		if child.Name=="Breaker shoulder plate" and child:IsA("BasePart") then child.Transparency=1 end
+		local fallback=(kind=="BREAKER" and child.Name=="Breaker shoulder plate")
+			or (kind=="PHASER" and (child.Name=="Phaser quartz fin" or child.Name=="Phaser chest prism"))
+		if fallback and child:IsA("BasePart") then child.Transparency=1 end
 	end
 	enemy:SetAttribute("TZVisualState","MOUNTED")
 	return true
