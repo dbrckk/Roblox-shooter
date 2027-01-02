@@ -7,6 +7,7 @@ local FirstRun=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared
 local WatchPlan=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalWatchPlan)
 local HordeFront=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalHordeFront)
 local StationOffer=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalStationOffer)
+local RackOffer=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalRackOffer)
 local INCOMING={
 	[0]={"Renforts dans le secteur","Reinforcements nearby"},
 	{"Infectés devant","Infected ahead"},
@@ -157,7 +158,10 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 				kit = (fr and "%d PTS · PROT. %d · NORD OUVERT" or "%d PTS · ARMOR %d · NORTH OPEN"):format(points,armor)
 			end
 			local purchased=StationOffer.read(localPlayer:GetAttribute(StationOffer.ATTRIBUTE),now)
-			local purchaseNotice=purchased and StationOffer.receipt(purchased,fr)
+			local rack=RackOffer.read(localPlayer:GetAttribute(RackOffer.ATTRIBUTE),now)
+			local purchaseNotice
+			if rack and (not purchased or rack.at>=purchased.at) then purchaseNotice=RackOffer.receipt(rack,fr)
+			elseif purchased then purchaseNotice=StationOffer.receipt(purchased,fr) end
 			local supplyNotice=nil
 			if (localPlayer:GetAttribute("TZSupplyUntil") or 0)>now then
 				local n=localPlayer:GetAttribute("TZSupplyAmount") or 0

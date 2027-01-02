@@ -1555,6 +1555,7 @@ program += r'''
 do
     local Theme=require("../src/shared/SurvivalObjectivePlan")
     local StationOffer=require("../src/shared/SurvivalStationOffer")
+    local RackOffer=require("../src/shared/SurvivalRackOffer")
     assert(Theme.validPiece("AID","BODY",4.34,3,1.995,0,1.5,0))
     assert(Theme.validPiece("ARMOR","BODY",4.35,3,2.068,0,1.5,0))
     assert(Theme.validPiece("SUPPLY","BODY",4.36,3,2.068,0,1.5,0))
@@ -1646,12 +1647,41 @@ do
     assert(StationOffer.verify(optimistic,StationOffer.get("AID",3,68,100,0,240),hum,300.55)=="RETRY")
 
     canMount=false
-    createStation({price=360,name="Rack",prompt="Rack",label="Rack",action="Rack",code="Rack",
-        plate="Rack",accent={},color={},position=v(0,1.5,0),canBuy=function() return true end,grant=function() end})
+    createStation({kit="VectorSMG",price=360,name="Rack",prompt="Rack",label="Mistral",action="Unlock",code="Rack",
+        plate="MISTRAL",accent={},color={},position=v(0,1.5,0)})
     assert(lastKind=="SUPPLY" and lastPrice=="360 PTS" and created[3].attrs.TZVisualState=="NATIVE_FALLBACK")
     assert(created[3].Transparency==nil and plates==2 and created[4].MaxActivationDistance==9)
+    assert(created[3].attrs.TZRackOfferId=="VectorSMG" and not created[3].attrs.TZStationOfferKind)
+    assert(RackOffer.caption(RackOffer.get("VectorSMG",false,320),true)=="Mistral · Manque 40 pts")
+    assert(RackOffer.caption(RackOffer.get("VectorSMG",false,360),false)=="Mistral · Rapid fire")
+    assert(not RackOffer.read("Unknown:PAID:300.000",300))
+    local attr=Plan.kitAttribute("VectorSMG")
+    local rack=created[4]
+    local ally=operator(2)
+    ally:SetAttribute("IYSurvivalPoints",650)
+    rack.hold(ally)
+    actor:SetAttribute("IYSurvivalPoints",320); rack.hold(actor)
+    actor:SetAttribute("IYSurvivalPoints",650); now+=.66; rack.fire(actor)
+    assert(not actor:GetAttribute(attr) and actor:GetAttribute("IYSurvivalPoints")==650)
+    assert(RackOffer.read(actor:GetAttribute(RackOffer.ATTRIBUTE),now).tag=="CHANGED")
+    rack.hold(actor); now+=.2; rack.release(actor); now+=.46; rack.fire(actor)
+    assert(not actor:GetAttribute(attr) and actor:GetAttribute("IYSurvivalPoints")==650)
+    rack.hold(actor); now+=.66; valid=false; rack.fire(actor); valid=true
+    assert(not actor:GetAttribute(attr) and actor:GetAttribute("IYSurvivalPoints")==650)
+    rack.hold(actor); now+=.66; rack.release(actor); rack.fire(actor); rack.fire(actor)
+    local unlocked=RackOffer.read(actor:GetAttribute(RackOffer.ATTRIBUTE),now)
+    assert(unlocked.tag=="PAID" and unlocked.cost==360 and actor:GetAttribute(attr)==true)
+    assert(RackOffer.receipt(unlocked,true)=="Mistral débloqué · 360 pts")
+    assert(RackOffer.caption(RackOffer.get("VectorSMG",true,290),true)=="Mistral · Déjà débloqué")
+    rack.hold(actor); now+=.66; rack.fire(actor)
+    assert(actor:GetAttribute("IYSurvivalPoints")==290)
+    assert(ally:GetAttribute("IYSurvivalPoints")==650 and not ally:GetAttribute(attr))
+    assert(not RackOffer.read(actor:GetAttribute(RackOffer.ATTRIBUTE),now+4))
+    for _,id in ipairs({"Revolver","VectorSMG","Shotgun","Marksman","Sniper"}) do
+        assert(RackOffer.get(id,false,1000).cost==Plan.stock(id).price)
+    end
 end
-print("PASS: stations show exact benefits, settle no-worse quotes and never debit invalid holds")
+print("PASS: stations and racks show exact offers, reject invalid holds and never charge twice")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"

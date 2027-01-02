@@ -9,6 +9,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 local shared = ReplicatedStorage:WaitForChild("Shared")
 local Kit = require(shared:WaitForChild("OperatorKit"))
 local SurvivalPlan = require(shared:WaitForChild("SurvivalPlan"))
+local SurvivalRackOffer = require(ReplicatedStorage:WaitForChild("Shared").SurvivalRackOffer)
 local MovementConfig = require(shared:WaitForChild("MovementConfig"))
 local WeaponConfig = require(shared:WaitForChild("WeaponConfig"))
 local WeaponAimReloadPolicy = require(shared:WaitForChild("WeaponAimReloadPolicy"))
@@ -889,9 +890,13 @@ local function equipWeapon(weaponId, fromServer, slotInput)
     if SurvivalPlan.ENABLED then
         local attribute = SurvivalPlan.kitAttribute(weaponId)
         if not SurvivalPlan.kitAvailable(weaponId,attribute and player:GetAttribute(attribute)) then
-            local stock = SurvivalPlan.stock(weaponId)
-            if stock then
-                playerGui:SetAttribute("IYSurvivalKitHint",stock.name .. " · " .. stock.price .. " PTS")
+            local offer = SurvivalRackOffer.get(weaponId,false,player:GetAttribute("IYSurvivalPoints"))
+            if offer then
+                local fr=string.sub(string.lower(player.LocaleId),1,2)=="fr"
+                local name=SurvivalRackOffer.name(weaponId)
+                local text=offer.missing>0 and SurvivalRackOffer.caption(offer,fr)
+                    or (fr and "%s au casier · %d pts" or "%s at rack · %d pts"):format(name,offer.cost)
+                playerGui:SetAttribute("IYSurvivalKitHint",text)
                 playerGui:SetAttribute("IYSurvivalKitHintUntil",os.clock()+2.8)
             end
             return

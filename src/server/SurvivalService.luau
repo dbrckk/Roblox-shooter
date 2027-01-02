@@ -12,6 +12,7 @@ local WatchPlan = require(Shared.SurvivalWatchPlan)
 local Debrief = require(Shared.SurvivalDebriefPlan)
 local HordeFront = require(Shared.SurvivalHordeFront)
 local StationOffer = require(Shared.SurvivalStationOffer)
+local RackOffer = require(Shared.SurvivalRackOffer)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
@@ -107,6 +108,7 @@ local function preparePlayers(reset)
 			RunStats.reset(player)
 			player:SetAttribute("TZSupplyUntil",nil)
 			player:SetAttribute(StationOffer.ATTRIBUTE,nil)
+			player:SetAttribute(RackOffer.ATTRIBUTE,nil)
 			player:SetAttribute("TZSupplyKind",nil)
 			player:SetAttribute("TZSupplyAmount",nil)
 			player:SetAttribute("IYSurvivalPoints",0)
@@ -564,63 +566,70 @@ local function createStation(config)
 	else
 		stationPrompts[config.kind] = {prompt=prompt,action=config.action,setPlate=setPlate}
 	end
-	if config.kind then
-		local quotes=setmetatable({}, {__mode="k"})
-		local lastNotice=setmetatable({}, {__mode="k"})
-		station:SetAttribute("TZStationOfferKind",config.kind)
-		local function estimate(player,hum,points)
-			if not hum then return nil end
-			return StationOffer.get(config.kind,relayMask,hum.Health,hum.MaxHealth,
-				player:GetAttribute("IYSurvivalArmor") or 0,points)
+	local quotes=setmetatable({}, {__mode="k"})
+	local lastNotice=setmetatable({}, {__mode="k"})
+	local kitAttr=config.kit and Plan.kitAttribute(config.kit)
+	station:SetAttribute("TZStationOfferKind",config.kind)
+	station:SetAttribute("TZRackOfferId",config.kit)
+	local function estimate(player,hum,points)
+		if not hum then return nil end
+		if kitAttr then return RackOffer.get(config.kit,player:GetAttribute(kitAttr)==true,points) end
+		return StationOffer.get(config.kind,relayMask,hum.Health,hum.MaxHealth,
+			player:GetAttribute("IYSurvivalArmor") or 0,points)
+	end
+	local function notice(player,tag,current,gain,balance,now)
+		if kitAttr then
+			player:SetAttribute(RackOffer.ATTRIBUTE,RackOffer.encode(config.kit,tag,now))
+		else
+			player:SetAttribute(StationOffer.ATTRIBUTE,StationOffer.encode(config.kind,tag,current.cost,gain,balance,now))
 		end
-		prompt.PromptButtonHoldBegan:Connect(function(player)
-			quotes[player]=nil
-			local hum=validInteraction(player,station)
-			local quote=estimate(player,hum,player:GetAttribute("IYSurvivalPoints") or 0)
-			if quote then
-				quote.identity,quote.at=hum,workspace:GetServerTimeNow()
-				quotes[player]=quote
+	end
+	prompt.PromptButtonHoldBegan:Connect(function(player)
+		quotes[player]=nil
+		local hum=validInteraction(player,station)
+		local quote=estimate(player,hum,player:GetAttribute("IYSurvivalPoints") or 0)
+		if quote then
+			quote.identity,quote.at=hum,workspace:GetServerTimeNow()
+			quotes[player]=quote
+		end
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function(player)
+		local quote=quotes[player]
+		if quote and not quote.release then quote.release=workspace:GetServerTimeNow() end
+	end)
+	prompt.Triggered:Connect(function(player)
+		local held=quotes[player]
+		quotes[player]=nil
+		local hum=validInteraction(player,station)
+		if not hum then return end
+		local points=player:GetAttribute("IYSurvivalPoints") or 0
+		local current=estimate(player,hum,points)
+		if not current then return end
+		local now=workspace:GetServerTimeNow()
+		local tag=StationOffer.verify(held,current,hum,now)
+		if tag~="PAID" then
+			if (tag=="CHANGED" or tag=="RETRY") and now-(lastNotice[player] or -math.huge)>=.55 then
+				lastNotice[player]=now
+				notice(player,tag,current,0,points,now)
 			end
-		end)
-		prompt.PromptButtonHoldEnded:Connect(function(player)
-			local quote=quotes[player]
-			if quote and not quote.release then quote.release=workspace:GetServerTimeNow() end
-		end)
-		prompt.Triggered:Connect(function(player)
-			local held=quotes[player]
-			quotes[player]=nil
-			local hum=validInteraction(player,station)
-			if not hum then return end
-			local points=player:GetAttribute("IYSurvivalPoints") or 0
-			local current=estimate(player,hum,points)
-			if not current then return end
-			local now=workspace:GetServerTimeNow()
-			local tag=StationOffer.verify(held,current,hum,now)
-			if tag~="PAID" then
-				if (tag=="CHANGED" or tag=="RETRY") and now-(lastNotice[player] or -math.huge)>=.55 then
-					lastNotice[player]=now
-					player:SetAttribute(StationOffer.ATTRIBUTE,StationOffer.encode(config.kind,tag,current.cost,0,points,now))
-				end
-				return
-			end
+			return
+		end
+		local gain
+		local balance=points-current.cost
+		if kitAttr then
+			player:SetAttribute("IYSurvivalPoints",balance)
+			player:SetAttribute(kitAttr,true)
+			gain=1
+		else
 			local before=config.kind=="AID" and hum.Health or (player:GetAttribute("IYSurvivalArmor") or 0)
 			config.grant(player,hum)
 			local after=config.kind=="AID" and hum.Health or (player:GetAttribute("IYSurvivalArmor") or 0)
 			if after<=before then return end
-			local balance=points-current.cost
+			gain=after-before
 			player:SetAttribute("IYSurvivalPoints",balance)
-			player:SetAttribute(StationOffer.ATTRIBUTE,StationOffer.encode(config.kind,"PAID",current.cost,after-before,balance,now))
-		end)
-	else
-		-- Equipment racks retain their existing buy path and cost.
-		prompt.Triggered:Connect(function(player)
-			local hum = validInteraction(player,station)
-			local points = player:GetAttribute("IYSurvivalPoints") or 0
-			if not hum or points < config.price or not config.canBuy(player,hum) then return end
-			player:SetAttribute("IYSurvivalPoints",points-config.price)
-			config.grant(player,hum)
-		end)
-	end
+		end
+		notice(player,"PAID",current,gain,balance,now)
+	end)
 	station.Parent = workspace
 end
 
@@ -629,14 +638,12 @@ local function createStations()
 		kind="AID", name="Survival aid station", prompt="AidStation", label="POSTE DE SOINS / AID STATION",
 		action="Soins / Heal", code="01  +", plate="SOINS / AID", accent=Color3.fromRGB(132,232,177),
 		color=Color3.fromRGB(72,108,90), position=Vector3.new(7,1.5,142),
-		canBuy=function(_,hum) return hum.Health < hum.MaxHealth end,
 		grant=function(_,hum) hum.Health=math.min(hum.MaxHealth,hum.Health+Plan.AID_HEAL) end,
 	})
 	createStation({
 		kind="ARMOR", name="Survival armor station", prompt="ArmorStation", label="PROTECTION / ARMOR",
 		action="Protection / Armor", code="02  ◆", plate="ARMURE / ARMOR", accent=Color3.fromRGB(147,196,255),
 		color=Color3.fromRGB(64,88,133), position=Vector3.new(-7,1.5,142),
-		canBuy=function(player) return (player:GetAttribute("IYSurvivalArmor") or 0) < Plan.ARMOR_CAPACITY end,
 		grant=function(player) player:SetAttribute("IYSurvivalArmor",Plan.ARMOR_CAPACITY) end,
 	})
 end
@@ -645,14 +652,11 @@ local function createKitRacks()
 	local racks = {"Revolver","VectorSMG","Shotgun","Marksman","Sniper"}
 	for index, id in ipairs(racks) do
 		local item = Plan.stock(id)
-		local attr = Plan.kitAttribute(id)
 		createStation({
-			name="Survival equipment "..id, prompt="EquipmentRack", label=item.name,
+			kit=id, name="Survival equipment "..id, prompt="EquipmentRack", label=RackOffer.name(id),
 			action="Débloquer / Unlock", price=item.price,
-			code=("CASIER / RACK %02d"):format(index), plate=string.upper(item.name), accent=Color3.fromRGB(239,190,115),
+			code=("CASIER / RACK %02d"):format(index), plate=string.upper(RackOffer.name(id)), accent=Color3.fromRGB(239,190,115),
 			color=Color3.fromRGB(105,86,57), position=Vector3.new((index-3)*9,1.5,118),
-			canBuy=function(player) return player:GetAttribute(attr) ~= true end,
-			grant=function(player) player:SetAttribute(attr,true) end,
 		})
 	end
 end

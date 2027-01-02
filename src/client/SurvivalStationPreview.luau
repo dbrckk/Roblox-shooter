@@ -3,6 +3,8 @@
 local ProximityPromptService=game:GetService("ProximityPromptService")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Offer=require(Shared.SurvivalStationOffer)
+local Plan=require(Shared.SurvivalPlan)
+local Rack=require(Shared.SurvivalRackOffer)
 
 return function(gui,player)
 	local fr=string.sub(string.lower(player.LocaleId),1,2)=="fr"
@@ -10,17 +12,27 @@ return function(gui,player)
 	local function refresh(prompt,state)
 		local c=player.Character
 		local hum=c and c:FindFirstChildOfClass("Humanoid")
-		local action=hum and player:GetAttribute("IYSurvivalMember")==true and not c:GetAttribute("IYSurvivalDowned")
-			and Offer.get(state.kind,workspace:GetAttribute("IYSurvivalRelayMask"),hum.Health,hum.MaxHealth,
-				player:GetAttribute("IYSurvivalArmor"),player:GetAttribute("IYSurvivalPoints"))
-		local text=state.frozen or (action and Offer.caption(action,fr) or state.original)
+		local caption
+		if hum and hum.Health>0 and player:GetAttribute("IYSurvivalMember")==true and not c:GetAttribute("IYSurvivalDowned") then
+			local points=player:GetAttribute("IYSurvivalPoints")
+			if state.kit then
+				local quote=Rack.get(state.kit,player:GetAttribute(Plan.kitAttribute(state.kit))==true,points)
+				if quote then caption=Rack.caption(quote,fr) end
+			else
+				local quote=Offer.get(state.kind,workspace:GetAttribute("IYSurvivalRelayMask"),hum.Health,hum.MaxHealth,
+					player:GetAttribute("IYSurvivalArmor"),points)
+				if quote then caption=Offer.caption(quote,fr) end
+			end
+		end
+		local text=state.frozen or caption or state.original
 		if prompt.ObjectText~=text then prompt.ObjectText=text end
 	end
 	local open=ProximityPromptService.PromptShown:Connect(function(prompt)
 		local station=prompt.Parent
 		local kind=station and station:GetAttribute("TZStationOfferKind")
-		if kind=="AID" or kind=="ARMOR" then
-			if not shown[prompt] then shown[prompt]={kind=kind,original=prompt.ObjectText} end
+		local kit=station and station:GetAttribute("TZRackOfferId")
+		if kind=="AID" or kind=="ARMOR" or Rack.name(kit) then
+			if not shown[prompt] then shown[prompt]={kind=kind,kit=kit,original=prompt.ObjectText} end
 			refresh(prompt,shown[prompt])
 		end
 	end)
