@@ -42,6 +42,7 @@ local UserInputService=game:GetService("UserInputService")
 local WAIT={
 	LOADING={"VOTRE OPÉRATEUR ARRIVE","DEPLOYING YOUR OPERATOR"},
 	FULL={"ESCOUADE COMPLÈTE · EN ATTENTE","SQUAD FULL · QUEUED"},
+	QUEUED={"EN FILE POUR UN RENFORT","QUEUED TO REINFORCE"},
 	EXTRACT={"DÉPLOIEMENT APRÈS LA DÉCISION","DEPLOY AFTER THE EXTRACTION DECISION"},
 	CHECKPOINT={"EN ATTENTE DU PROCHAIN DÉPLOIEMENT","WAITING FOR THE NEXT DEPLOYMENT"},
 	RETURN={"RETOUR SI L’ÉQUIPE TIENT","RETURN IF THE TEAM HOLDS"},
@@ -159,9 +160,13 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 			local health=current and current:FindFirstChildOfClass("Humanoid")
 			local alive=health~=nil and health.Health>0
 			local member=localPlayer:GetAttribute("IYSurvivalMember")==true
-			local waitStatus=WatchPlan.status(stage,alive,member,localPlayer:GetAttribute("IYSurvivalDeploying")==true,
-				workspace:GetAttribute("IYSurvivalTeamSize"),Plan.MAX_PLAYERS)
+			local rank=WatchPlan.visibleRank(localPlayer:GetAttribute(WatchPlan.QUEUE_ATTRIBUTE))
+			local waitStatus=WatchPlan.status(stage,alive and member,member,localPlayer:GetAttribute("IYSurvivalDeploying")==true,
+				workspace:GetAttribute("IYSurvivalTeamSize"),Plan.MAX_PLAYERS,rank)
 			local waitLine=waitStatus and WAIT[waitStatus][fr and 1 or 2]
+			if rank and (waitStatus=="FULL" or waitStatus=="QUEUED") then
+				waitLine=(fr and "FILE · PLACE %d" or "QUEUE · POSITION %d"):format(rank)
+			end
 			loadout.Visible = alive and member and not current:GetAttribute("IYSurvivalDowned")
 				and (stage == "WAVE" or stage == "PREPARE")
 			local guideId=RackGuide.read(parent:GetAttribute(RackGuide.ATTRIBUTE),now)
@@ -232,7 +237,7 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 			if stage == "DEPLOY" then
 				label.Text = fr and "DÉPLOIEMENT DU GROUPE\nEn attente du premier survivant"
 					or "DEPLOYING SQUAD\nWaiting for the first survivor"
-				if waitStatus=="LOADING" or waitStatus=="FULL" then label.Text=waitLine end
+				if waitStatus=="LOADING" or waitStatus=="FULL" or waitStatus=="QUEUED" then label.Text=waitLine end
 			elseif stage == "PREPARE" then
 				local mission=Mission.decode(workspace:GetAttribute(Mission.ATTRIBUTE))
 				local goalText=Mission.prepare(mission,wave,fr)

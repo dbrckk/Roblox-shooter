@@ -377,3 +377,12 @@ le choix de son premier module, puis celui du second à la préparation suivante
 Vérifier « Passer », l’interdiction du doublon et l’absence de carte pendant
 l’assaut. Les autres joueurs gardent leurs propres choix ; le chrono de
 préparation ne doit pas s’allonger. À la manche suivante, le rattrapage est effacé.
+
+
+**File des renforts** : avec une escouade presque complète, faire rejoindre
+deux renforts dans l’ordre inverse de leurs identifiants. Le premier peut
+entrer au prochain point de déploiement si l’équipe tient ; le second voit
+sa position dans la file et ne reçoit aucune promesse de place. Après
+admission du premier, le second passe en tête même si l’escouade est pleine.
+Quand un siège se libère, vérifier le changement d’indication sans faire
+apparaître un joueur au milieu de la vague. Un membre éliminé garde sa place.

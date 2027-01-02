@@ -1,5 +1,6 @@
 -- Admission order and spectator UI do not grant combat or alter wave outcomes.
 local Plan={}
+Plan.QUEUE_ATTRIBUTE="TZSurvivalQueuePosition"
 
 function Plan.sortQueue(players,members,joined)
 	table.sort(players,function(a,b)
@@ -12,14 +13,33 @@ function Plan.sortQueue(players,members,joined)
 	return players
 end
 
+function Plan.queuePositions(players,members,joined,excluding)
+	local ranked=Plan.sortQueue(table.clone(players),members,joined)
+	local positions,count={},0
+	for _,player in ipairs(ranked) do
+		if player~=excluding and members[player]~=true and joined[player]~=nil then
+			count+=1
+			positions[player]=count
+		end
+	end
+	return positions
+end
+
+function Plan.visibleRank(rank)
+	return type(rank)=="number" and rank>=1 and rank<=999 and rank%1==0 and rank or nil
+end
+
 function Plan.watching(stage,alive)
 	return not alive and (stage=="WAVE" or stage=="PREPARE" or stage=="EXTRACT" or stage=="DEPLOY")
 end
 
-function Plan.status(stage,alive,member,loading,seats,capacity)
+function Plan.status(stage,alive,member,loading,seats,capacity,rank)
 	if alive or not Plan.watching(stage,alive) then return nil end
 	if member and loading then return "LOADING" end
-	if not member and type(seats)=="number" and seats>=capacity then return "FULL" end
+	if not member and type(seats)=="number" then
+		if seats>=capacity then return "FULL" end
+		if seats+(Plan.visibleRank(rank) or 1)>capacity then return "QUEUED" end
+	end
 	if stage=="EXTRACT" then return "EXTRACT" end
 	if stage=="PREPARE" or stage=="DEPLOY" then return "CHECKPOINT" end
 	return member and "RETURN" or "JOIN"

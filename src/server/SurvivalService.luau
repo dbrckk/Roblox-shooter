@@ -97,10 +97,20 @@ local function registerJoin(player)
 	player:SetAttribute("IYSurvivalMember",false)
 end
 
-local function publishTeamSize()
+local function publishTeamSize(excluding)
 	local count=0
-	for player in pairs(members) do if player.Parent==Players then count+=1 end end
+	for player in pairs(members) do if player~=excluding and player.Parent==Players then count+=1 end end
 	workspace:SetAttribute("IYSurvivalTeamSize",count)
+	local players=Players:GetPlayers()
+	local positions=WatchPlan.queuePositions(players,members,joined,excluding)
+	for _,player in ipairs(players) do
+		if player~=excluding then
+			local position=positions[player]
+			if player:GetAttribute(WatchPlan.QUEUE_ATTRIBUTE)~=position then
+				player:SetAttribute(WatchPlan.QUEUE_ATTRIBUTE,position)
+			end
+		end
+	end
 end
 
 local function preparePlayers(reset)
@@ -1035,7 +1045,10 @@ function Service.start()
 	require(script.Parent.SurvivalMusterArt).defenses(arena and arena:FindFirstChild("BRIEFING / rules sign"),mountedDefenses)
 	refreshPower()
 	createEvacuation()
-	Players.PlayerAdded:Connect(registerJoin)
+	Players.PlayerAdded:Connect(function(player)
+		registerJoin(player)
+		publishTeamSize()
+	end)
 	local initial=Players:GetPlayers()
 	table.sort(initial,function(a,b) return a.UserId<b.UserId end)
 	for _,player in ipairs(initial) do registerJoin(player) end
@@ -1043,7 +1056,7 @@ function Service.start()
 	Players.PlayerRemoving:Connect(function(player)
 		rescue:resolve(player,"leave")
 		members[player],loading[player],joined[player] = nil,nil,nil
-		publishTeamSize()
+		publishTeamSize(player)
 	end)
 	task.spawn(function()
 		local wave = 1
