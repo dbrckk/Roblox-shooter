@@ -288,3 +288,10 @@ le temps restant, plafonné par la fin réelle de la vague. Chaque bénéficiair
 de la balise voit son gain exact (+8 à partir de 52/60, +18 si la réserve le
 permet). Sans bénéficiaire, seul l’activateur voit « charge conservée ». Vérifier
 que ces messages ne remplacent ni un secours ni une alerte de fin de vague.
+
+
+**Infectés affectés** : près d’un champ givrant actif, un infecté ralenti
+affiche un flocon ; près du leurre, un infecté effectivement détourné affiche
+une flèche courbe. Vérifier la lisibilité et l’occultation derrière un mur
+dans Studio, l’absence d’icône pendant un avertissement d’attaque, puis sa
+disparition à la sortie du champ, à l’expiration ou à la fin de la vague.

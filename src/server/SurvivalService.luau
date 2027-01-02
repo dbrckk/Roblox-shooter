@@ -308,9 +308,19 @@ end
 local function updateEnemy(enemy, team, now)
 	local spec = enemy.spec
 	local speed = Modules.slowedSpeed(spec.speed,now,enemy.model:GetAttribute("IYFrostUntil"))
-	speed=Defense.speed(spec,enemy.root.Position,now,speed)
+	local frostUntil
+	speed,frostUntil=Defense.speed(spec,enemy.root.Position,now,speed)
 	if enemy.humanoid.WalkSpeed~=speed then enemy.humanoid.WalkSpeed=speed end
-	local distraction=Defense.distraction(spec,enemy.root.Position,now,enemy.windupUntil)
+	local distraction,lureUntil=Defense.distraction(spec,enemy.root.Position,now,enemy.windupUntil)
+	-- Publish only transitions so presentation follows actual server decisions.
+	if enemy.fieldFrostUntil~=frostUntil then
+		enemy.fieldFrostUntil=frostUntil
+		enemy.model:SetAttribute("TZFieldFrostUntil",frostUntil)
+	end
+	if enemy.lureUntil~=lureUntil then
+		enemy.lureUntil=lureUntil
+		enemy.model:SetAttribute("TZLuredUntil",lureUntil)
+	end
 	if distraction then
 		if not enemy.distracted then resetRoute(enemy) end
 		enemy.distracted=true

@@ -36,6 +36,10 @@ function Plan.speed(base,alreadySlowed,inside,boss)
 	if boss or not inside then return alreadySlowed end
 	return math.min(alreadySlowed,base*Plan.FACTOR)
 end
+function Plan.signal(waveLive,now,distance,maxDistance,windup,iced,lured)
+	if not waveLive or distance>maxDistance or (windup and windup>now) then return nil end
+	return lured and "LURE" or iced and "FROST" or nil
+end
 Plan.NOTICE_ATTRIBUTE="TZDefenseReceipt"
 local notices={
 	FROST={"GIVRE ACTIF · %d s","FROST ACTIVE · %d s"},

@@ -51,7 +51,7 @@ function Defense.speed(spec,position,now,speed)
 		if not slot.lure and not slot.support and Plan.active(slot.field,now) then
 			local delta=position-slot.center
 			if Plan.contains(delta.X,delta.Y,delta.Z) then
-				return Plan.speed(spec.speed,speed,true,false)
+				return Plan.speed(spec.speed,speed,true,false),slot.field.untilTime
 			end
 		end
 	end
@@ -68,12 +68,12 @@ function Defense.distraction(spec,position,now,windup)
 			local action=Plan.lureAction(spec,windup,delta.X,delta.Y,delta.Z)
 			if action then
 				local target=slot.center+Vector3.new(0,delta.Y,0)
-				if delta.X==0 and delta.Z==0 then return position end
+				if delta.X==0 and delta.Z==0 then return position,slot.field.untilTime end
 				local direction=target-position
 				local feet=Vector3.new(0,.5-delta.Y,0)
 				if not workspace:Raycast(position,direction,lureRay)
 					and not workspace:Raycast(position+feet,direction,lureRay) then
-					return action=="HOLD" and position or target
+					return action=="HOLD" and position or target,slot.field.untilTime
 				end
 			end
 		end
