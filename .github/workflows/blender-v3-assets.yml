@@ -47,6 +47,21 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Bake the three infected rigs from the gameplay pose solver
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender -b --factory-startup --threads 2 --python-exit-code 1 \
+            --python tools/blender/rig_terminal_infected.py -- --no-render \
+            --out "$RUNNER_TEMP/terminal-infected-rigs" --luau "$RUNNER_TEMP/rig-luau/luau"
+          git rev-parse HEAD > "$RUNNER_TEMP/terminal-infected-rigs/REVISION.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terminal-zero-infected-rigs
+          path: ${{ runner.temp }}/terminal-infected-rigs
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Generate six GLBs
         run: blender -b --factory-startup --python-use-system-env --python-exit-code 1 --python tools/blender/generate_textured_pack_v3.py -- --output-dir "$RUNNER_TEMP/iy-v3"
       - name: Validate GLB package

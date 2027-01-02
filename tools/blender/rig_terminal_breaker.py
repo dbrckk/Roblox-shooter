@@ -36,10 +36,10 @@ def samples(luau):
     return clips, impact
 
 
-def bind():
+def bind(kind="BREAKER"):
     scene = bpy.context.scene
-    skeleton = bpy.data.armatures.new("Brise-quai / R6")
-    rig = bpy.data.objects.new("TZ_BREAKER_R6", skeleton)
+    skeleton = bpy.data.armatures.new(f"{kind} / R6")
+    rig = bpy.data.objects.new(f"TZ_{kind}_R6", skeleton)
     scene.collection.objects.link(rig)
     rig.show_in_front = True
     skeleton.display_type = "STICK"
@@ -54,7 +54,7 @@ def bind():
         bone.head, bone.tail = p, (p[0], p[1], p[2] + (.85 if limb in ("HEAD", "TORSO") else -.82))
         bone.parent = root if limb == "TORSO" else skeleton.edit_bones["TORSO"]
     bpy.ops.object.mode_set(mode="OBJECT")
-    objects = {limb: bpy.data.objects["TZ_BREAKER_" + limb] for limb in PIVOTS}
+    objects = {limb: bpy.data.objects[f"TZ_{kind}_" + limb] for limb in PIVOTS}
     for limb, obj in objects.items():
         group = obj.vertex_groups.new(name=limb)
         group.add(list(range(len(obj.data.vertices))), 1, "REPLACE")

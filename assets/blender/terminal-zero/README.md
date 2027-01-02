@@ -183,3 +183,15 @@ blender -b -t 6 --python-exit-code 1 --python tools/blender/rig_terminal_breaker
 ```
 
 Le workflow Blender livre le fichier éditable et son rapport dans `terminal-zero-dockbreaker-rig`. Les poses Roblox utilisent leurs Motor6D locaux ; aucun upload d’animation ni changement des impacts ou collisions. Vérifier le rendu réel dans le scénario Studio `ASSAULT`.
+
+
+### Rigs des infectés ordinaires
+
+Trois fichiers éditables, six os R6 et un contrôle maître par infecté. Chaque rig contient **Veille**, **Déplacement** et **Frappe**, échantillonnés dans le même solveur Luau que le jeu. Le Marcheur traîne une jambe, le Sprinteur fait de grandes foulées bras en avant et le Cogneur garde une posture large, au pas plus court. Les modèles et leur atlas d’origine sont intégrés dans les fichiers Blender.
+
+```sh
+blender -b -t 6 --python-exit-code 1 --python tools/blender/rig_terminal_infected.py -- \
+  --out /tmp/terminal-infected-rigs --luau luau
+```
+
+Le workflow Blender livre les trois sources et le rapport dans `terminal-zero-infected-rigs`. Vérifier en partie les trois démarches, la pose d’attaque et l’arrêt à proximité d’un joueur ; aucun upload d’animation Roblox, aucune modification de vitesse ou de dégâts.

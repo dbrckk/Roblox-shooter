@@ -8,7 +8,7 @@ local FROST_TINT = Color3.fromRGB(142,215,237)
 
 local function reset(rig)
 	if rig.iced and rig.torso.Parent then rig.torso.Color=rig.uniform end
-	rig.active,rig.iced=false,false
+	rig.active,rig.iced,rig.pace=false,false,0
 	for _,motor in ipairs({rig.l,rig.r,rig.ll,rig.rl}) do
 		if motor.Parent then motor.Transform=CFrame.identity end
 	end
@@ -47,7 +47,7 @@ return function()
 						local ll,rl = joint(torso,"Left Hip"),joint(torso,"Right Hip")
 						if l and r and ll and rl then
 							cache[model] = {root=root,torso=torso,uniform=torso.Color,iced=false,
-								l=l,r=r,ll=ll,rl=rl,phase=0,active=false,
+								l=l,r=r,ll=ll,rl=rl,phase=0,pace=0,active=false,
 								kind=model:GetAttribute("IYSurvivalKind") or "WALKER"}
 						end
 					end
@@ -70,7 +70,8 @@ return function()
 					rig.torso.Color = iced and rig.uniform:Lerp(FROST_TINT,.76) or rig.uniform
 				end
 				local velocity = rig.root.AssemblyLinearVelocity
-				local pace = math.sqrt(velocity.X^2+velocity.Z^2)
+				local pace = Pose.smoothPace(rig.pace,math.sqrt(velocity.X^2+velocity.Z^2),step)
+				rig.pace=pace
 				rig.phase=Pose.advance(rig.kind,rig.phase,pace,step)
 				local lp,rp,lr,rr,lh,rh=Pose.pose(rig.kind,rig.phase,pace,now,
 					model:GetAttribute("IYAttackWindupUntil"),model:GetAttribute("IYAttackWindupAt"),

@@ -20,6 +20,21 @@ do
     local sprint={Pose.pose("SPRINTER",W,13,10,nil,nil,nil,nil,nil,false)}
     local bruiser={Pose.pose("BRUISER",W,6,10,nil,nil,nil,nil,nil,false)}
     assert(walk[7]=="MOVE" and sprint[5]>walk[5] and bruiser[5]<walk[5])
+    assert(math.abs(walk[5]+walk[6])>.10 and math.abs(sprint[5]+sprint[6])<.0001)
+    assert(bruiser[3]<-.15 and bruiser[4]>.15 and sprint[1]<walk[1])
+    local pace=Pose.smoothPace(0,20,1/30)
+    assert(pace>0 and pace<20 and Pose.smoothPace(pace,0,1/30)<pace)
+    assert(Pose.smoothPace(pace,0,.1)==0 and Pose.smoothPace(0,100,.1)==24)
+    for _,kind in ipairs({"WALKER","SPRINTER","BRUISER"}) do
+        local first={Pose.gait(kind,0,8,false)}
+        local looped={Pose.gait(kind,2*math.pi,8,false)}
+        local quiet={Pose.gait(kind,1,8,true)}
+        for i=1,6 do assert(math.abs(first[i]-looped[i])<.0001) end
+        assert(quiet[1]==0 and quiet[2]==0 and quiet[5]==0 and quiet[6]==0)
+        local before={Pose.pose(kind,0,0,10,nil,nil,nil,nil,nil,false)}
+        local start={Pose.pose(kind,0,0,10,10.7,10,nil,nil,nil,false)}
+        for i=1,6 do assert(math.abs(before[i]-start[i])<.0001) end
+    end
     local still={Pose.pose("PHASER",W,12,10,nil,nil,nil,nil,nil,true)}
     assert(still[5]==0 and still[6]==0 and still[1]==0 and still[2]==0)
     local telegraph={Pose.pose("PHASER",0,0,10.99,11.95,10,nil,10,nil,false)}
