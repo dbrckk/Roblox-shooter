@@ -10,6 +10,7 @@ local EvacView = require(Shared.SurvivalEvacView)
 local GridView = require(Shared.SurvivalGridView)
 local WatchPlan = require(Shared.SurvivalWatchPlan)
 local Debrief = require(Shared.SurvivalDebriefPlan)
+local HordeFront = require(Shared.SurvivalHordeFront)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
@@ -358,6 +359,7 @@ local function updateEnemy(enemy, team, now)
 end
 
 local function clearEnemies()
+	workspace:SetAttribute("TZHordeFront",nil)
 	workspace:SetAttribute("IYPhaseWarningUntil",nil)
 	workspace:SetAttribute("IYPhaserArrivalUntil",nil)
 	workspace:SetAttribute("IYBreakerArrivalUntil",nil)
@@ -384,7 +386,8 @@ local function runWave(wave, spec)
 	local spawned, nextSpawn, kills = 0, 0, 0
 	local remount={}
 	local pattern=Plan.wavePattern(wave)
-	local lastFrontPoint=nil
+	local lastFrontPoint,publishedFront
+	workspace:SetAttribute("TZHordeFront",nil)
 	rescue:beginWave()
 	waveReentries, nextReentryAt = 0,0
 	workspace:SetAttribute("IYSurvivalReentries",0)
@@ -458,6 +461,18 @@ local function runWave(wave, spec)
 				e.sight.FilterType = Enum.RaycastFilterType.Exclude
 				e.sight.RespectCanCollide, e.sight.IgnoreWater = true, true
 				table.insert(enemies,e)
+				if nextGroup and #team>0 then
+					local x,z=0,0
+					for _,member in ipairs(team) do
+						x+=member.root.Position.X
+						z+=member.root.Position.Z
+					end
+					local cue=HordeFront.record(publishedFront,now,wave,pos.X,pos.Z,x/#team,z/#team)
+					if cue then
+						publishedFront=cue
+						workspace:SetAttribute(HordeFront.ATTRIBUTE,HordeFront.encode(cue))
+					end
+				end
 				if e.spec.kind=="BREAKER" then
 					workspace:SetAttribute("IYBreakerArrivalUntil",now+4)
 				elseif e.spec.kind=="PHASER" then

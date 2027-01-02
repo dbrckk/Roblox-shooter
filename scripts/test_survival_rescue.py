@@ -653,6 +653,77 @@ do
 end
 print("PASS: structured wave variants, cadence and replacement preserve one boss even when a rig disappears")
 '''
+program += r'''
+do
+    local HordeFront=require("../src/shared/SurvivalHordeFront")
+    local Drops={clear=function() end}
+    local function createFieldDrop() end
+    local enemies,waveReentries,nextReentryAt={},0,0
+    local team={{root={Position={X=0,Z=0}}}}
+    local rescue={tick=function() end,beginWave=function() end}
+    local cues,spawnCount={},0
+    local retrySpawn
+    local workspace={GetServerTimeNow=function() return now end,GetAttribute=function() return -1 end,
+        SetAttribute=function(_,key,value)
+            if key==HordeFront.ATTRIBUTE and value then
+                assert(spawnCount>0 and spawnCount~=retrySpawn)
+                table.insert(cues,value)
+            end
+        end}
+    local function living() return team end
+    local function status() end
+    local folder={}
+    local RaycastParams={new=function() return {} end}
+    local Enum={RaycastFilterType={Exclude="Exclude"}}
+    local attempts,serial=0,0
+    local function spawnPosition()
+        attempts+=1
+        if attempts==1 then return nil end
+        return {X=attempts%3==0 and 144 or -144,Z=58}
+    end
+    local Rig={create=function(_,_,spec)
+        spawnCount+=1
+        local model={Parent=folder,Destroy=function(self) self.Parent=nil end}
+        return {model=model,humanoid={Health=100},root={Position={Y=3}},spec=spec}
+    end}
+    local vanished=false
+    local function updateEnemy(enemy)
+        if not vanished and enemy.ordinal==1 then
+            enemy.model.Parent=nil; vanished=true; retrySpawn=spawnCount+1
+        else
+            enemy.humanoid.Health=0
+        end
+    end
+    local task={wait=function(dt) now+=dt; assert(now<180) end}
+''' + wave + r'''
+    now=20
+    local spec=Plan.forWave(7,1)
+    assert(runWave(7,spec))
+    assert(vanished and spawnCount==spec.enemies+1 and #cues>=2 and #cues<math.ceil(spec.enemies/2)+1)
+    local previous=0
+    for _,cue in ipairs(cues) do
+        local stamp=tonumber(cue:match("^7:(%d+%.%d+):"))
+        assert(stamp and stamp-previous>=HordeFront.COOLDOWN-.001)
+        assert(HordeFront.read(cue,7,stamp) and not HordeFront.read(cue,8,stamp))
+        previous=stamp
+    end
+    assert(not HordeFront.record(nil,10,5,50,5,0,0))
+    local one=HordeFront.record(nil,100,7,-111,149,0,0)
+    assert(one.x==-120 and one.z==144)
+    assert(not HordeFront.record(one,102,7,111,149,0,0))
+    assert(not HordeFront.record(one,104,7,-111,149,0,0))
+    assert(HordeFront.record(one,104,7,111,149,0,0))
+    local encoded=HordeFront.encode(one)
+    assert(HordeFront.read(encoded,7,101) and not HordeFront.read(encoded,7,103))
+    assert(not HordeFront.read("7:100.000:0:999",7,101))
+    assert(HordeFront.direction(48,0,1,0)==3)
+    assert(HordeFront.direction(48,0,-1,0)==7)
+    assert(HordeFront.direction(0,-48,1,0)==1)
+    assert(HordeFront.direction(0,48,1,0)==5)
+    assert(HordeFront.direction(2,2,1,0)==0 and not HordeFront.direction(350,0,1,0))
+end
+print("PASS: horde cues are based on real entries, never retries, bounded, and camera-relative")
+'''
 evacuation = director[director.index("local function offerEvacuation("):director.index("function Service.start()")]
 program += r'''
 do
@@ -1297,7 +1368,7 @@ print("PASS: solo replay, group consent, timeout, departure, stale and spectator
 program += r'''
 do
     local Scenario=require("../src/shared/SurvivalStudioScenario")
-    local expected={MODULES=2,BUILD=4,ASSAULT=5,FRACTURE=10,EXTRACTION=5,RESCUE=1}
+    local expected={MODULES=2,BUILD=4,ASSAULT=5,FRACTURE=10,EXTRACTION=5,RESCUE=1,PINCER=7}
     for name,wave in pairs(expected) do
         assert(Scenario.select(false,name,2)==nil and Scenario.select(nil,name,2)==nil)
         local scenario=Scenario.select(true,name,2)

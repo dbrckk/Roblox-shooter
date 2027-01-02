@@ -14,6 +14,7 @@ Utiliser une **copie locale** du dernier `IRON-YARD-Survie.rbxlx` généré par 
 | `MODULES` | Avant vague 2, 160 points | Trois cartes lisibles et choix personnel sans bloquer l’autre client ; passer ou attendre n’achète rien. |
 | `BUILD` | Avant vague 4, Cryogivre équipé, 420 points | Cryogivre ne peut pas être choisi deux fois. Ajouter Bobine puis faire deux impacts successifs sur le même infecté, en confirmant la synergie. |
 | `ASSAULT` | Avant vague 5, Cryogivre + Bobine, 650 points | Observer le Brise-quai, la zone avant impact, une esquive et une annulation par élimination. Activer ensuite les deux relais, vérifier remises et porte nord depuis les deux côtés. |
+| `PINCER` | Vague 7, Encerclement | Tourner la caméra pendant un signal : gauche, droite, devant et derrière décrivent la même arrivée relative à chaque joueur. |
 | `EXTRACTION` | Directement dans la fenêtre d’extraction de vague 5 | Activer la balise ; vérifier l’attente du deuxième joueur, la remise à zéro si quelqu’un sort, le résultat individuel et la relance. Refaire un essai sans activer pour confirmer la reprise en vague 6. |
 
 ## Validation normale et preuve
@@ -147,3 +148,8 @@ Valider un retour réussi avant la vague suivante et une réapparition lente : l
 Comparer une fin au chrono avec l’escouade encore active, une fin sans survivant actif, et une extraction. Vérifier le nombre d’infectés encore à éliminer, ou le nombre effectivement dans le cercle au départ. En scénario `ASSAULT` et `FRACTURE`, comparer une défaite avec le boss encore présent et une défaite subie après l’avoir éliminé : le conseil de boss ne doit apparaître que dans le premier cas. Il ne désigne pas le boss comme cause de chaque mort.
 
 Laisser expirer une extraction non armée, refaire en quittant le cercle, puis voter **Rester**. Seules les extractions réellement manquées doivent donner un conseil de regroupement au bilan suivant ; le vote n’est pas un échec. Vérifier le conseil relatif aux secours à deux, les statistiques personnelles, puis le compte à rebours **Rejouer** quand personne n’est prêt, quand tous votent et quand un équipier quitte. Le vote ne change ni les gains ni les records.
+
+
+### Repères d’Encerclement
+
+En `PINCER` sans les effets audio, vérifier qu’un message directionnel apparaît après une vraie arrivée d’infectés, pas quand une entrée reste obstruée ni lorsqu’un rig est remplacé. L’indication est volontairement approximative et disparaît rapidement : elle désigne un secteur d’arrivée, pas le trajet des infectés. À deux, se tourner dans des directions opposées : le côté affiché doit s’ajuster à chaque écran. Vérifier également l’absence de repère pour les joueurs à terre ou en observation, et la priorité des alertes urgentes. La cadence, les points d’apparition et leurs règles de sécurité ne changent pas.

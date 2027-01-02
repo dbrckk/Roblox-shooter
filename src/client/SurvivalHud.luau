@@ -5,6 +5,29 @@ local Players=game:GetService("Players")
 local EvacView=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalEvacView)
 local FirstRun=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalFirstRunHints)
 local WatchPlan=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalWatchPlan)
+local HordeFront=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalHordeFront)
+local INCOMING={
+	[0]={"Renforts dans le secteur","Reinforcements nearby"},
+	{"Infectés devant","Infected ahead"},
+	{"Infectés devant à droite","Infected ahead right"},
+	{"Infectés à droite","Infected to the right"},
+	{"Infectés derrière à droite","Infected behind right"},
+	{"Infectés derrière","Infected behind"},
+	{"Infectés derrière à gauche","Infected behind left"},
+	{"Infectés à gauche","Infected to the left"},
+	{"Infectés devant à gauche","Infected ahead left"},
+}
+
+local function incoming(wave,now,character,fr)
+	local x,z=HordeFront.read(workspace:GetAttribute(HordeFront.ATTRIBUTE),wave,now)
+	local root=x and character and character:FindFirstChild("HumanoidRootPart")
+	local cam=workspace.CurrentCamera
+	if not root or not cam then return nil end
+	local right=cam.CFrame.RightVector
+	local side=HordeFront.direction(x-root.Position.X,z-root.Position.Z,right.X,right.Z)
+	return side and INCOMING[side][fr and 1 or 2] or nil
+end
+
 local UserInputService=game:GetService("UserInputService")
 
 local WAIT={
@@ -106,7 +129,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 			local now = workspace:GetServerTimeNow()
 			local time = math.max(0,math.ceil(deadline-now))
 			local surge = workspace:GetAttribute("IYSurvivalSurge") == true
-			local pattern=Plan.WAVE_PATTERNS[Plan.wavePattern(wave)]
+			local patternKey=Plan.wavePattern(wave)
+			local pattern=Plan.WAVE_PATTERNS[patternKey]
 			local points = localPlayer:GetAttribute("IYSurvivalPoints") or 0
 			local current=localPlayer.Character
 			local health=current and current:FindFirstChildOfClass("Humanoid")
@@ -236,6 +260,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 						line = fr and "SYNERGIE · SURTENSION FROIDE" or "SYNERGY · COLD SURGE"
 					elseif (localPlayer:GetAttribute("IYSurvivalModuleFlashUntil") or 0)>now then
 						line = fr and "BOBINE · ONDE PROPAGÉE" or "COIL · PULSE SPREAD"
+					elseif not urgent and not cueText and os.clock()>=hintUntil and patternKey=="SPLIT" then
+						line=incoming(wave,now,c,fr) or line
 					end
 					if (workspace:GetAttribute("IYPhaseWarningUntil") or 0)>now then
 						line = fr and "FISSURE · SORTEZ DE LA ZONE VIOLETTE" or "FRACTURE · LEAVE THE VIOLET ZONE"

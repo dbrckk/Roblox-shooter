@@ -7,6 +7,7 @@ local PRESETS = {
 	FRACTURE={wave=10,points=840,first="FROST",second="COIL"},
 	EXTRACTION={wave=5,points=0,extract=true},
 	RESCUE={wave=1,points=0,rescue=true},
+	PINCER={wave=7,points=0},
 }
 
 function Scenario.select(studio,name,minimum)
