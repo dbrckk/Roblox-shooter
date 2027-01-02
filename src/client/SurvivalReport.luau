@@ -4,6 +4,7 @@ local Summary = require(Shared.SurvivalRunSummary)
 local Modules = require(Shared.SurvivalModules)
 local Debrief = require(Shared.SurvivalDebriefPlan)
 local ReplayView = require(Shared.SurvivalReplayView)
+local RecordView = require(Shared.SurvivalRecordView)
 
 local TIPS={
 	BUILD={"À la prochaine manche, associe deux modules pour une synergie.",
@@ -40,12 +41,12 @@ return function(parent,player)
 	local fr = string.sub(string.lower(player.LocaleId),1,2)=="fr"
 	local frame = Instance.new("Frame")
 	frame.Name = "SurvivalReport"
-	frame.Position,frame.AnchorPoint = UDim2.new(.5,0,0,82),Vector2.new(.5,0)
-	frame.Size = UDim2.new(.88,0,0,231)
+	frame.Position,frame.AnchorPoint = UDim2.new(.5,0,0,77),Vector2.new(.5,0)
+	frame.Size = UDim2.new(.88,0,0,240)
 	frame.BackgroundColor3,frame.BackgroundTransparency = Color3.fromRGB(20,29,34),.07
 	frame.ZIndex,frame.Visible = 16,false
 	local clamp = Instance.new("UISizeConstraint")
-	clamp.MaxSize = Vector2.new(386,231)
+	clamp.MaxSize = Vector2.new(386,240)
 	clamp.Parent = frame
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0,8)
@@ -71,10 +72,11 @@ return function(parent,player)
 	local teamExtra = label(81,18,mint,12,false)
 	local numbers = label(101,18,paper,13,true)
 	local modules = label(120,18,paper,12,false)
-	local action = label(140,32,mint,13,false)
+	local recordLine = label(138,15,Color3.fromRGB(255,215,146),12,true)
+	local action = label(155,30,mint,13,false)
 	local replay = Instance.new("TextButton")
 	replay.Name = "ReplayReady"
-	replay.Position,replay.Size = UDim2.fromOffset(10,177),UDim2.new(1,-20,0,46)
+	replay.Position,replay.Size = UDim2.fromOffset(10,188),UDim2.new(1,-20,0,46)
 	replay.BackgroundColor3,replay.TextColor3 = Color3.fromRGB(39,81,75),paper
 	replay.Font,replay.TextSize,replay.ZIndex = Enum.Font.GothamBold,15,17
 	local buttonCorner = Instance.new("UICorner")
@@ -151,6 +153,7 @@ return function(parent,player)
 		if window then context.Text..="\n"..window end
 		if result then teamLine.Text,teamExtra.Text=Debrief.teamLines(result,fr)
 		else teamLine.Text,teamExtra.Text="","" end
+		local record=RecordView.decode(player:GetAttribute(RecordView.ATTRIBUTE))
 		local loadout = {}
 		for _, attribute in ipairs({"IYSurvivalModule","IYSurvivalModuleSecondary"}) do
 			local module = Modules.CARDS[player:GetAttribute(attribute)]
@@ -165,6 +168,10 @@ return function(parent,player)
 		local key,amount = Summary.feature(data)
 		local tip=result and Debrief.tip(result,data)
 		action.Text = tip and TIPS[tip][fr and 1 or 2] or (key and FEATURES[key][fr and 1 or 2]:format(amount) or "")
+		if record then
+			-- Use a separate line; neither progress nor module choices are replaced.
+			recordLine.Text=RecordView.caption(record,fr)
+		else recordLine.Text="" end
 		if tip and key then
 			local highlight=FEATURES[key][fr and 1 or 2]:format(amount)
 			if #highlight<38 then modules.Text..=" · "..highlight end
@@ -177,6 +184,7 @@ return function(parent,player)
 	end
 	player:GetAttributeChangedSignal(Summary.ATTRIBUTE):Connect(update)
 	player:GetAttributeChangedSignal(ReplayView.VOTE_ATTRIBUTE):Connect(update)
+	player:GetAttributeChangedSignal(RecordView.ATTRIBUTE):Connect(update)
 
 	update()
 end

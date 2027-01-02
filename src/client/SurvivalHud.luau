@@ -177,9 +177,11 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 			local gateOpen = workspace:GetAttribute("IYSurvivalGateOpen")==true
 			local record = localPlayer:GetAttribute("IYSurvivalBestCleared") or 0
 			local recordState = localPlayer:GetAttribute("IYSurvivalRecordStatus")
-			local sessionOnly = recordState == "LOCAL" or recordState == "OFFLINE"
-			local recordText = (sessionOnly and (fr and "RECORD SESSION %d" or "SESSION BEST %d")
-				or (fr and "RECORD %d" or "BEST %d")):format(record)
+			local suffix=recordState=="LOCAL" and " · SESSION"
+				or recordState=="OFFLINE" and (fr and " · NON CONFIRMÉ" or " · UNCONFIRMED")
+				or (recordState=="PENDING" or recordState=="SAVING") and (fr and " · EN ATTENTE" or " · PENDING") or ""
+			local recordText = recordState=="LOADING" and (fr and "RECORD EN LECTURE" or "LOADING BEST")
+				or (fr and "RECORD %d" or "BEST %d"):format(record)..suffix
 			local kit = (fr and "%d PTS · PROT. %d · RÉSEAU %d/2" or "%d PTS · ARMOR %d · GRID %d/2"):format(points,armor,power)
 			if power==2 and gatePresent and gateOpen then
 				kit = (fr and "%d PTS · PROT. %d · NORD OUVERT" or "%d PTS · ARMOR %d · NORTH OPEN"):format(points,armor)
@@ -372,10 +374,12 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 					.. (" · %d/%d · %ds\n"):format(ready,alive,time) .. instruction
 			elseif stage == "EXTRACTED" then
 				label.TextColor3 = Color3.fromRGB(164,245,219)
+				local best=localPlayer:GetAttribute("IYSurvivalBestExtraction") or 0
+				local extractionText=recordState=="LOADING" and (fr and "RECORD EN LECTURE" or "LOADING BEST")
+					or (best>0 and (fr and "MEILLEURE EXTRACTION %d" or "BEST EXTRACTION %d"):format(best)..suffix
+						or (fr and "AUCUNE EXTRACTION PERSONNELLE" or "NO PERSONAL EXTRACTION"))
 				label.Text = (fr and "ÉQUIPE EXTRAITE  ·  VAGUE %d" or "SQUAD EXTRACTED  ·  WAVE %d"):format(wave)
-					.. "\n" .. (fr and "MEILLEURE EXTRACTION %d" or "BEST EXTRACTION %d")
-						:format(localPlayer:GetAttribute("IYSurvivalBestExtraction") or wave)
-					.. (sessionOnly and " · SESSION" or "")
+					.. "\n" .. extractionText
 			elseif stage == "DEFEAT" then
 				local timeout = workspace:GetAttribute("IYSurvivalFailure") == "TIMEOUT"
 				local cause = timeout and (fr and "TEMPS ÉCOULÉ · %d RESTANTS" or "TIME UP · %d LEFT"):format(remaining)

@@ -989,6 +989,7 @@ function Service.start()
 						task.wait(1)
 						continue
 					end
+					Records.beginRound()
 					if preset then
 						scenarioRun,preset = preset,nil
 						wave = scenarioRun.wave

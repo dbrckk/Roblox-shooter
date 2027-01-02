@@ -4,6 +4,8 @@ local RunService = game:GetService("RunService")
 local DataStoreService = game:GetService("DataStoreService")
 local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalPlan)
 
+local View = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalRecordView)
+
 local Records = {}
 local states = {}
 local started = false
@@ -26,6 +28,8 @@ local function publish(s)
 	elseif Plan.recordDirty(s.value,s.saved) then status = "PENDING"
 	else status = "SAVED" end
 	p:SetAttribute("IYSurvivalRecordStatus",status)
+	local base=s.runBase and Plan.mergeRecord(s.runBase,s.initial)
+	p:SetAttribute(View.ATTRIBUTE,View.encode(View.pick(s.run,base,s.value,s.saved,status,s.loaded==true)))
 end
 
 local function initialize(p)
@@ -41,6 +45,8 @@ local function initialize(p)
 			local ok, data = pcall(function() return nativeStore:GetAsync(key) end)
 			s.loading = false
 			if ok then
+				s.loaded=true
+				s.initial=Plan.mergeRecord(nil,data)
 				s.saved = Plan.mergeRecord(s.saved,data)
 				s.value = Plan.mergeRecord(s.value,s.saved)
 			elseif not s.writing and s.saved.cleared == 0 then s.offline = true end
@@ -68,11 +74,15 @@ local function flush(s)
 					return Plan.mergeRecord(current,snapshot)
 				end)
 			end)
+			if success then
+				-- An acknowledged request alone is not proof that the returned record covers the write.
+				success=type(data)=="table" and not Plan.recordDirty(snapshot,Plan.mergeRecord(nil,data))
+			end
 			if success then break end
 			if attempt == 1 then task.wait(1.25) end
 		end
 		if success then
-			s.saved = Plan.mergeRecord(s.saved,Plan.mergeRecord(snapshot,data))
+			s.saved = Plan.mergeRecord(s.saved,data)
 			s.value = Plan.mergeRecord(s.value,s.saved)
 		end
 		s.writing,s.offline = false,not success
@@ -87,9 +97,19 @@ local function flush(s)
 	end)
 end
 
+function Records.beginRound()
+	for _,s in pairs(states) do
+		s.run,s.runBase=nil,nil
+		publish(s)
+	end
+end
+
 function Records.note(player,wave,extracted)
 	local s = initialize(player)
-	s.value = Plan.mergeRecord(s.value,{cleared=wave,extracted=extracted and wave or 0})
+	if not s.runBase then s.runBase=Plan.mergeRecord(nil,s.value) end
+	local achievement={cleared=wave,extracted=extracted and wave or 0}
+	s.run=Plan.mergeRecord(s.run,achievement)
+	s.value=Plan.mergeRecord(s.value,achievement)
 	publish(s)
 	-- Checkpoints only, not a network request on every wave or elimination.
 	if extracted or wave % 5 == 0 then flush(s) end
