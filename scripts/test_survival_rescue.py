@@ -673,7 +673,12 @@ do
     local enemies,waveReentries,nextReentryAt={},0,0
     local team = {{}}
     local rescue = {tick=function() end,beginWave=function() end}
-    local workspace = {GetServerTimeNow=function() return now end, SetAttribute=function() end,
+    local bossReadout,seenBoss,clearedBoss
+    local workspace = {GetServerTimeNow=function() return now end, SetAttribute=function(_,key,value)
+        if key==Plan.BOSS_HEALTH_ATTRIBUTE then
+            if value then bossReadout=value; seenBoss=true elseif seenBoss then clearedBoss=true end
+        end
+    end,
         GetAttribute=function() return -1 end}
     local function living() return team end
     local function status() end
@@ -685,7 +690,7 @@ do
     local Rig={create=function(_,_,spec)
         if spec.kind=="BREAKER" then bossCount+=1 end
         local model={Parent=folder,Destroy=function(self) self.Parent=nil end}
-        return {model=model,humanoid={Health=100},root={Position={Y=3}},spec=spec}
+        return {model=model,humanoid={Health=100,MaxHealth=100},root={Position={Y=3}},spec=spec}
     end}
     local vanished=false
     local function updateEnemy(enemy)
@@ -693,7 +698,10 @@ do
             enemy.counted=true
             byOrdinal[enemy.ordinal]=(byOrdinal[enemy.ordinal] or 0)+1
         end
-        if serial>=5 and enemy.ordinal==2 and not vanished then
+        if enemy.spec.kind=="BREAKER" and not enemy.testWounded then
+            enemy.testWounded=true
+            enemy.humanoid.Health=34.2
+        elseif serial>=5 and enemy.ordinal==2 and not vanished then
             vanished=true
             enemy.model.Parent=nil
         elseif enemy.ordinal~=2 or vanished then
@@ -706,6 +714,11 @@ do
     assert(runWave(5,Plan.forWave(5,1))==true)
     assert(vanished and bossCount==1 and serial==Plan.forWave(5,1).enemies+1)
     assert(byOrdinal[2]==2 and byOrdinal[5]==1)
+    assert(seenBoss and clearedBoss and bossReadout=="5,BREAKER,35")
+    assert(Plan.bossHud(bossReadout,5,true)=="BRISE-QUAI · 35%")
+    assert(Plan.bossHud("10,PHASER,64",10,false)=="PHASER · 64%")
+    assert(not Plan.bossHud(bossReadout,6,true) and not Plan.bossHud("5,WALKER,50",5,true))
+    assert(not Plan.bossHud("5,BREAKER,0",5,true) and not Plan.bossHealth(5,"BREAKER",0,100))
 end
 print("PASS: structured wave variants, cadence and replacement preserve one boss even when a rig disappears")
 '''

@@ -400,3 +400,10 @@ une élimination. Les trois secondes de protection commencent au lancement
 effectif de la vague, pas au chargement du personnage pendant la préparation.
 Elles ne sont pas renouvelées à la vague suivante pour un survivant resté
 debout, et ne remplacent pas une protection de secours plus longue.
+
+
+**PV du boss** : dans ASSAULT et FRACTURE, confirmer que le HUD affiche
+son nom et les PV restants en pourcentage uniquement après son arrivée.
+Réduire ses PV puis l’éliminer : la lecture doit suivre la vie du boss et
+disparaître sans attendre la fin de la vague. Les avertissements d’attaque,
+les secours et le chrono urgent restent prioritaires.

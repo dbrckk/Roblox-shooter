@@ -292,6 +292,7 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 					local hint = playerGui:GetAttribute("IYSurvivalKitHint")
 					local line = os.clock() < hintUntil and type(hint) == "string" and hint or cueText or kit
 					local deployShield=c:GetAttribute(Plan.DEPLOY_SHIELD_UNTIL) or 0
+					local bossHealth=Plan.bossHud(workspace:GetAttribute(Plan.BOSS_HEALTH_ATTRIBUTE),wave,fr)
 					local helping=CrewRescue.hud(now,nil,c:GetAttribute("TZRescueWorkingUntil"),Plan.RESCUE_HOLD,fr)
 					local reviveUntil = localPlayer:GetAttribute("IYSurvivalReviveNoticeUntil") or 0
 					local rescueUntil = localPlayer:GetAttribute("IYSurvivalRescueNoticeUntil") or 0
@@ -331,6 +332,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 						line = fr and "SYNERGIE · SURTENSION FROIDE" or "SYNERGY · COLD SURGE"
 					elseif (localPlayer:GetAttribute("IYSurvivalModuleFlashUntil") or 0)>now then
 						line = fr and "BOBINE · ONDE PROPAGÉE" or "COIL · PULSE SPREAD"
+					elseif bossHealth and not urgent and not cueText and os.clock()>=hintUntil then
+						line=bossHealth
 					elseif not urgent and not cueText and os.clock()>=hintUntil and patternKey=="SPLIT" then
 						line=incoming(wave,now,c,fr) or line
 					end

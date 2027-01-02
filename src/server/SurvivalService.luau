@@ -435,6 +435,7 @@ end
 
 local function clearEnemies()
 	workspace:SetAttribute("TZHordeFront",nil)
+	workspace:SetAttribute(Plan.BOSS_HEALTH_ATTRIBUTE,nil)
 	workspace:SetAttribute("IYPhaseWarningUntil",nil)
 	workspace:SetAttribute("IYPhaserArrivalUntil",nil)
 	workspace:SetAttribute("IYBreakerArrivalUntil",nil)
@@ -461,8 +462,9 @@ local function runWave(wave, spec)
 	local spawned, nextSpawn, kills = 0, 0, 0
 	local remount={}
 	local pattern=Plan.wavePattern(wave)
-	local lastFrontPoint,publishedFront
+	local lastFrontPoint,publishedFront,publishedBoss
 	workspace:SetAttribute("TZHordeFront",nil)
+	workspace:SetAttribute(Plan.BOSS_HEALTH_ATTRIBUTE,nil)
 	rescue:beginWave()
 	waveReentries, nextReentryAt = 0,0
 	workspace:SetAttribute("IYSurvivalReentries",0)
@@ -500,8 +502,10 @@ local function runWave(wave, spec)
 					end
 				end
 			end
+			workspace:SetAttribute(Plan.BOSS_HEALTH_ATTRIBUTE,nil)
 			return false,failure,left,boss
 		end
+		local bossHealth
 		for i = #enemies,1,-1 do
 			local e = enemies[i]
 			if e.humanoid.Health <= 0 then
@@ -520,7 +524,14 @@ local function runWave(wave, spec)
 				table.insert(remount,e.ordinal)
 			else
 				updateEnemy(e,team,now)
+				if e.spec.fracture or e.spec.shockwave then
+					bossHealth=Plan.bossHealth(wave,e.spec.kind,e.humanoid.Health,e.humanoid.MaxHealth)
+				end
 			end
+		end
+		if bossHealth~=publishedBoss then
+			publishedBoss=bossHealth
+			workspace:SetAttribute(Plan.BOSS_HEALTH_ATTRIBUTE,bossHealth)
 		end
 		if spawned == spec.enemies and #enemies == 0 and #remount==0 then return true end
 		if (spawned < spec.enemies or #remount>0) and #enemies < spec.activeCap and now >= nextSpawn then

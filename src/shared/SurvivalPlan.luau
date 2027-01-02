@@ -80,6 +80,24 @@ function Plan.spawnDirectionPenalty(pattern,previous,sector)
 	return (4-angle)*12
 end
 
+Plan.BOSS_HEALTH_ATTRIBUTE="TZSurvivalBossHealth"
+local BOSS_NAMES={
+	BREAKER={"BRISE-QUAI","DOCKBREAKER"},
+	PHASER={"DÉPHASEUR","PHASER"},
+}
+function Plan.bossHealth(wave,kind,health,maxHealth)
+	if not BOSS_NAMES[kind] or type(health)~="number" or type(maxHealth)~="number"
+		or health<=0 or maxHealth<=0 then return nil end
+	return ("%d,%s,%d"):format(wave,kind,math.clamp(math.ceil(100*health/maxHealth),1,100))
+end
+function Plan.bossHud(payload,wave,fr)
+	if type(payload)~="string" or #payload>40 then return nil end
+	local active,kind,hp=payload:match("^(%d+),([A-Z]+),(%d+)$")
+	hp=tonumber(hp)
+	if not wave or tonumber(active)~=wave or not BOSS_NAMES[kind] or not hp or hp<1 or hp>100 then return nil end
+	return ("%s · %d%%"):format(BOSS_NAMES[kind][fr and 1 or 2],hp)
+end
+
 function Plan.enemyFor(wave, ordinal, base)
 	local surge = Plan.isSurge(wave)
 	if surge and ordinal==5 then
