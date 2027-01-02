@@ -355,3 +355,10 @@ total d’armure réellement distribué lors de ses activations. Un échec, un
 doublon ou une balise sans bénéficiaire ne comptent pas. En petit format,
 vérifier que le conseil et le bouton de relance restent lisibles. Relancer et
 confirmer l’absence de report entre les manches.
+
+
+**Secours en cours sur le HUD** : dans le scénario RESCUE à deux clients,
+vérifier que le sauveteur lit « Maintiens » et que le joueur à terre voit
+la progression ainsi que le délai qui lui reste. Relâcher tôt, s’écarter
+ou interrompre le secours : les deux messages doivent disparaître, sans
+gain. La progression ne dépasse pas 90 % avant la confirmation du serveur.

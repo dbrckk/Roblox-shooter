@@ -3,6 +3,8 @@ local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 
 local DefensePlan=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalDefensePlan)
 
+local CrewRescue=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalCrewRescueView)
+
 local Players=game:GetService("Players")
 local EvacView=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalEvacView)
 local StayVote=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalStayVote)
@@ -282,6 +284,7 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 					local hintUntil = playerGui:GetAttribute("IYSurvivalKitHintUntil") or 0
 					local hint = playerGui:GetAttribute("IYSurvivalKitHint")
 					local line = os.clock() < hintUntil and type(hint) == "string" and hint or cueText or kit
+					local helping=CrewRescue.hud(now,nil,c:GetAttribute("TZRescueWorkingUntil"),Plan.RESCUE_HOLD,fr)
 					local reviveUntil = localPlayer:GetAttribute("IYSurvivalReviveNoticeUntil") or 0
 					local rescueUntil = localPlayer:GetAttribute("IYSurvivalRescueNoticeUntil") or 0
 					local module = Modules.CARDS[localPlayer:GetAttribute("IYSurvivalModule")]
@@ -297,6 +300,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 						local award = localPlayer:GetAttribute("IYSurvivalRescueAward") or 0
 						line = fr and "ALLIÉ RELEVÉ" or "TEAMMATE REVIVED"
 						if award > 0 then line ..= (" · +%d PTS"):format(award) end
+					elseif helping then
+						line=helping
 					elseif purchaseNotice and not urgent then
 						line=purchaseNotice
 					elseif supplyNotice then

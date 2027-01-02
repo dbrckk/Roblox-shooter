@@ -14,6 +14,28 @@ function View.progress(now,untilTime,hold)
 	return math.clamp(1-(untilTime-View.NET_GRACE-now)/hold,0,.94)
 end
 
+-- A coarse readout avoids distracting jumps and never claims a completed revive.
+function View.hud(now,downUntil,rescueUntil,hold,fr)
+	if View.active(now,rescueUntil) then
+		local step=math.floor(View.progress(now,rescueUntil,hold)*10)*10
+		if type(downUntil)=="number" and downUntil>now then
+			return (fr and "ON TE RELÈVE · %d%% · %ds" or "REVIVING YOU · %d%% · %ds")
+				:format(step,math.ceil(downUntil-now))
+		end
+		if downUntil==nil then
+			return (fr and "SECOURS · MAINTIENS · %d%%" or "REVIVE · KEEP HOLDING · %d%%"):format(step)
+		end
+	end
+	if type(downUntil)=="number" then
+		local left=math.max(0,math.ceil(downUntil-now))
+		if downUntil-now<hold then
+			return (fr and "À TERRE · FENÊTRE FERMÉE · %ds" or "DOWNED · WINDOW CLOSED · %ds"):format(left)
+		end
+		return (fr and "À TERRE · SECOURS %ds" or "DOWNED · RESCUE %ds"):format(left)
+	end
+	return nil
+end
+
 function View.pose(downed,receiving,helping)
 	if downed then
 		-- Bowed head and one raised forearm. No root transform.
