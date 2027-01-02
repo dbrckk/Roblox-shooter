@@ -17,6 +17,7 @@ local Fracture = require(script.Parent.SurvivalFracture)
 local Supply = require(Shared.SurvivalFieldSupply)
 local Drops = require(script.Parent.SurvivalFieldDrops)
 local Rig = require(script.Parent.SurvivalRig)
+local CrewArt = require(script.Parent.SurvivalCrewArt)
 local Wayfinding = require(script.Parent.SurvivalWayfinding)
 local ObjectiveArt = require(script.Parent.SurvivalObjectiveArt)
 local Rescue = require(script.Parent.SurvivalRescue)
@@ -106,11 +107,16 @@ local function preparePlayers(reset)
 				pcall(function()
 					if player.Parent == Players then
 						player:LoadCharacter()
-						if player.Character then player.Character:SetAttribute("NeonSpawnProtectedUntil", workspace:GetServerTimeNow()+3) end
+						if player.Character then
+							player.Character:SetAttribute("NeonSpawnProtectedUntil", workspace:GetServerTimeNow()+3)
+							CrewArt.mount(player.Character)
+						end
 					end
 				end)
 				loading[player] = nil
 			end)
+		elseif not loading[player] and hum and hum.Health>0 then
+			CrewArt.mount(player.Character)
 		end
 	end
 	members = nextMembers
@@ -793,6 +799,7 @@ function Service.start()
 			return false
 		end)
 	Records.start()
+	CrewArt.prepareView()
 	require(script.Parent.SurvivalModuleArt).prepare()
 	ModuleService.start()
 	Replay.start()

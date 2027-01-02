@@ -20,6 +20,7 @@ local AdaptiveCombatFxPolicy = require(ReplicatedStorage:WaitForChild("Shared"):
 local ImpactMarkPool = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ImpactMarkPool"))
 local WeaponFeel = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponFeelProfile"))
 local WeaponSway = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponSwayPolicy"))
+local SurvivalViewArms = require(script.Parent.SurvivalViewArms)
 local ViewmodelArmPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ViewmodelArmPlan"))
 local WeaponDetailPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponDetailPlan"))
 local WeaponVariantFinish = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WeaponVariantFinish"))
@@ -211,6 +212,7 @@ function WeaponVisuals.new(WeaponConfig)
     self.pendingLocalFlashAt = nil
     self.detailTier = nil
     self.currentWeaponImported = false
+    self.activeCrewView = nil
     self.activeMeshLod = nil
     self.nextWeaponMeshCheck = 0
     -- Update visible detail immediately on graphics setting changes, without
@@ -440,6 +442,40 @@ local ARM_MATERIALS = {
 -- viewmodel pass. A hand stores offsets relative to its own grip anchor.
 function WeaponVisuals:_addArms(model, weaponId)
     local hands = HAND_POSES[weaponId]
+    local source, pair = SurvivalViewArms.get()
+    if pair then
+        local right = pair.Right.model:Clone()
+        local left = hands.left and pair.Left.model:Clone()
+        if right and (not hands.left or left) then
+            local function install(side, part, pose)
+                local handOffset = pair[side].offset
+                part.Name = side .. "TerminalGlove"
+                part.Size *= SurvivalViewArms.SCALE
+                configurePart(part)
+                local camera = workspace.CurrentCamera
+                local offset = pose*handOffset
+                if camera then part.CFrame=camera.CFrame*WEAPON_OFFSETS[weaponId]*offset end
+                -- The pistol's support hand is only visible during reload.
+                local hidden = side == "Left" and weaponId == "Pistol"
+                part.Transparency = hidden and 1 or 0
+                table.insert(self.parts, {
+                    part=part, offset=offset, handOffset=handOffset,
+                    baseTransparency=0, baseColor=part.Color, isPbrMesh=true,
+                    motionRole=WeaponPartMotionRole.classify(weaponId,part.Name),
+                })
+                part.Parent=model
+            end
+            install("Right",right,hands.right)
+            if left then install("Left",left,hands.left) end
+            self.activeCrewView=source
+            model:SetAttribute("TZViewArms","MOUNTED")
+            return
+        end
+        if right then right:Destroy() end
+        if left then left:Destroy() end
+    end
+    self.activeCrewView=nil
+    model:SetAttribute("TZViewArms","NATIVE_FALLBACK")
     local baseColor = Color3.fromRGB(52, 61, 53)
     local function createArm(side, pose, left)
         for _, piece in ipairs(ViewmodelArmPlan.pieces) do
@@ -920,6 +956,8 @@ function WeaponVisuals:setWeapon(weaponId)
     -- instead of retaining a stale LOD behind a graphics-preset change.
     local previousModel, previousParts = self.model, self.parts
     local previousWeaponId = self.currentWeaponId
+    local previousCrewView = self.activeCrewView
+    local wantedCrewView = SurvivalViewArms.get()
     local changingWeapon = previousModel ~= nil and previousWeaponId ~= weaponId
     local reused = nil
     if changingWeapon then
@@ -929,7 +967,7 @@ function WeaponVisuals:setWeapon(weaponId)
             local wantedLod = WeaponMeshPolicy.lod(
                 Players.LocalPlayer:GetAttribute("IronYardGraphicsPreset"),
                 UserInputService.TouchEnabled)
-            if WeaponViewmodelCachePolicy.canReuse(
+            if retained.crewView == wantedCrewView and WeaponViewmodelCachePolicy.canReuse(
                 retained, weaponId, wantedLod, os.clock()) then
                 reused = retained
             else
@@ -979,7 +1017,7 @@ function WeaponVisuals:setWeapon(weaponId)
             parts = previousParts, imported = previousImported,
             lod = previousLod, detailTier = previousDetailTier,
             hasPbrMagazine = previousPbrMagazine == true,
-            stashedAt = os.clock(),
+            stashedAt = os.clock(), crewView = previousCrewView,
         }
         self.model = nil
         self.parts = {}
@@ -997,6 +1035,7 @@ function WeaponVisuals:setWeapon(weaponId)
     if reused then
         self.model = model
         self.parts = reused.parts
+        self.activeCrewView = reused.crewView
         self.currentWeaponImported = reused.imported
         self.activeMeshLod = reused.lod
         self.currentWeaponHasPbrMagazine = reused.hasPbrMagazine
@@ -1068,10 +1107,11 @@ function WeaponVisuals:_refreshImportedWeaponIfSafe(now)
     local lod = WeaponMeshPolicy.lod(
         Players.LocalPlayer:GetAttribute("IronYardGraphicsPreset"),
         UserInputService.TouchEnabled)
-    if self.currentWeaponImported and self.activeMeshLod == lod then return end
+    local crewChanged = SurvivalViewArms.get() ~= self.activeCrewView
+    if not crewChanged and self.currentWeaponImported and self.activeMeshLod == lod then return end
     -- Cheap animation state test first. Avoid re-scanning dozens of material
     -- MeshParts and four SurfaceAppearance textures while firing or aiming.
-    local safe = WeaponMeshRefresh.shouldRefresh(self.currentWeaponImported,
+    local safe = WeaponMeshRefresh.shouldRefresh(not crewChanged and self.currentWeaponImported,
         self.activeMeshLod, lod, true, {
             scoped = self.scoped,
             sprinting = self.sprinting,
@@ -1088,7 +1128,7 @@ function WeaponVisuals:_refreshImportedWeaponIfSafe(now)
         })
     if not safe then return end
     local origin, _, availableLod = self:_selectImportedWeapon(self.currentWeaponId, lod)
-    if origin and (not self.currentWeaponImported or self.activeMeshLod ~= availableLod) then
+    if crewChanged or (origin and (not self.currentWeaponImported or self.activeMeshLod ~= availableLod)) then
         -- This is not an actual equip. Preserve the currently interpolated
         -- camera, hands, aim, recoil and reload pose while rebuilding the
         -- visuals from newly replicated or higher/lower LOD meshes.

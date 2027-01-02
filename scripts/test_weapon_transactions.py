@@ -85,13 +85,16 @@ for wave=1,200 do
         assert(base.enemies<=42 and base.activeCap<=12)
         for i=1,base.enemies do
             local enemy=SurvivalPlan.enemyFor(wave,i,base)
-            assert(enemy.health>0 and enemy.health<=380 and enemy.damage<=43 and enemy.speed<=21)
+            local phaser=enemy.kind=="PHASER"
+            assert(enemy.health>0 and enemy.health<=(phaser and 440 or 380)
+                and enemy.damage<=(phaser and 31 or 43) and enemy.speed<=21)
+            if phaser then assert(wave%10==0) end
             if wave==1 then assert(enemy.kind=="WALKER") end
         end
     end
 end
 assert(SurvivalPlan.enemyFor(2,4,SurvivalPlan.forWave(2,1)).kind=="SPRINTER")
-assert(SurvivalPlan.enemyFor(4,7,SurvivalPlan.forWave(4,1)).kind=="BRUISER")
+assert(SurvivalPlan.enemyFor(4,4,SurvivalPlan.forWave(4,1)).kind=="BRUISER")
 assert(SurvivalPlan.isSurge(5) and SurvivalPlan.enemyFor(5,4,SurvivalPlan.forWave(5,1)).kind=="BRUISER")
 assert(SurvivalPlan.reward("BRUISER")>SurvivalPlan.reward("SPRINTER"))
 assert(SurvivalPlan.withinRescueWindow(10,11,8.5))

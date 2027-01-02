@@ -348,7 +348,8 @@ local function addFirstPersonPart(part)
         or not part:IsDescendantOf(visibleRig) then return end
     local name = string.lower(part.Name)
     local isArm = string.find(name, "arm") ~= nil or string.find(name, "hand") ~= nil
-    local hide = part.Name == "Head" or part.Name == "HumanoidRootPart" or isArm
+    local hide = part.Name == "Head" or part.Name == "Head Visual"
+        or part.Name == "HumanoidRootPart" or isArm
         or part:FindFirstAncestorWhichIsA("Accessory") ~= nil
     FirstPersonBodyCache.add(visibleRigParts, part, hide and 1 or 0)
 end

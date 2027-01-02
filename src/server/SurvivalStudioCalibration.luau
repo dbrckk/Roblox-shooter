@@ -1,6 +1,7 @@
 -- Import-space basis recovered from the removable, symmetric calibration cubes.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalEnemyArtPlan)
+local CrewPlan = require(Shared.SurvivalCrewArtPlan)
 local Calibration = {}
 
 function Calibration.unique(root,name)
@@ -36,7 +37,8 @@ function Calibration.read(root)
 	if not scale then return nil,"Calibration axes are mirrored, skewed or scaled unevenly" end
 
 	local basis=CFrame.fromMatrix(o,ux,uy,uz)
-	return basis,scale
+	-- The marker group starts at glTF (10,0,0), not the art origin.
+	return basis*CFrame.new(-CrewPlan.CALIBRATION_ORIGIN_X*scale,0,0),scale
 end
 
 return Calibration

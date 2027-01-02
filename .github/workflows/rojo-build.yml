@@ -162,6 +162,7 @@ jobs:
           python3 scripts/test_tactical_audio.py ./luau
           python3 scripts/test_weapon_transactions.py ./luau
           python3 scripts/test_survival_rescue.py ./luau
+          python3 scripts/test_terminal_crew_art.py ./luau
           python3 scripts/test_survival_records.py ./luau
           python3 scripts/test_operator_hub.py ./luau
           python3 scripts/test_briefing.py ./luau
