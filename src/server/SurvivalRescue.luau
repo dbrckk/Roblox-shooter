@@ -95,6 +95,12 @@ local function canReach(rescuer, e)
 	return not workspace:Raycast(root.Position,offset,ray)
 end
 
+local function validHelper(self,help,now)
+	return now<help.untilTime and help.player.Parent==Players and help.player.Character==help.character
+		and not self.pending[help.player] and self.isMember(help.player)
+		and workspace:GetAttribute("NeonMatchPhase")=="LIVE"
+end
+
 function Rescue:tick(now)
 	local due = {}
 	for player, e in pairs(self.pending) do
@@ -103,9 +109,7 @@ function Rescue:tick(now)
 			table.insert(due,player)
 		elseif e.help then
 			local h=e.help
-			if now>=h.untilTime or h.player.Parent~=Players or h.player.Character~=h.character
-				or self.pending[h.player] or not self.isMember(h.player)
-				or workspace:GetAttribute("NeonMatchPhase")~="LIVE" then
+			if not validHelper(self,h,now) then
 				clearHelp(self,e)
 			elseif now>=h.checkAt then
 				h.checkAt=now+HelpView.RECHECK
@@ -146,10 +150,11 @@ function Rescue:hit(target, amount, now)
 	hum.Health, hum.AutoRotate, root.Anchored = 1,false,true
 	char:SetAttribute("IYSurvivalDowned",true)
 	player:SetAttribute("IYSurvivalDownUntil",e.deadline)
-	-- This is only an acknowledgement of the hold for teammates. It
-	-- never awards a rescue and does not change Triggered validation.
+	-- The hold is tracked by the server, independently from the HUD.
+	-- Accept a bounded delivery gap between completion and release.
 	prompt.PromptButtonHoldBegan:Connect(function(rescuer)
 		local clock=workspace:GetServerTimeNow()
+		if e.help and (not validHelper(self,e.help,clock) or not canReach(e.help.player,e)) then clearHelp(self,e) end
 		if rescuer==player or self.pending[player]~=e or self.pending[rescuer] or e.help
 			or self.assistByPlayer[rescuer] or rescuer.Parent~=Players
 			or workspace:GetAttribute("NeonMatchPhase")~="LIVE" or e.deadline-clock<Plan.RESCUE_HOLD
@@ -157,16 +162,23 @@ function Rescue:hit(target, amount, now)
 			or hum.Health<=0 or not canReach(rescuer,e) then return end
 		local untilTime=clock+Plan.RESCUE_HOLD+HelpView.NET_GRACE
 		local helper=rescuer.Character
-		e.help={player=rescuer,character=helper,untilTime=untilTime,checkAt=clock+HelpView.RECHECK}
+		e.help={player=rescuer,character=helper,untilTime=untilTime,
+			readyAt=clock+Plan.RESCUE_HOLD-.06,checkAt=clock+HelpView.RECHECK}
 		self.assistByPlayer[rescuer]=e
 		helper:SetAttribute("TZRescueWorkingUntil",untilTime)
 		char:SetAttribute("TZRescueHelper",rescuer.UserId)
 		char:SetAttribute("TZRescueHelpUntil",untilTime)
 	end)
 	prompt.PromptButtonHoldEnded:Connect(function(rescuer)
-		if self.pending[player]==e and e.help and e.help.player==rescuer then clearHelp(self,e) end
+		local help=e.help
+		if self.pending[player]==e and help and help.player==rescuer then
+			if workspace:GetServerTimeNow()<help.readyAt then clearHelp(self,e) end
+		end
 	end)
 	prompt.Triggered:Connect(function(rescuer)
+		local now=workspace:GetServerTimeNow()
+		local help=e.help
+		if not help or help.player~=rescuer or not validHelper(self,help,now) or now<help.readyAt then return end
 		if rescuer == player or self.pending[player] ~= e or self.pending[rescuer]
 			or workspace:GetAttribute("NeonMatchPhase") ~= "LIVE"
 			or not self.isMember(rescuer) or not self.isMember(player)

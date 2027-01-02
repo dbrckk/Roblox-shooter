@@ -362,3 +362,10 @@ vérifier que le sauveteur lit « Maintiens » et que le joueur à terre voit
 la progression ainsi que le délai qui lui reste. Relâcher tôt, s’écarter
 ou interrompre le secours : les deux messages doivent disparaître, sans
 gain. La progression ne dépasse pas 90 % avant la confirmation du serveur.
+
+
+**Maintien du secours** : dans RESCUE, essayer un maintien complet sur
+écran tactile et clavier, puis relâcher avant la fin et laisser un autre
+joueur reprendre. Le serveur ne confirme et ne crédite que le maintien
+valide en cours, même si le relâchement final est reçu juste avant la
+confirmation. Vérifier également l’annulation si le sauveteur s’éloigne.

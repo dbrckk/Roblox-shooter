@@ -312,28 +312,33 @@ a:SetAttribute("IYSurvivalArmor",0)
 r:hit(t,100,now)
 assert(r:isDown(a) and t.humanoid.Health==1 and t.root.Anchored and a:GetAttribute("IYSurvivalDownUntil")==118)
 local prompt=r.pending[a].prompt
-prompt.fire(a); prompt.fire(outsider); assert(r:isDown(a))
-blocked=true;prompt.fire(b);assert(r:isDown(a));blocked=false
-bState.root.Position=pos(9);prompt.fire(b);assert(r:isDown(a))
-bState.root.Position=pos(8);prompt.fire(b)
+local function holdToComplete(p,who,releaseFirst)
+    p.hold(who)
+    now+=Plan.RESCUE_HOLD
+    if releaseFirst then p.stop(who) end
+    p.fire(who)
+end
+prompt.hold(a); prompt.hold(outsider); assert(r:isDown(a))
+blocked=true;prompt.hold(b);assert(not r.pending[a].help);blocked=false
+bState.root.Position=pos(9);prompt.hold(b);assert(not r.pending[a].help)
+bState.root.Position=pos(8);holdToComplete(prompt,b,true)
 assert(not r:isDown(a) and prompt.dead and t.humanoid.Health==45 and not t.root.Anchored)
-assert(a:GetAttribute("NeonSpawnProtectedUntil")==103 and a:GetAttribute("IYSurvivalDownUntil")==nil)
-assert(b:GetAttribute("IYSurvivalPoints")==75 and a:GetAttribute("IYSurvivalReviveNoticeUntil")==103)
-prompt.fire(b);assert(t.humanoid.Health==45 and b:GetAttribute("IYSurvivalPoints")==75)
+assert(a:GetAttribute("NeonSpawnProtectedUntil")==now+3 and a:GetAttribute("IYSurvivalDownUntil")==nil)
+assert(b:GetAttribute("IYSurvivalPoints")==75 and a:GetAttribute("IYSurvivalReviveNoticeUntil")==now+Plan.RESCUE_NOTICE)
+prompt.stop(b);assert(t.humanoid.Health==45 and b:GetAttribute("IYSurvivalPoints")==75)
 r:hit(t,100,now)
-r.pending[a].prompt.fire(b)
+holdToComplete(r.pending[a].prompt,b,false)
 assert(b:GetAttribute("IYSurvivalPoints")==75 and b:GetAttribute("IYSurvivalRescueAward")==0)
 r:beginWave()
 r:hit(t,100,now)
-r.pending[a].prompt.fire(b)
+holdToComplete(r.pending[a].prompt,b,true)
 assert(b:GetAttribute("IYSurvivalPoints")==150)
 b:SetAttribute("IYSurvivalModule","MEDIC")
 r:hit(t,100,now)
-r.pending[a].prompt.fire(b)
-assert(a:GetAttribute("NeonSpawnProtectedUntil")==105 and b:GetAttribute("IYSurvivalPoints")==150)
+holdToComplete(r.pending[a].prompt,b,false)
+assert(a:GetAttribute("NeonSpawnProtectedUntil")==now+5 and b:GetAttribute("IYSurvivalPoints")==150)
 
-
-r:hit(t,100,now);now=118;r:tick(now);assert(not r:isDown(a) and t.humanoid.Health==0 and not t.root.Anchored)
+r:hit(t,100,now);now=r.pending[a].deadline;r:tick(now);assert(not r:isDown(a) and t.humanoid.Health==0 and not t.root.Anchored)
 t.humanoid.Health=100;r:hit(t,100,now);r:finish(true);assert(t.humanoid.Health==45 and b:GetAttribute("IYSurvivalPoints")==150)
 r:hit(t,100,now);r:finish(false);assert(t.humanoid.Health==0 and not r:isDown(a))
 t.humanoid.Health=100;allow=false;r:hit(t,100,now);assert(t.humanoid.Health==0 and not r:isDown(a))
@@ -386,7 +391,10 @@ do
     rescue:tick(now)
     assert(not target.character:GetAttribute("TZRescueHelpUntil") and target.humanoid.Health==1)
     downPrompt.hold(extra)
-    downPrompt.fire(extra)
+    now+=.44
+    downPrompt.stop(extra)
+    assert(rescue:isDown(down) and not other.character:GetAttribute("TZRescueWorkingUntil"))
+    holdToComplete(downPrompt,extra,true)
     assert(not target.character:GetAttribute("TZRescueHelpUntil")
         and not other.character:GetAttribute("TZRescueWorkingUntil") and target.humanoid.Health==45)
     assert(extra:GetAttribute("IYSurvivalPoints")==75)
@@ -394,7 +402,7 @@ do
     assert(HelpView.pose(true,true,false)<HelpView.pose(true,false,false))
     assert(not HelpView.active(now,nil) and not HelpView.active(now,now+20))
 end
-print("PASS: teammate hold indicators are accurate, bounded and do not award rescue")
+print("PASS: held rescue permits normal release ordering, cancels incomplete holds and clears both HUDs")
 '''
 drop_source=(root / "src/server/SurvivalFieldDrops.luau").read_text(encoding="utf-8")
 drop_body=drop_source[drop_source.index("local Drops={}"):].removesuffix("return Drops\n")
