@@ -41,7 +41,7 @@ local Service = {}
 local folder, started, rescue
 local scenarioRun
 local mission,previousMission
-local lastEvacOutcome,lastEvacWave="NONE",0
+local lastEvacOutcome,lastEvacWave,lastEvacPresent,lastEvacTotal="NONE",0,0,0
 local evacPad, evacPrompt, evacDeadline, evacArmed, showEvacMarkers, showEvacBoard
 local staying,staySerial
 local stayingPlayers={}
@@ -923,7 +923,7 @@ local function offerEvacuation(wave)
 		task.wait(.20)
 	end
 	lastEvacOutcome=Debrief.evacMiss(extracted,stayed,evacArmed,lastPresent,lastTotal)
-	lastEvacWave=wave
+	lastEvacWave,lastEvacPresent,lastEvacTotal=wave,lastPresent,lastTotal
 	closeStayVote()
 	evacDeadline,evacArmed = nil,false
 	evacPad.Transparency,evacPrompt.Enabled = 1,false
@@ -956,7 +956,7 @@ local function publishDebrief(reason,wave,left,boss,crew)
 	local kills,cleared,breakers,phasers=RunStats.teamProgress()
 	workspace:SetAttribute(Debrief.ATTRIBUTE,
 		Debrief.encode(reason,wave,left,relayMask,boss,lastEvacOutcome,lastEvacWave,crew,downs,revives,
-			kills,cleared,breakers,phasers))
+			kills,cleared,breakers,phasers,lastEvacPresent,lastEvacTotal))
 end
 
 local function finishExtraction(wave,extracted)
@@ -1037,7 +1037,7 @@ function Service.start()
 					end
 					relayMask = 0
 					RunStats.resetTeam()
-					lastEvacOutcome,lastEvacWave="NONE",0
+					lastEvacOutcome,lastEvacWave,lastEvacPresent,lastEvacTotal="NONE",0,0,0
 					workspace:SetAttribute(Debrief.ATTRIBUTE,nil)
 					workspace:SetAttribute("TZGridPulse",nil)
 					workspace:SetAttribute(EvacView.STAY_RECEIPT,nil)

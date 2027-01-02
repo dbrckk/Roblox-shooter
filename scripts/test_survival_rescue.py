@@ -731,7 +731,7 @@ do
     local EvacView=require("../src/shared/SurvivalEvacView")
     local Debrief=require("../src/shared/SurvivalDebriefPlan")
     local Mission=require("../src/shared/SurvivalMission")
-    local relayMask,lastEvacOutcome,lastEvacWave=3,"NONE",0
+    local relayMask,lastEvacOutcome,lastEvacWave,lastEvacPresent,lastEvacTotal=3,"NONE",0,0,0
     local noted,report={},nil
     local scenarioRun
     local Drops={clear=function() end}
@@ -770,7 +770,7 @@ do
     local mission,previousMission={goal=5,cleared=5,crew=table.clone(members)},nil
     local a={root={Position=pos(0)},player=pa,character="a1"}
     local b={root={Position=pos(0)},player=pb,character="b1"}
-    local chooseStay,chooseWait,chooseOutside=false,false,false
+    local chooseStay,chooseWait,chooseOutside,chooseSplit=false,false,false,false
     local task={wait=function(dt)
         now += dt
         if chooseWait then return end
@@ -782,6 +782,10 @@ do
         end
     end}
     local function living()
+        if chooseSplit then
+            b.root.Position=pos(17)
+            return {a,b}
+        end
         if chooseOutside then
             b.root.Position=pos(now>=100.6 and now<101.4 and 17 or 0)
             return {a,b}
@@ -858,6 +862,11 @@ do
         and boardStates[2]==EvacView.board("HOLD")
         and boardStates[3]==EvacView.board("ARMED",1,2) and boardStates[3]:find("1/2",1,true)
         and boardStates[4]==EvacView.board("HOLD") and boardStates[5]==EvacView.board("OFF"))
+    chooseSplit,chooseOutside=true,false
+    now=100
+    assert(not offerEvacuation(5) and now>=120)
+    assert(lastEvacOutcome=="SPLIT" and lastEvacWave==5 and lastEvacPresent==1 and lastEvacTotal==2)
+    assert(attrs.TZEvacRoster==nil and not evacPrompt.Enabled)
 end
 print("PASS: extraction hold resets on departure; unanimous stay advances early without extracting")
 do
@@ -1399,6 +1408,15 @@ do
     assert(Debrief.evacMiss(nil,false,true,1,2)=="SPLIT")
     assert(Debrief.evacMiss(nil,false,true,2,2)=="HOLD")
     assert(Debrief.evacMiss(nil,true,false,0,2)=="STAY")
+    assert(Debrief.evacMiss(nil,false,true,1,0)=="NO_CREW")
+    local count=Debrief.decode(Debrief.encode("TEAM_DOWN",10,2,3,nil,"SPLIT",5,0,4,2,51,9,1,0,1,2))
+    assert(Debrief.lastWindow(count,true)=="Vague 5 : 1/2 dans le cercle, dernier relevé")
+    assert(Debrief.lastWindow(count,false)=="Wave 5: 1/2 in the ring at last check")
+    assert(not Debrief.decode("3,TEAM_DOWN,10,2,3,NONE,SPLIT,5,0,4,2,51,9,1,0,2,2"))
+    local old=Debrief.decode("2,TEAM_DOWN,10,2,3,NONE,SPLIT,5,0,4,2,51,9,1,0")
+    assert(Debrief.lastWindow(old,false)=="Wave 5: Squad not together")
+    local wiped=Debrief.decode(Debrief.encode("TEAM_DOWN",5,0,1,nil,"NO_CREW",5,0,1,0))
+    assert(Debrief.lastWindow(wiped,true)=="Vague 5 : Plus de survivant disponible")
     local facts=Debrief.decode(Debrief.encode("TEAM_DOWN",10,2,3,"PHASER","STAY",5,0,4,2,51,9,1,0))
     assert(facts.kills==51 and facts.cleared==9 and facts.breakers==1 and facts.phasers==0)
     local first,second=Debrief.teamLines(facts,true)
