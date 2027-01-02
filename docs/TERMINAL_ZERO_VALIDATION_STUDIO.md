@@ -281,3 +281,10 @@ dans le format mobile ; le panneau de raccourci continue de refléter la porte.
 - Aucun gain à travers un obstacle, hors zone, à l’étage, ou à terre. Si
   personne n’est éligible, la balise reste prête. Deux activations presque
   simultanées ne doivent distribuer l’armure qu’une fois.
+
+
+**Retours des défenses** : le joueur qui déclenche le givre ou le leurre voit
+le temps restant, plafonné par la fin réelle de la vague. Chaque bénéficiaire
+de la balise voit son gain exact (+8 à partir de 52/60, +18 si la réserve le
+permet). Sans bénéficiaire, seul l’activateur voit « charge conservée ». Vérifier
+que ces messages ne remplacent ni un secours ni une alerte de fin de vague.

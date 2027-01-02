@@ -36,4 +36,26 @@ function Plan.speed(base,alreadySlowed,inside,boss)
 	if boss or not inside then return alreadySlowed end
 	return math.min(alreadySlowed,base*Plan.FACTOR)
 end
+Plan.NOTICE_ATTRIBUTE="TZDefenseReceipt"
+local notices={
+	FROST={"GIVRE ACTIF · %d s","FROST ACTIVE · %d s"},
+	LURE={"LEURRE ACTIF · %d s","LURE ACTIVE · %d s"},
+	ARMOR={"BALISE · +%g ARMURE","BEACON · +%g ARMOR"},
+	TEAM={"BALISE · ALLIÉS PROTÉGÉS : %d","BEACON · ALLIES SHIELDED: %d"},
+	EMPTY={"AUCUN GAIN · CHARGE CONSERVÉE","NO GAIN · CHARGE KEPT"},
+}
+function Plan.notice(kind,endsAt,value)
+	return ("%s|%.6f|%g"):format(kind,endsAt,value or 0)
+end
+function Plan.readNotice(value,now,fr)
+	if type(value)~="string" or #value>64 then return nil end
+	local kind,untilTime,amount=value:match("^([A-Z]+)|([%d%.]+)|([%d%.]+)$")
+	untilTime,amount=tonumber(untilTime),tonumber(amount)
+	local template=notices[kind]
+	if not template or not untilTime or not amount or untilTime<=now or untilTime-now>8 then return nil end
+	if kind=="ARMOR" and (amount<=0 or amount>Plan.SUPPORT_GAIN) then return nil end
+	if kind=="TEAM" and (amount<1 or amount>8 or amount%1~=0) then return nil end
+	local remaining=math.ceil(untilTime-now)
+	return template[fr and 1 or 2]:format((kind=="FROST" or kind=="LURE") and remaining or amount)
+end
 return Plan

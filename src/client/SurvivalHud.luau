@@ -1,6 +1,8 @@
 -- Survivor HUD; uses the same server clock as the wave director.
 local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalPlan)
 
+local DefensePlan=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalDefensePlan)
+
 local Players=game:GetService("Players")
 local EvacView=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalEvacView)
 local StayVote=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalStayVote)
@@ -270,6 +272,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 					label.Text = waitLine or WAIT.RETURN[fr and 1 or 2]
 						.. ("\n%d %s · %s"):format(remaining,fr and "INFECTÉS" or "INFECTED",clock)
 				else
+					local defenseNotice=not urgent and not cueText
+						and DefensePlan.readNotice(localPlayer:GetAttribute(DefensePlan.NOTICE_ATTRIBUTE),now,fr)
 					local title = surge and (fr and "ASSAUT" or "SURGE")
 						or (pattern and (fr and pattern.fr or pattern.en)) or (fr and "VAGUE" or "WAVE")
 					if urgent then label.TextColor3 = colors.DEFEAT
@@ -296,6 +300,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 						line=purchaseNotice
 					elseif supplyNotice then
 						line=supplyNotice
+					elseif defenseNotice then
+						line=defenseNotice
 					elseif (localPlayer:GetAttribute("TZBuildNoticeUntil") or 0)>now then
 						local id=localPlayer:GetAttribute("TZBuildNotice")
 						local amount=localPlayer:GetAttribute("TZBuildAmount") or 0

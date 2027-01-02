@@ -2456,6 +2456,9 @@ do
     prompts[1].fire(player); prompts[1].fire(player)
     assert(not prompts[1].Enabled and prompts[2].Enabled and #timers==1)
     assert(mounted[1].assembly.TZDefenseState=="ACTIVE" and mounted[2].assembly.TZDefenseState=="READY")
+    assert(Plan.readNotice(player.TZDefenseReceipt,10,true)=="GIVRE ACTIF · 7 s")
+    assert(Plan.readNotice(player.TZDefenseReceipt,16,false)=="FROST ACTIVE · 1 s")
+    assert(not Plan.readNotice(player.TZDefenseReceipt,17,false))
     local enemy={speed=10}
     local ice=vector(-57,3,96)
     assert(Defense.speed(enemy,ice,16.9,7.2)==6.2)
@@ -2478,6 +2481,8 @@ do
     now=30
     Defense.phase(true,60)
     local lure=prompts[3]
+    assert(Plan.readNotice(nil,now,true)==nil)
+    assert(Plan.readNotice("BROKEN",now,true)==nil)
     local approach=vector(-23,3,-92)
     local near=vector(-23,3,-83)
     assert(not Defense.distraction(enemy,approach,30))
@@ -2485,6 +2490,7 @@ do
     assert(lure.Enabled)
     lure.fire(player); lure.fire(player)
     assert(#timers==3 and not lure.Enabled and labels[3]:find("LEURRE ACTIF"))
+    assert(Plan.readNotice(player.TZDefenseReceipt,now,false)=="LURE ACTIVE · 5 s")
     local dest=Defense.distraction(enemy,approach,30)
     assert(dest and dest.Z==-81 and dest.Y==3)
     assert(Defense.distraction(enemy,near,30)==near)
@@ -2513,6 +2519,8 @@ do
     local armor=prompts[4]
     armor.fire(player)
     assert(armor.Enabled and #timers==4, "full or out-of-range squad does not spend the charge")
+    assert(Plan.readNotice(player.TZDefenseReceipt,now,true)=="AUCUN GAIN · CHARGE CONSERVÉE")
+    assert(ally.player.TZDefenseReceipt==nil)
     holder.player.IYSurvivalArmor=52
     ally.player.IYSurvivalArmor=21
     obstruction=2
@@ -2525,6 +2533,10 @@ do
     assert(not armor.Enabled and #timers==5)
     assert(holder.player.IYSurvivalArmor==60 and ally.player.IYSurvivalArmor==39)
     assert(distant.player.IYSurvivalArmor==0 and upstairs.player.IYSurvivalArmor==0)
+    assert(Plan.readNotice(player.TZDefenseReceipt,now,true)=="BALISE · +8 ARMURE")
+    assert(Plan.readNotice(ally.player.TZDefenseReceipt,now,false)=="BEACON · +18 ARMOR")
+    assert(distant.player.TZDefenseReceipt==nil and upstairs.player.TZDefenseReceipt==nil)
+    assert(not Plan.readNotice(ally.player.TZDefenseReceipt,83,false))
     assert(Defense.speed(enemy,holder.root.Position,81,10)==10)
     assert(not Defense.distraction(enemy,holder.root.Position,81))
     timers[5]()

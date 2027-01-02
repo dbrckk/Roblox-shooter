@@ -90,7 +90,7 @@ local function armorOffers(center,team,capacity)
 		local armor=player:GetAttribute("IYSurvivalArmor") or 0
 		local gain=Plan.supportGain(armor,capacity,delta.X,delta.Y,delta.Z)
 		if gain>0 and not workspace:Raycast(origin,position-origin,lureRay) then
-			offers[#offers+1]={player=player,after=armor+gain}
+			offers[#offers+1]={player=player,after=armor+gain,gain=gain}
 		end
 	end
 	return offers
@@ -132,22 +132,42 @@ local function buildSlot(group,zone,center,valid,team,armorCapacity)
 	end
 	local prompt=Instance.new("ProximityPrompt")
 	prompt.Name,prompt.ObjectText=zone.support and "ArmorDefense" or zone.lure and "LureDefense" or "FrostDefense",title
-	prompt.ActionText="Activer / Activate"
+	prompt.ActionText=zone.support and "Partager l’armure / Share armor"
+		or zone.lure and "Détourner / Distract" or "Ralentir / Slow"
 	prompt.MaxActivationDistance,prompt.HoldDuration,prompt.RequiresLineOfSight=8,Plan.ACTIVATION,true
 	prompt.Parent=mast
 	local slot={center=center,field=Plan.new(),ring=ring,readout=readout,prompt=prompt,lure=zone.lure,assembly=assembly,code=zone.code,support=zone.support,accent=accent}
 	slots[#slots+1]=slot
 	display(slot,"OFF")
+	local lastEmpty=setmetatable({}, {__mode="k"})
 	prompt.Triggered:Connect(function(player)
 		if not live or not prompt.Enabled or not valid(player,mast) then return end
 		local now=workspace:GetServerTimeNow()
 		local field=slot.field
 		if field.used or now>=deadline then return end
 		local offers=zone.support and armorOffers(center,team,armorCapacity)
+		local receiptEnds=math.min(now+3,deadline)
+		if offers and #offers==0 then
+			if now-(lastEmpty[player] or -math.huge)>=1 then
+				lastEmpty[player]=now
+				player:SetAttribute(Plan.NOTICE_ATTRIBUTE,Plan.notice("EMPTY",receiptEnds))
+			end
+			return
+		end
 		local duration=zone.support and Plan.SUPPORT_DISPLAY or zone.lure and Plan.LURE_DURATION or nil
-		if not Plan.activate(field,now,deadline,not zone.support or #offers>0,duration) then return end
+		if not Plan.activate(field,now,deadline,true,duration) then return end
 		if offers then
-			for _,offer in ipairs(offers) do offer.player:SetAttribute("IYSurvivalArmor",offer.after) end
+			local gotArmor=false
+			for _,offer in ipairs(offers) do
+				offer.player:SetAttribute("IYSurvivalArmor",offer.after)
+				offer.player:SetAttribute(Plan.NOTICE_ATTRIBUTE,Plan.notice("ARMOR",receiptEnds,offer.gain))
+				gotArmor=gotArmor or offer.player==player
+			end
+			if not gotArmor then
+				player:SetAttribute(Plan.NOTICE_ATTRIBUTE,Plan.notice("TEAM",receiptEnds,#offers))
+			end
+		else
+			player:SetAttribute(Plan.NOTICE_ATTRIBUTE,Plan.notice(zone.lure and "LURE" or "FROST",field.untilTime))
 		end
 		display(slot,"ACTIVE")
 		task.delay(field.untilTime-now,function()
