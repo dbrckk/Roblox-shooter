@@ -20,6 +20,7 @@ function Shockwave.update(enemy, team, best, direct, now, rescue)
 	if pending then
 		if now < pending.deadline then return true end
 		enemy.shock = nil
+		workspace:SetAttribute(Plan.BOSS_DANGER_ATTRIBUTE,nil)
 		enemy.shockReady = now+Plan.SHOCK_RECOVERY
 		pending.marker:Destroy()
 		enemy.model:SetAttribute("IYAttackWindupUntil",nil)
@@ -60,6 +61,7 @@ function Shockwave.update(enemy, team, best, direct, now, rescue)
 
 	local deadline = now+Plan.SHOCK_WINDUP
 	enemy.shock = {origin=from,deadline=deadline,marker=mark(enemy,floor.Position)}
+	workspace:SetAttribute(Plan.BOSS_DANGER_ATTRIBUTE,Plan.encodeDanger("B",deadline,from))
 	enemy.model:SetAttribute("IYAttackWindupAt",now)
 	enemy.model:SetAttribute("TZBossCueAt",now)
 	enemy.model:SetAttribute("IYAttackWindupUntil",deadline)

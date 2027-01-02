@@ -160,6 +160,28 @@ function Plan.reward(kind)
 end
 Plan.BLEEDOUT = 18
 Plan.RESCUE_REACH = 8.5
+Plan.BOSS_DANGER_ATTRIBUTE="TZSurvivalBossDanger"
+function Plan.encodeDanger(kind,deadline,first,second)
+	local fields={kind,("%.5f"):format(deadline)}
+	for _,point in ipairs({first,second}) do
+		fields[#fields+1]=("%.5f,%.5f,%.5f"):format(point.X,point.Y,point.Z)
+	end
+	return table.concat(fields,",")
+end
+function Plan.localDanger(payload,now,x,y,z)
+	if type(payload)~="string" or #payload>160 then return nil end
+	local fields=string.split(payload,",")
+	local kind,deadline=fields[1],tonumber(fields[2])
+	if not deadline or deadline<=now or deadline-now>3 then return nil end
+	if not ((kind=="B" and #fields==5) or (kind=="F" and (#fields==5 or #fields==8))) then return nil end
+	local inside=kind=="B" and Plan.shockwaveWithin or Plan.fractureContains
+	for i=3,#fields,3 do
+		local px,py,pz=tonumber(fields[i]),tonumber(fields[i+1]),tonumber(fields[i+2])
+		if px and py and pz and inside(x-px,y-py,z-pz) then return kind end
+	end
+	return nil
+end
+
 Plan.DEPLOY_SHIELD_SECONDS = 3
 Plan.DEPLOY_SHIELD_PENDING = "TZDeploymentShieldPending"
 Plan.DEPLOY_SHIELD_UNTIL = "TZDeploymentShieldUntil"

@@ -1327,9 +1327,11 @@ do
     local RaycastParams={new=function() return {} end}
     local Fracture={}
     local floor=true
-    local warning
+    local warning,danger
     local workspace={FindFirstChild=function() return {} end,
-        SetAttribute=function(_,_,value) warning=value end,
+        SetAttribute=function(_,key,value)
+            if key==Plan.BOSS_DANGER_ATTRIBUTE then danger=value else warning=value end
+        end,
         Raycast=function(_,from,offset,params)
             if params.FilterType=="Include" then
                 return floor and {Normal=v(0,1,0),Position=v(from.X,0,from.Z)} or nil
@@ -1355,11 +1357,14 @@ do
 ''' + fracture_body.removesuffix("return Fracture\n") + r'''
     assert(not Fracture.update(enemy,team,a,false,0,rescue))
     assert(Fracture.update(enemy,team,a,true,0,rescue) and #marks==2 and warning==Plan.FRACTURE_WINDUP)
+    assert(Plan.localDanger(danger,1,10,3,0)=="F" and Plan.localDanger(danger,1,-13,3,0)=="F")
+    assert(not Plan.localDanger(danger,1,20,3,0) and not Plan.localDanger(danger,1,-13,12,0))
+    assert(not Plan.localDanger(danger,Plan.FRACTURE_WINDUP,-13,3,0))
     a.root.Position=v(20,3,0)
     assert(Fracture.update(enemy,team,a,true,1,rescue) and next(hits)==nil)
     assert(Fracture.update(enemy,team,a,true,2,rescue))
     assert(not hits[a] and hits[b]==34 and not hits[protected] and not hits[upper])
-    assert(marks[1].dead and marks[2].dead)
+    assert(marks[1].dead and marks[2].dead and not danger)
     assert(not Fracture.update(enemy,team,a,true,3,rescue))
     floor=false
     assert(not Fracture.update(enemy,{a},a,true,9,rescue))
@@ -1398,7 +1403,8 @@ do
     local Enum={RaycastFilterType={Include="Include"}}
     local RaycastParams={new=function() return {} end}
     local floor=true
-    local workspace={FindFirstChild=function() return {} end,Raycast=function(_,from,offset,params)
+    local danger
+    local workspace={FindFirstChild=function() return {} end,SetAttribute=function(_,key,value) if key==Plan.BOSS_DANGER_ATTRIBUTE then danger=value end end,Raycast=function(_,from,offset,params)
         if params.FilterType=="Include" then return floor and {Normal=v(0,1,0),Position=v(from.X,0,from.Z)} or nil end
         return offset.Z>3 and {} or nil
     end}
@@ -1429,6 +1435,9 @@ do
     assert(not update(enemy,team,best,true,100,rescue))
     floor=true
     assert(update(enemy,team,best,true,100,rescue))
+    assert(Plan.localDanger(danger,100,0,3,0)=="B")
+    assert(not Plan.localDanger(danger,100,0,15,0) and not Plan.localDanger(danger,100,100,3,0))
+    assert(not Plan.localDanger(danger,100+Plan.SHOCK_WINDUP,0,3,0))
     assert(marker.point.Y==0 and labels.IYAttackWindupUntil==101.35)
     exit.root.Position=v(10.01,3,0)
     assert(update(enemy,team,best,true,101.34,rescue) and next(list)==nil)

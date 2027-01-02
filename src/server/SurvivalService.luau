@@ -436,6 +436,7 @@ end
 local function clearEnemies()
 	workspace:SetAttribute("TZHordeFront",nil)
 	workspace:SetAttribute(Plan.BOSS_HEALTH_ATTRIBUTE,nil)
+	workspace:SetAttribute(Plan.BOSS_DANGER_ATTRIBUTE,nil)
 	workspace:SetAttribute("IYPhaseWarningUntil",nil)
 	workspace:SetAttribute("IYPhaserArrivalUntil",nil)
 	workspace:SetAttribute("IYBreakerArrivalUntil",nil)
@@ -465,6 +466,7 @@ local function runWave(wave, spec)
 	local lastFrontPoint,publishedFront,publishedBoss
 	workspace:SetAttribute("TZHordeFront",nil)
 	workspace:SetAttribute(Plan.BOSS_HEALTH_ATTRIBUTE,nil)
+	workspace:SetAttribute(Plan.BOSS_DANGER_ATTRIBUTE,nil)
 	rescue:beginWave()
 	waveReentries, nextReentryAt = 0,0
 	workspace:SetAttribute("IYSurvivalReentries",0)
@@ -503,6 +505,7 @@ local function runWave(wave, spec)
 				end
 			end
 			workspace:SetAttribute(Plan.BOSS_HEALTH_ATTRIBUTE,nil)
+			workspace:SetAttribute(Plan.BOSS_DANGER_ATTRIBUTE,nil)
 			return false,failure,left,boss
 		end
 		local bossHealth
@@ -512,11 +515,13 @@ local function runWave(wave, spec)
 				kills+=1
 				createFieldDrop(wave,kills,e,now,team)
 				if e.spec.fracture then workspace:SetAttribute("IYPhaseWarningUntil",nil) end
+				if e.spec.fracture or e.spec.shockwave then workspace:SetAttribute(Plan.BOSS_DANGER_ATTRIBUTE,nil) end
 				e.model:Destroy()
 				table.remove(enemies,i)
 			elseif e.model.Parent ~= folder or e.root.Position.Y < -20 then
 				-- Disappearing rigs do not award kills or clear a wave.
 				if e.spec.fracture then workspace:SetAttribute("IYPhaseWarningUntil",nil) end
+				if e.spec.fracture or e.spec.shockwave then workspace:SetAttribute(Plan.BOSS_DANGER_ATTRIBUTE,nil) end
 				e.model:Destroy()
 				table.remove(enemies,i)
 				-- Restore the same slot instead of rewinding the global schedule.

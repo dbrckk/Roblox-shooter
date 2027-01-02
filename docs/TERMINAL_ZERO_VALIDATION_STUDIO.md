@@ -407,3 +407,12 @@ son nom et les PV restants en pourcentage uniquement après son arrivée.
 Réduire ses PV puis l’éliminer : la lecture doit suivre la vie du boss et
 disparaître sans attendre la fin de la vague. Les avertissements d’attaque,
 les secours et le chrono urgent restent prioritaires.
+
+
+**Alertes de zone des boss** : avec deux joueurs et le son coupé, laisser
+un joueur dans le cercle, l’autre à l’extérieur ou sur la passerelle.
+Seul celui qui se trouve dans la surface et à la bonne hauteur doit voir
+le message d’esquive. Refaire avec les deux fissures du Déphaseur. La
+sortie de la zone, la fin de l’attaque ou l’élimination du boss effacent
+l’alerte. L’onde reste évitable derrière un obstacle ; les règles de dégâts
+et les durées des attaques ne changent pas.

@@ -43,6 +43,7 @@ function Fracture.update(enemy,team,best,direct,now,rescue)
 	if pending then
 		if now<pending.deadline then return true end
 		enemy.fracture=nil
+		workspace:SetAttribute(Plan.BOSS_DANGER_ATTRIBUTE,nil)
 		enemy.fractureReady=now+Plan.FRACTURE_RECOVERY
 		enemy.model:SetAttribute("IYAttackWindupUntil",nil)
 		enemy.model:SetAttribute("IYAttackSwingAt",now)
@@ -95,6 +96,8 @@ function Fracture.update(enemy,team,best,direct,now,rescue)
 	enemy.model:SetAttribute("TZBossCueAt",now)
 	enemy.model:SetAttribute("IYAttackWindupUntil",deadline)
 	workspace:SetAttribute("IYPhaseWarningUntil",deadline)
+	local offset3=Vector3.new(0,3,0)
+	workspace:SetAttribute(Plan.BOSS_DANGER_ATTRIBUTE,Plan.encodeDanger("F",deadline,primary+offset3,second and second+offset3))
 	enemy.humanoid:MoveTo(enemy.root.Position)
 	return true
 end

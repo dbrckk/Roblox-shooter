@@ -337,11 +337,18 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 					elseif not urgent and not cueText and os.clock()>=hintUntil and patternKey=="SPLIT" then
 						line=incoming(wave,now,c,fr) or line
 					end
-					if (workspace:GetAttribute("IYPhaseWarningUntil") or 0)>now then
-						line = fr and "FISSURE · SORTEZ DE LA ZONE VIOLETTE" or "FRACTURE · LEAVE THE VIOLET ZONE"
-					elseif (workspace:GetAttribute("IYPhaserArrivalUntil") or 0)>now then
+					local root=c:FindFirstChild("HumanoidRootPart")
+					local p=root and root.Position
+					local danger=p and Plan.localDanger(workspace:GetAttribute(Plan.BOSS_DANGER_ATTRIBUTE),now,p.X,p.Y,p.Z)
+					if danger=="F" then
+						line = fr and "FISSURE · SORS DE LA ZONE" or "FRACTURE · LEAVE THE ZONE"
+					elseif danger=="B" then
+						line = fr and "ONDE · SORS DU CERCLE OU ABRITE-TOI" or "SHOCKWAVE · LEAVE THE RING OR TAKE COVER"
+					elseif not helping and reviveUntil<=now and rescueUntil<=now
+						and (workspace:GetAttribute("IYPhaserArrivalUntil") or 0)>now then
 						line = fr and "DÉPHASEUR · LE SOL VA SE FISSURER" or "PHASER · WATCH FOR FLOOR FRACTURES"
-					elseif (workspace:GetAttribute("IYBreakerArrivalUntil") or 0)>now then
+					elseif not helping and reviveUntil<=now and rescueUntil<=now
+						and (workspace:GetAttribute("IYBreakerArrivalUntil") or 0)>now then
 						line = fr and "BRISE-QUAI · ÉVITEZ LE CERCLE" or "DOCKBREAKER · AVOID THE CIRCLE"
 					end
 					label.Text = (fr and "%s %d · %d INFECTÉS · %s" or "%s %d · %d INFECTED · %s")
