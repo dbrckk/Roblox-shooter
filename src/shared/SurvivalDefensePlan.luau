@@ -46,6 +46,16 @@ function Plan.signal(waveLive,now,distance,maxDistance,windup,iced,lured)
 	return lured and "LURE" or iced and "FROST" or nil
 end
 Plan.NOTICE_ATTRIBUTE="TZDefenseReceipt"
+Plan.SQUAD_NOTICE_ATTRIBUTE="TZDefenseSquadCue"
+local codes={"G-01","G-02","L-01"}
+function Plan.squadReach(x,y,z)
+	return y>=1 and y<=5 and x*x+z*z<=28^2
+end
+function Plan.squadNotice(code,endsAt)
+	local index=table.find(codes,code)
+	if not index then return nil end
+	return Plan.notice(index==3 and "LURE" or "FROST",endsAt,index)
+end
 local notices={
 	FROST={"GIVRE ACTIF · %d s","FROST ACTIVE · %d s"},
 	LURE={"LEURRE ACTIF · %d s","LURE ACTIVE · %d s"},
@@ -65,6 +75,12 @@ function Plan.readNotice(value,now,fr)
 	if kind=="ARMOR" and (amount<=0 or amount>Plan.SUPPORT_GAIN) then return nil end
 	if kind=="TEAM" and (amount<1 or amount>8 or amount%1~=0) then return nil end
 	local remaining=math.ceil(untilTime-now)
-	return template[fr and 1 or 2]:format((kind=="FROST" or kind=="LURE") and remaining or amount)
+	local timed=kind=="FROST" or kind=="LURE"
+	local result=template[fr and 1 or 2]:format(timed and remaining or amount)
+	if not timed or amount==0 then return result end
+	if (kind=="FROST" and (amount==1 or amount==2)) or (kind=="LURE" and amount==3) then
+		return codes[amount].." · "..result
+	end
+	return nil
 end
 return Plan

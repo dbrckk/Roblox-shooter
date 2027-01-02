@@ -158,6 +158,22 @@ local function armorOffers(center,team,capacity)
 	return offers
 end
 
+local function shareActivation(player,center,team,code,untilTime)
+	local cue=Plan.squadNotice(code,untilTime)
+	if not cue then return end
+	local origin=center+Vector3.new(0,1.55,0)
+	for _,member in ipairs(team()) do
+		if member.player~=player then
+			local position=member.root.Position
+			local delta=position-center
+			if Plan.squadReach(delta.X,delta.Y,delta.Z)
+				and not workspace:Raycast(origin,position-origin,lureRay) then
+				member.player:SetAttribute(Plan.SQUAD_NOTICE_ATTRIBUTE,cue)
+			end
+		end
+	end
+end
+
 local function buildSlot(group,zone,center,valid,team,armorCapacity,ray,bounds)
 	local accent=zone.support and SUPPORT or zone.lure and LURE or ICE
 	local title=zone.support and "BALISE D’ARMURE / ARMOR BEACON" or zone.lure and "LEURRE / LURE" or "CHAMP GIVRANT / FROST FIELD"
@@ -259,6 +275,7 @@ local function buildSlot(group,zone,center,valid,team,armorCapacity,ray,bounds)
 			end
 		else
 			player:SetAttribute(Plan.NOTICE_ATTRIBUTE,Plan.notice(zone.lure and "LURE" or "FROST",field.untilTime))
+			shareActivation(player,center,team,zone.code,field.untilTime)
 		end
 		display(slot,"ACTIVE")
 		task.delay(field.untilTime-now,function()

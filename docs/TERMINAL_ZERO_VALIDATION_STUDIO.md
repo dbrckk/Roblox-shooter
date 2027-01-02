@@ -340,3 +340,10 @@ depuis le vrai emplacement retenu. Aucun chevron ne doit être posé sur
 une rampe, à un étage ou devant un obstacle entre le repère et le poste.
 Le diagnostic affiche leur nombre ; zéro est acceptable si aucun passage
 n’a l’espace requis. Confirmer le sens et la lecture sur mobile.
+
+
+**Signal d’escouade** : à deux, déclencher un champ depuis le même secteur.
+Le deuxième joueur, debout, au même niveau et à moins de 28 studs sans mur,
+voit le code du poste et le temps restant. Refaire de l’autre côté d’un mur
+ou depuis la passerelle : aucun signal. Les reçus personnels, les secours et
+la fin de vague doivent rester prioritaires.

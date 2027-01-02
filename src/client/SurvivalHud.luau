@@ -273,7 +273,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 						.. ("\n%d %s · %s"):format(remaining,fr and "INFECTÉS" or "INFECTED",clock)
 				else
 					local defenseNotice=not urgent and not cueText
-						and DefensePlan.readNotice(localPlayer:GetAttribute(DefensePlan.NOTICE_ATTRIBUTE),now,fr)
+						and (DefensePlan.readNotice(localPlayer:GetAttribute(DefensePlan.NOTICE_ATTRIBUTE),now,fr)
+							or DefensePlan.readNotice(localPlayer:GetAttribute(DefensePlan.SQUAD_NOTICE_ATTRIBUTE),now,fr))
 					local title = surge and (fr and "ASSAUT" or "SURGE")
 						or (pattern and (fr and pattern.fr or pattern.en)) or (fr and "VAGUE" or "WAVE")
 					if urgent then label.TextColor3 = colors.DEFEAT

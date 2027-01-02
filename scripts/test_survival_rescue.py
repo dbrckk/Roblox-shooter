@@ -2420,13 +2420,14 @@ do
     end
     local Instance={new=new}
     local RaycastParams,OverlapParams={new=function() return {} end},{new=function() return {} end}
-    local obstruction
+    local obstruction,blockPositiveZ
     local workspace={Raycast=function(_,from,direction)
             if direction.Y==-2 then
                 local floor=from.Z==79 and math.abs(from.X+57)<2 and "RAMP" or "TERMINAL / floor"
                 return {Position=vector(0,0,0),Instance={Name=floor}}
             end
-            return obstruction and from.Y<=obstruction and {Instance={Name="barrier"}} or nil
+            return ((obstruction and from.Y<=obstruction) or (blockPositiveZ and direction.Z>0))
+                and {Instance={Name="barrier"}} or nil
         end,
         GetPartBoundsInBox=function(_,c)
             local p=c.Position
@@ -2451,7 +2452,8 @@ do
     local distant=fighter(0,66,3,101)
     local upstairs=fighter(0,56,9,101)
     local player=holder.player
-    local team=function() return {holder,ally,distant,upstairs} end
+    local far=fighter(0,164,3,155)
+    local team=function() return {holder,ally,distant,upstairs,far} end
     local mounted=Defense.build({},function(p) return p==player end,team,60)
     assert(#mounted==4 and mounted[1].code=="G-01" and mounted[1].x==-57 and mounted[1].z==96)
     assert(mounted[3].lure and mounted[3].code=="L-01")
@@ -2590,6 +2592,33 @@ do
     Defense.phase(true,110)
     assert(armor.Enabled)
 
+    now=120
+    Defense.phase(true,145)
+    ally.root.Position=vector(-57,3,85)
+    distant.root.Position=vector(-57,3,104)
+    upstairs.root.Position=vector(-57,10,96)
+    local personal=ally.player.TZDefenseReceipt
+    blockPositiveZ=true
+    prompts[1].fire(player)
+    assert(Plan.readNotice(ally.player.TZDefenseSquadCue,now,true)=="G-01 · GIVRE ACTIF · 7 s")
+    assert(ally.player.TZDefenseReceipt==personal and player.TZDefenseSquadCue==nil)
+    assert(distant.player.TZDefenseSquadCue==nil and upstairs.player.TZDefenseSquadCue==nil
+        and far.player.TZDefenseSquadCue==nil)
+    assert(not Plan.readNotice(ally.player.TZDefenseSquadCue,127,true))
+    blockPositiveZ=nil
+    assert(not Plan.squadNotice("S-01",127))
+    assert(not Plan.readNotice(Plan.notice("FROST",127,3),120,false))
+    Defense.setPowered(true)
+    assert(mounted[1].assembly.TZDefenseDuration==9 and mounted[3].assembly.TZDefenseDuration==7)
+    assert(select(2,Defense.speed(enemy,ice,126,10))==127)
+    local east=vector(mounted[2].x,3,mounted[2].z)
+    ally.root.Position=east
+    prompts[2].fire(player)
+    assert(select(2,Defense.speed(enemy,east,128,10))==129)
+    assert(Plan.readNotice(ally.player.TZDefenseSquadCue,120,false)=="G-02 · FROST ACTIVE · 9 s")
+    Defense.setPowered(false)
+    assert(mounted[2].assembly.TZDefenseDuration==7)
+    assert(select(2,Defense.speed(enemy,east,128,10))==129)
 
 end
 print("PASS: cryo defenses skip occupied terrain, validate player, enforce one use, bound slow and expire at wave end; lure is blocked by cover and preserves bosses and windups; armor only grants to nearby eligible allies once")
