@@ -1,0 +1,93 @@
+{
+  "clearance_studs": [
+    10.0,
+    8.2
+  ],
+  "studio_validated": false,
+  "parts": {
+    "west-frame": {
+      "size_bytes": 183920,
+      "triangles": 2412,
+      "primitives": 1,
+      "torso_width": 0,
+      "sha256": "9a69e668d416be2a29257eb24813831c649e77bfcb05bee560272e0647bfc7b2",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "bounds": [
+        [
+          -7.360000133514404,
+          0,
+          -7.697499752044678
+        ],
+        [
+          7.360001087188721,
+          9.979999542236328,
+          7.697499752044678
+        ]
+      ],
+      "file": "TZ-crossing-west-frame-v1.glb"
+    },
+    "west-inset": {
+      "size_bytes": 152416,
+      "triangles": 1980,
+      "primitives": 1,
+      "torso_width": 0,
+      "sha256": "fdecdaffa33ab608a9a3031c3f6712a7314dfb71060636382ae55a68a5f0c6d1",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "bounds": [
+        [
+          -5.514999866485596,
+          0.10500001907348633,
+          -7.28000020980835
+        ],
+        [
+          5.5149993896484375,
+          8.53499984741211,
+          7.28000020980835
+        ]
+      ],
+      "file": "TZ-crossing-west-inset-v1.glb"
+    },
+    "east-frame": {
+      "size_bytes": 183920,
+      "triangles": 2412,
+      "primitives": 1,
+      "torso_width": 0,
+      "sha256": "165633fa17c2f1ddf5d6d39b1332b6812802bc6bfb26f6818480c3723d277c6f",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "bounds": [
+        [
+          -7.360000133514404,
+          0,
+          -7.697499752044678
+        ],
+        [
+          7.360001087188721,
+          9.979999542236328,
+          7.697499752044678
+        ]
+      ],
+      "file": "TZ-crossing-east-frame-v1.glb"
+    },
+    "east-inset": {
+      "size_bytes": 152416,
+      "triangles": 1980,
+      "primitives": 1,
+      "torso_width": 0,
+      "sha256": "e740cdc742c50ce2ea4aaa4d2db1b9df4aeb88f7d391bdc050ad41a00949c065",
+      "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+      "bounds": [
+        [
+          -5.514999866485596,
+          0.10500001907348633,
+          -7.28000020980835
+        ],
+        [
+          5.5149993896484375,
+          8.53499984741211,
+          7.28000020980835
+        ]
+      ],
+      "file": "TZ-crossing-east-inset-v1.glb"
+    }
+  }
+}

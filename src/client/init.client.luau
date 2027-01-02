@@ -8,6 +8,9 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local shared = ReplicatedStorage:WaitForChild("Shared")
 local Kit = require(shared:WaitForChild("OperatorKit"))
+local SurvivalPlan = require(shared:WaitForChild("SurvivalPlan"))
+local SurvivalRackOffer = require(shared:WaitForChild("SurvivalRackOffer"))
+local SurvivalRackGuide = require(shared:WaitForChild("SurvivalRackGuide"))
 local MovementConfig = require(shared:WaitForChild("MovementConfig"))
 local WeaponConfig = require(shared:WaitForChild("WeaponConfig"))
 local WeaponAimReloadPolicy = require(shared:WaitForChild("WeaponAimReloadPolicy"))
@@ -137,6 +140,7 @@ local function applyMenuMouseState(isOpen)
     local needsPointer = isOpen
         or playerGui:GetAttribute("IronYardDuelMenuOpen") == true
         or playerGui:GetAttribute("IronYardHub") == true
+        or playerGui:GetAttribute("TZSurvivalWatching") == true
         or (workspace:GetAttribute("IronYardDedicatedDuel")
             and workspace:GetAttribute("NeonMatchPhase") ~= "LIVE")
     if playerGui:GetAttribute("IronYardSpectating") then
@@ -347,7 +351,8 @@ local function addFirstPersonPart(part)
         or not part:IsDescendantOf(visibleRig) then return end
     local name = string.lower(part.Name)
     local isArm = string.find(name, "arm") ~= nil or string.find(name, "hand") ~= nil
-    local hide = part.Name == "Head" or part.Name == "HumanoidRootPart" or isArm
+    local hide = part.Name == "Head" or part.Name == "Head Visual"
+        or part.Name == "HumanoidRootPart" or isArm
         or part:FindFirstAncestorWhichIsA("Accessory") ~= nil
     FirstPersonBodyCache.add(visibleRigParts, part, hide and 1 or 0)
 end
@@ -877,12 +882,35 @@ local function refreshTouchSelection()
 end
 
 local function equipWeapon(weaponId, fromServer, slotInput)
-    if slotInput and not PracticeMode.lockedDrillWeapon(player) then
+    if slotInput and not SurvivalPlan.ENABLED and not PracticeMode.lockedDrillWeapon(player) then
         weaponId = Kit.slot(player,weaponId)
     end
 	if not WeaponConfig.get(weaponId) then
 		return
 	end
+    if SurvivalPlan.ENABLED then
+        local attribute = SurvivalPlan.kitAttribute(weaponId)
+        if not SurvivalPlan.kitAvailable(weaponId,attribute and player:GetAttribute(attribute)) then
+            local offer = SurvivalRackOffer.get(weaponId,false,player:GetAttribute("IYSurvivalPoints"))
+            if offer then
+                local fr=string.sub(string.lower(player.LocaleId),1,2)=="fr"
+                local name=SurvivalRackOffer.name(weaponId)
+                local text=offer.missing>0 and SurvivalRackOffer.caption(offer,fr)
+                    or (fr and "%s au casier · %d pts" or "%s at rack · %d pts"):format(name,offer.cost)
+                playerGui:SetAttribute("IYSurvivalKitHint",text)
+                playerGui:SetAttribute("IYSurvivalKitHintUntil",os.clock()+2.8)
+                local character=player.Character
+                local human=character and character:FindFirstChildOfClass("Humanoid")
+                local stage=workspace:GetAttribute("IYSurvivalStage")
+                if not fromServer and slotInput and not combatInputBlocked() and human and human.Health>0
+                    and player:GetAttribute("IYSurvivalMember")==true and not character:GetAttribute("IYSurvivalDowned")
+                    and (stage=="PREPARE" or stage=="WAVE") then
+                    gui:SetAttribute(SurvivalRackGuide.ATTRIBUTE,SurvivalRackGuide.encode(weaponId,workspace:GetServerTimeNow()))
+                end
+            end
+            return
+        end
+    end
     local lockedWeapon = PracticeMode.lockedDrillWeapon(player)
     if lockedWeapon and lockedWeapon ~= weaponId then return end
     local forcedWeapon = player:GetAttribute("IronYardForcedWeapon")
@@ -1495,6 +1523,12 @@ remotes.WeaponFeedback.OnClientEvent:Connect(function(message)
                 playerGui:SetAttribute(PracticeMode.IMPACT_ATTRIBUTE,PracticeMode.packImpact(message))
             end
             hud:showHitFeedback(message)
+            if workspace:GetAttribute("IronYardMatchMode")=="SURVIVAL"
+                and workspace:GetAttribute("IYSurvivalStage")=="WAVE"
+                and workspace:GetAttribute("IYSurvivalWave")==1
+                and playerGui:GetAttribute("TZOnboardingHit")~=true then
+                playerGui:SetAttribute("TZOnboardingHit",true)
+            end
             -- Confirmed hit verdict only: predicted shots never vibrate as hits.
             ControllerHaptics.hit(message.headshot == true, message.killed == true)
             if typeof(message.hitPosition) == "Vector3" then
@@ -2187,6 +2221,48 @@ if UserInputService.TouchEnabled then
 end
 
 
-require(script:WaitForChild("OperationsHub"))(hud,equipWeapon,function()
-    remotes.SetPracticeRange:FireServer(not PracticeMode.active(player),PracticeMode.session(player))
-end,visuals,function() return nativeJumpButton end)
+if SurvivalPlan.ENABLED then
+    for _, id in ipairs(SurvivalPlan.KIT_ORDER) do
+        local weaponId = id
+        local attribute = SurvivalPlan.kitAttribute(weaponId)
+        if attribute then
+            player:GetAttributeChangedSignal(attribute):Connect(function()
+                if player:GetAttribute(attribute) == true then
+                    equipWeapon(weaponId)
+                elseif currentWeaponId == weaponId then
+                    equipWeapon("AssaultRifle")
+                end
+            end)
+        end
+    end
+    require(script:WaitForChild("SurvivalHud"))(gui,player,function()
+        local order = SurvivalPlan.KIT_ORDER
+        local start = table.find(order,currentWeaponId) or 0
+        for offset=1,#order do
+            local id = order[(start+offset-1)%#order+1]
+            local attribute = SurvivalPlan.kitAttribute(id)
+            if SurvivalPlan.kitAvailable(id,attribute and player:GetAttribute(attribute)) then
+                equipWeapon(id)
+                return
+            end
+        end
+    end,function() return ammoByWeapon[currentWeaponId] end)
+    require(script:WaitForChild("SurvivalSpectator"))(gui,player,function(watching)
+        visuals:setSpectating(watching)
+        hud:setSpectating(watching)
+    end)
+    require(script:WaitForChild("SurvivalEnemyAnimation"))()
+    require(script:WaitForChild("SurvivalRescuePresentation"))(gui,player)
+    require(script:WaitForChild("SurvivalEvacPresentation"))(gui,player)
+    require(script:WaitForChild("SurvivalGridPresentation"))(gui,player)
+    require(script:WaitForChild("SurvivalStationPreview"))(gui,player)
+    require(script:WaitForChild("SurvivalAudio"))(player)
+    require(script:WaitForChild("SurvivalRouteGuide"))(gui,player)
+    require(script:WaitForChild("SurvivalLighting"))()
+    require(script:WaitForChild("SurvivalReport"))(gui,player)
+    task.spawn(require(script:WaitForChild("SurvivalModulePicker")),gui,player)
+else
+    require(script:WaitForChild("OperationsHub"))(hud,equipWeapon,function()
+        remotes.SetPracticeRange:FireServer(not PracticeMode.active(player),PracticeMode.session(player))
+    end,visuals,function() return nativeJumpButton end)
+end

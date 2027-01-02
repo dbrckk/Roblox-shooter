@@ -165,7 +165,7 @@ requires(pellet_fire, (
 accuracy_counter = 'Profile.add(player, "Hits", 1, true)'
 assert pellet_fire.count(accuracy_counter) == 1
 assert pellet_fire.index(accuracy_counter) > pellet_fire.index("PracticeRange.record(player, weaponId, 1, confirmedHit")
-assert 'if confirmedHit and not PracticeMode.active(player) then ' + accuracy_counter in pellet_fire
+assert 'if confirmedHit and not survivalMode() and not PracticeMode.active(player) then ' + accuracy_counter in pellet_fire
 assert pellet_fire.count("sendFeedback(player,") == 1
 assert pellet_fire.index("if humanoid.Health < oldHealth then") < pellet_fire.index("pelletsHit += entry.pellets")
 requires(client, (

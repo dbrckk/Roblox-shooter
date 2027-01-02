@@ -158,10 +158,11 @@ local function exteriorLabel(part, message)
     label.Parent = surface
 end
 
-local function exteriorWalls(folder, arena)
+local function exteriorWalls(folder, arena, skipRear)
     for _, name in ipairs({
         "WAREHOUSE / west wall", "WAREHOUSE / east wall", "WAREHOUSE / north bulkhead",
     }) do
+        if skipRear and name=="WAREHOUSE / north bulkhead" then continue end
         local wall = arena:FindFirstChild(name)
         if not wall or not wall:IsA("BasePart") then continue end
         local size = wall.Size
@@ -187,8 +188,9 @@ end
 function Cladding.decorate(decor, arena)
     -- The supplied folder is the existing visual-LOD-managed arena decor.
     sideWalls(decor)
-    bulkhead(decor)
-    exteriorWalls(decor, arena)
+    local survival = workspace:GetAttribute("IronYardMatchMode")=="SURVIVAL"
+    if not survival then bulkhead(decor) end
+    exteriorWalls(decor, arena, survival)
 end
 
 return Cladding

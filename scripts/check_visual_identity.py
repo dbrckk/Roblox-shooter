@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build-time identity guard for IRON YARD (no Roblox runtime required).
+"""Build-time identity guard for TERMINAL ZÉRO (no Roblox runtime required).
 
 This is a static consistency check, not a substitute for Studio / Android playtests.
 The old Neon* network attributes and folder IDs are intentionally retained for
@@ -32,7 +32,12 @@ def find_py_palette(code, field):
 
 def main():
     project = json.loads(source("default.project.json"))
-    check("IRON YARD" in project["name"], "Place title does not match art direction")
+    title = re.search(r'^Plan\.TITLE = "([^"]+)"', source("src/shared/SurvivalPlan.luau"), re.M)
+    check(title is not None and title.group(1) == "TERMINAL ZÉRO", "Wrong survival brand")
+    check(project["name"].split(" | ")[0] == title.group(1), "Place title does not match survival brand")
+    check("Plan.TITLE" in source("src/client/SurvivalHud.luau"), "Survival HUD diverges from brand")
+    check("SurvivalPlan.TITLE" in source("src/server/MapService.luau"), "Spawn sign diverges from brand")
+    check("SurvivalPlan.TITLE" in source("src/server/ArenaArt.luau"), "Yard signs diverge from brand")
 
     for filename in (
         "src/server/MapService.luau",
@@ -285,9 +290,9 @@ def main():
     zone_art = source("src/server/YardWayfindingArt.luau")
     zone_plan = source("src/shared/YardWayfindingPlan.luau")
     for needle in ('local YardWayfindingArt = require(script.Parent:WaitForChild("YardWayfindingArt"))',
-                   "YardWayfindingArt.decorate(decor)"):
+                   "YardWayfindingArt.decorate(decor,SurvivalPlan.ENABLED)"):
         check(needle in art, "Missing freight sector wayfinding integration: " + needle)
-    for needle in ('function Art.decorate(folder)', 'Plan.zones()',
+    for needle in ('function Art.decorate(folder, useSurvivalSectors)', 'if not useSurvivalSectors then', 'Plan.zones()',
                    'part.CanCollide = false', 'part.CanQuery = false',
                    'part.CanTouch = false', 'part.CastShadow = false',
                    'part:SetAttribute("NeonArtTier", "Core")',
@@ -301,6 +306,15 @@ def main():
     check('Instance.new("SpotLight")' not in zone_art
           and 'Instance.new("PointLight")' not in zone_art,
           "Wayfinding must not add runtime illumination")
+
+    routes = source("src/server/SurvivalRouteArt.luau")
+    check('require(script.Parent.SurvivalRouteArt).build(folder)' in map_source,
+          "Survival lane markers must mount in the native arena builder")
+    for needle in ('p.Anchored,p.CanCollide,p.CanQuery,p.CanTouch,p.CastShadow=true,false,false,false,false',
+                   'hit.Instance.Name~="TERMINAL / floor"', 'Plan.MAX_MARKS', 'Plan.MAX_GUIDES'):
+        check(needle in routes, "Survival wayfinding must be bounded and nonphysical: " + needle)
+    check('Instance.new("SpotLight")' not in routes and 'Instance.new("PointLight")' not in routes,
+          "Survival wayfinding must not add runtime illumination")
 
     # High-visibility native 3D upgrades are an honest playable fallback
     # while the real PBR asset registry is still unpopulated.
@@ -635,7 +649,7 @@ def main():
     check("VanguardAssetLoader.start()" in init_server,
           "Server must initialize optional imported PBR kit before spawning bots")
 
-    print("IRON YARD visual identity / four PBR palettes / public UI: OK")
+    print("TERMINAL ZÉRO visual identity / four PBR palettes / public UI: OK")
 
 if __name__ == "__main__":
     main()

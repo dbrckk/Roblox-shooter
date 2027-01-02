@@ -6,6 +6,9 @@ local Debris = game:GetService("Debris")
 
 local shared = ReplicatedStorage:WaitForChild("Shared")
 local WeaponConfig = require(shared:WaitForChild("WeaponConfig"))
+local SurvivalPlan = require(shared:WaitForChild("SurvivalPlan"))
+local SurvivalModules = require(script.Parent:WaitForChild("SurvivalModuleService"))
+local SurvivalRunStats = require(script.Parent:WaitForChild("SurvivalRunStats"))
 local ShotInputPolicy = require(shared:WaitForChild("ShotInputPolicy"))
 local FireEpochPolicy = require(shared:WaitForChild("FireEpochPolicy"))
 local WeaponSpreadPolicy = require(shared:WaitForChild("WeaponSpreadPolicy"))
@@ -60,7 +63,7 @@ end
 
 local function getLiveCharacter(player)
     local character = player.Character
-    if not character then
+    if not character or character:GetAttribute("IYSurvivalDowned") == true then
         return nil
     end
 
@@ -238,7 +241,34 @@ local function duelCanFire(player)
         workspace:GetAttribute("IronYardMatchMode"), DuelRoom.combatantCount())
 end
 
+local function survivalMode()
+    return workspace:GetAttribute("IronYardMatchMode") == "SURVIVAL"
+end
+
+local function canUseSurvivalKit(player, weaponId)
+    if not survivalMode() then return true end
+    local attribute = SurvivalPlan.kitAttribute(weaponId)
+    return player:GetAttribute("IYSurvivalMember") == true
+        and SurvivalPlan.kitAvailable(weaponId, attribute and player:GetAttribute(attribute))
+end
+
+local function awardSurvival(player, target)
+    local kind = target:GetAttribute("IYSurvivalKind")
+    SurvivalRunStats.confirmKill(player,kind)
+    local points = SurvivalPlan.reward(kind)
+    player:SetAttribute("IYSurvivalPoints", (player:GetAttribute("IYSurvivalPoints") or 0) + points)
+end
+
 local function canDamage(attacker, targetPlayer, targetCharacter)
+    if survivalMode() then
+        local enemies = workspace:FindFirstChild("IronYardSurvivalEnemies")
+        return enemies ~= nil and workspace:GetAttribute("NeonMatchPhase") == "LIVE"
+            and attacker:GetAttribute("IYSurvivalMember") == true
+            and attacker:GetAttribute("IYSurvivalDeploying") ~= true
+            and attacker.Character ~= nil and attacker.Character:GetAttribute("IYSurvivalDowned") ~= true
+            and targetPlayer == nil and targetCharacter.Parent == enemies
+            and targetCharacter:GetAttribute("IronYardSurvivalEnemy") == true
+    end
     if PracticeMode.active(attacker) then
         return PracticeRange.ownsTarget(attacker, targetCharacter)
     end
@@ -286,7 +316,7 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
     if targetHumanoid.Health >= healthBefore then return false end
 
     local killed = targetHumanoid.Health <= 0
-    if weaponId ~= "Frag" and not PracticeMode.active(attacker) then
+    if weaponId ~= "Frag" and not survivalMode() and not PracticeMode.active(attacker) then
         Profile.add(attacker, "Hits", 1, config.kind == "Raycast")
     end
     sendFeedback(attacker, {
@@ -301,7 +331,10 @@ local function damageHit(attacker, weaponId, config, raycastResult, origin)
         distance = origin and (raycastResult.Position - origin).Magnitude or 0,
     })
 
-    if killed and not PracticeMode.active(attacker) then
+    if survivalMode() then SurvivalModules.onHit(attacker,targetCharacter,killed) end
+    if killed and survivalMode() then
+        awardSurvival(attacker, targetCharacter)
+    elseif killed and not PracticeMode.active(attacker) then
         local stats = attacker:FindFirstChild("leaderstats")
         local kills = stats and stats:FindFirstChild("Eliminations")
         DeathNotice.record(targetCharacter, attacker.DisplayName, weaponId, headshot,
@@ -400,7 +433,7 @@ end
 local function reloadWeapon(player, weaponId, session)
     if not RemoteGuard.allow(player, "ReloadWeapon") then return end
     if typeof(weaponId) ~= "string" or not PracticeMode.matches(player, session) then return end
-    if not canUseWeapons(player) then return end
+    if not canUseWeapons(player) or not canUseSurvivalKit(player, weaponId) then return end
     local state = getState(player)
     local config = WeaponConfig.get(weaponId)
     if not config or not config.magazineSize or state.equippedWeaponId ~= weaponId then return end
@@ -447,7 +480,8 @@ end
 
 local function canFire(player, weaponId, config)
     local state = getState(player)
-    if state.equippedWeaponId ~= weaponId then
+    if state.equippedWeaponId ~= weaponId or not canUseSurvivalKit(player, weaponId)
+        or player:GetAttribute("IYSurvivalDeploying") == true then
         return rejectFireWithAmmo(player, weaponId)
     end
     local now = os.clock()
@@ -475,7 +509,7 @@ local function canFire(player, weaponId, config)
     end
     state.lastFireAt[weaponId] = now
     state.lastAcceptedShotAt = now
-    if not PracticeMode.active(player) then
+    if not survivalMode() and not PracticeMode.active(player) then
         Profile.add(player, "Shots", 1, config.kind == "Raycast" or config.kind == "Pellet")
     end
     state.nextGlobalFireAt = WeaponConfig.nextGlobalFireAt(weaponId, now)
@@ -612,6 +646,7 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
             if humanoid.Health < oldHealth then
                 entry.model:SetAttribute("IronYardLastHitPosition", origin)
                 entry.model:SetAttribute("IronYardLastHitTime", workspace:GetServerTimeNow())
+                if survivalMode() then SurvivalModules.onHit(player,entry.model,killed) end
                 entry.removed=FeedbackPolicy.actualDamage(oldHealth, humanoid.Health)
                 entry.power=damage
                 totalDamage += entry.removed
@@ -625,7 +660,9 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
                     confirmedHit = entry
                 end
             end
-            if killed and not PracticeMode.active(player) then
+            if killed and survivalMode() then
+                awardSurvival(player, entry.model)
+            elseif killed and not PracticeMode.active(player) then
                 DeathNotice.record(entry.model, player.DisplayName, weaponId, entry.headshots > 0,
                     player.Character and player.Character:FindFirstChild("HumanoidRootPart")
                         and player.Character.HumanoidRootPart.Position or nil)
@@ -648,7 +685,7 @@ local function firePelletWeapon(player, weaponId, config, direction, coneDegrees
     end
     PracticeRange.record(player, weaponId, 1, confirmedHit and 1 or 0, targetsDown)
     -- One local cue per shell, even when it damages several opponents.
-    if confirmedHit and not PracticeMode.active(player) then Profile.add(player, "Hits", 1, true) end
+    if confirmedHit and not survivalMode() and not PracticeMode.active(player) then Profile.add(player, "Hits", 1, true) end
     if confirmedHit then
         local entry = confirmedHit
         sendFeedback(player, {
@@ -773,7 +810,7 @@ local function onEquipWeapon(player, weaponId, session)
     if typeof(weaponId) ~= "string" or not WeaponConfig.isValid(weaponId) then
         return
     end
-    if not PracticeRange.permitsWeapon(player, weaponId) then return end
+    if not PracticeRange.permitsWeapon(player, weaponId) or not canUseSurvivalKit(player, weaponId) then return end
 
     local state = getState(player)
     if state.forcedWeaponId and state.forcedWeaponId ~= weaponId then return end
@@ -956,6 +993,9 @@ function WeaponService.start()
     local function watchPlayer(player)
         player.CharacterAdded:Connect(function()
             local state = getState(player)
+            if survivalMode() and not canUseSurvivalKit(player, state.equippedWeaponId) then
+                state.equippedWeaponId = "AssaultRifle"
+            end
             for id in pairs(state.reloadUntil) do cancelReload(state, id) end
             state.magazines = {}
             state.lastFireAt = {}

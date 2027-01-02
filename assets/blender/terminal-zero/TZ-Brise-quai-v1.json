@@ -1,0 +1,50 @@
+{
+  "id": "TZ_BREAKER_V1",
+  "license": "Original project asset; no third-party inputs.",
+  "source": "tools/blender/generate_terminal_breaker.py",
+  "triangles": 3468,
+  "triangles_by_group": {
+    "TZ_BREAKER_TORSO": 776,
+    "TZ_BREAKER_HEAD": 784,
+    "TZ_BREAKER_LEFT_ARM": 492,
+    "TZ_BREAKER_RIGHT_ARM": 448,
+    "TZ_BREAKER_LEFT_LEG": 484,
+    "TZ_BREAKER_RIGHT_LEG": 484
+  },
+  "blender_joint_origins": {
+    "TZ_BREAKER_TORSO": [
+      0,
+      0,
+      3
+    ],
+    "TZ_BREAKER_HEAD": [
+      0,
+      0,
+      4.5
+    ],
+    "TZ_BREAKER_LEFT_ARM": [
+      -1.5,
+      0,
+      3
+    ],
+    "TZ_BREAKER_RIGHT_ARM": [
+      1.5,
+      0,
+      3
+    ],
+    "TZ_BREAKER_LEFT_LEG": [
+      -0.5,
+      0,
+      1
+    ],
+    "TZ_BREAKER_RIGHT_LEG": [
+      0.5,
+      0,
+      1
+    ]
+  },
+  "blender_forward": "-Y",
+  "up": "+Z",
+  "stage": "Offline visual asset; Roblox import and fit pending",
+  "textures": "No external textures; 9 shared material swatches."
+}

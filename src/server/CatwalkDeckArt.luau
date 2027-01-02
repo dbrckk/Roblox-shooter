@@ -3,6 +3,7 @@
 -- coordinate list. MapService owns all physical route geometry.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Plan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatwalkDeckPlan"))
+local SurvivalPlan=require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SurvivalPlan"))
 local Art = {}
 
 local C = {
@@ -53,7 +54,7 @@ local function dockLabel(plate, name, face, distance)
     label.Parent = gui
 end
 
-local function surfaceDeck(folder, collider, plan)
+local function surfaceDeck(folder, collider, plan, survival)
     local origin = collider.CFrame
     local halfH = collider.Size.Y * 0.5
 
@@ -101,21 +102,23 @@ local function surfaceDeck(folder, collider, plan)
             C.graphite, Enum.Material.Metal, "Detail")
     end
 
-    local exit = part(folder, "deck ramp exit " .. plan.number,
-        Vector3.new(8, 0.035, 2.65),
-        origin * CFrame.new(Plan.ramp(plan.side).x - origin.Position.X, halfH + 0.049, 22.6)
-            * CFrame.Angles(0, math.pi, 0),
-        C.graphite, Enum.Material.SmoothPlastic, "Core")
-    dockLabel(exit, "YARD RAMP", Enum.NormalId.Top, 55)
-
+    if not survival then
+        local exit = part(folder, "deck ramp exit " .. plan.number,
+            Vector3.new(8, 0.035, 2.65),
+            origin * CFrame.new(Plan.ramp(plan.side).x - origin.Position.X, halfH + 0.049, 22.6)
+                * CFrame.Angles(0, math.pi, 0),
+            C.graphite, Enum.Material.SmoothPlastic, "Core")
+        dockLabel(exit, "YARD RAMP", Enum.NormalId.Top, 55)
+    end
     local plate = part(folder, "deck orientation stencil " .. plan.number,
         Vector3.new(17.5, 0.04, 3.8),
         origin * CFrame.new(0, halfH + 0.049, -9),
         C.graphite, Enum.Material.SmoothPlastic, "Core")
-    dockLabel(plate, plan.number == 1 and "WEST / LOADING 01" or "EAST / LOADING 02")
+    dockLabel(plate, survival and (plan.side==-1 and "04 OUEST  /  WEST" or "04 EST  /  EAST")
+        or (plan.number == 1 and "WEST / LOADING 01" or "EAST / LOADING 02"))
 end
 
-local function surfaceStep(folder, collider, plan)
+local function surfaceStep(folder, collider, plan, survival)
     local top = collider.Size.Y * 0.5
     local key = plan.side .. ":" .. plan.step
     -- An exactly collider-matched walking surface, never a second step.
@@ -150,7 +153,8 @@ local function surfaceStep(folder, collider, plan)
             Vector3.new(10.8, 1.32, 0.025),
             collider.CFrame * CFrame.new(0, 0, -2.52),
             C.graphite, Enum.Material.SmoothPlastic, "Core")
-        dockLabel(marker, plan.side == -1 and "WEST CATWALK  /  01" or "EAST CATWALK  /  02",
+        dockLabel(marker, survival and "04 ESCALIER  /  STAIRS"
+            or (plan.side == -1 and "WEST CATWALK  /  01" or "EAST CATWALK  /  02"),
             Enum.NormalId.Front, 105)
     end
 end
@@ -166,7 +170,7 @@ local function surfaceLanding(folder, collider, plan)
         C.yellow, Enum.Material.SmoothPlastic, "Core")
 end
 
-local function surfaceRamp(folder, collider, plan)
+local function surfaceRamp(folder, collider, plan, survival)
     local size = collider.Size
     local top = size.Y / 2
     for _, side in ipairs({ -1, 1 }) do
@@ -176,6 +180,7 @@ local function surfaceRamp(folder, collider, plan)
             C.yellow, Enum.Material.SmoothPlastic, "Core")
     end
 
+    if survival then return end
     local approach = collider.CFrame * CFrame.new(0, top + 0.025, size.Z / 2 - 5)
     local marker = part(folder, "ramp access marker " .. plan.side,
         Vector3.new(8, 0.03, 2.55), approach,
@@ -192,7 +197,60 @@ local function surfaceRamp(folder, collider, plan)
     end
 end
 
+local DOCK=Color3.fromRGB(191,169,235)
+local function chevron(folder,name,origin,material)
+    local tip=origin:PointToWorldSpace(Vector3.new(0,0,-.86))
+    for _,side in ipairs({-1,1}) do
+        local tail=origin:PointToWorldSpace(Vector3.new(side*.97,0,.37))
+        part(folder,name..":"..side,Vector3.new(.23,.018,(tip-tail).Magnitude),
+            CFrame.lookAt((tip+tail)*.5,tip,origin.UpVector),DOCK,material,"Core")
+    end
+end
+
+local function routePlate(folder,name,origin,text,depth)
+    local labelPart=part(folder,name,Vector3.new(7.5,.025,depth),origin,C.graphite,
+        Enum.Material.SmoothPlastic,"Core")
+    dockLabel(labelPart,text,Enum.NormalId.Top,56)
+end
+
+local function survivalRoutes(folder, deck, ramp, landing, side)
+    -- Skip incomplete pairs instead of labeling a missing entrance or an absent landing.
+    if not deck or not ramp then return end
+    local head=deck.CFrame:PointToObjectSpace(ramp.CFrame:PointToWorldSpace(Vector3.new(0,ramp.Size.Y/2,-ramp.Size.Z/2)))
+    local foot=deck.CFrame:PointToObjectSpace(ramp.CFrame:PointToWorldSpace(Vector3.new(0,ramp.Size.Y/2,ramp.Size.Z/2)))
+    if not Plan.survivalRampAligned(deck.Size.Y/2,deck.Size.Z/2,head.Y,head.Z,foot.Z) then return end
+    local endStep=landing and deck.CFrame:PointToObjectSpace(landing.CFrame:PointToWorldSpace(Vector3.new(0,landing.Size.Y/2,0)))
+    local validStairs=endStep and Plan.survivalLandingAligned(deck.Size.X/2,deck.Size.Y/2,endStep.X,endStep.Y,side)
+    local landingZ=validStairs and endStep.Z or 0
+    local g=Plan.survivalMarkers(deck.Size.X,deck.Size.Z,ramp.Size.X,ramp.Size.Z,head.X,landingZ,side)
+    if not g then return end
+    local h=deck.Size.Y/2+.065
+    local t=ramp.Size.Y/2+.067
+    local up=ramp.CFrame*CFrame.new(0,t,g.approach.z)
+    routePlate(folder,"ramp access marker "..side,up,"04 RAMPE  /  UP",2.50)
+    chevron(folder,"ramp ascent chevron "..side,up*CFrame.new(0,.01,-2.8),Enum.Material.SmoothPlastic)
+    local down=deck.CFrame*CFrame.new(g.top.x,h,g.top.z)*CFrame.Angles(0,math.pi,0)
+    routePlate(folder,"deck ramp exit "..side,down,"COUR  /  DOWN RAMP",2.52)
+    chevron(folder,"deck ramp descent arrow "..side,down*CFrame.new(0,.01,-2.9),Enum.Material.SmoothPlastic)
+    for _,edge in ipairs({-1,1}) do
+        -- Thin lane dashes pair with the existing border paint; no light or rail across the ramp.
+        for _,fraction in ipairs({-.29,0,.29}) do
+            part(folder,"ramp lane dash "..side..":"..edge..":"..fraction,Vector3.new(.16,.015,2.4),
+                ramp.CFrame*CFrame.new(edge*g.rampEdge,t,ramp.Size.Z*fraction),DOCK,
+                Enum.Material.SmoothPlastic,"Core")
+        end
+    end
+    if validStairs then
+        local stair=deck.CFrame*CFrame.new(g.stair.x,h,g.stair.z)
+            *CFrame.Angles(0,side*math.pi/2,0)
+        routePlate(folder,"deck stairs exit "..side,stair,"ESCALIER  /  STAIRS",2.65)
+        chevron(folder,"deck stairs direction "..side,stair*CFrame.new(0,.01,-2.87),Enum.Material.SmoothPlastic)
+    end
+end
+
 function Art.decorate(decor, arena)
+    local survival=SurvivalPlan.ENABLED
+    local dockDeck,dockRamp,dockLanding={},{},{}
     local decks = 0
     local steps = 0
     local landings = 0
@@ -203,19 +261,27 @@ function Art.decorate(decor, arena)
                 collider.Size.X, collider.Size.Y, collider.Size.Z)
             if plan then
                 if plan.kind == "DECK" then
-                    surfaceDeck(decor, collider, plan)
+                    surfaceDeck(decor, collider, plan, survival)
+                    dockDeck[plan.side]=collider
                     decks += 1
                 elseif plan.kind == "LANDING" then
                     surfaceLanding(decor, collider, plan)
+                    dockLanding[plan.side]=collider
                     landings += 1
                 elseif plan.kind == "RAMP" then
-                    surfaceRamp(decor, collider, plan)
+                    surfaceRamp(decor, collider, plan, survival)
+                    dockRamp[plan.side]=collider
                     ramps += 1
                 else
-                    surfaceStep(decor, collider, plan)
+                    surfaceStep(decor, collider, plan, survival)
                     steps += 1
                 end
             end
+        end
+    end
+    if survival then
+        for _,side in ipairs({-1,1}) do
+            survivalRoutes(decor,dockDeck[side],dockRamp[side],dockLanding[side],side)
         end
     end
     if decks ~= 2 or steps ~= 10 or landings ~= 2 or ramps ~= 2 then

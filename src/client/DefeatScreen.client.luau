@@ -182,4 +182,5 @@ end
 player.CharacterAdded:Connect(watchCharacter)
 if player.Character then task.defer(watchCharacter, player.Character) end
 Workspace:GetAttributeChangedSignal("NeonMatchPhase"):Connect(update)
+playerGui:GetAttributeChangedSignal("IronYardSpectating"):Connect(update)
 player:GetAttributeChangedSignal(PracticeMode.ATTRIBUTE):Connect(update)

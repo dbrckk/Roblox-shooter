@@ -1,0 +1,131 @@
+{
+  "starter_props": {
+    "arc": {
+      "near": {
+        "size_bytes": 98900,
+        "triangles": 1308,
+        "primitives": 1,
+        "sha256": "51df34d89e1058b4f872182e0c6643136484ec62debb9363f183f9a953eef715",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-start-arc-near-v1.glb",
+        "bounds": [
+          [
+            -0.32800009846687317,
+            -0.2762822210788727,
+            -1.2891089916229248
+          ],
+          [
+            0.32799994945526123,
+            0.6524999737739563,
+            1.963240146636963
+          ]
+        ]
+      },
+      "far": {
+        "size_bytes": 33456,
+        "triangles": 428,
+        "primitives": 1,
+        "sha256": "a362a41a8305d1c39d116adfcbc95bd86e54ff06a1da66d6b1f2b14537984dba",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-start-arc-far-v1.glb",
+        "bounds": [
+          [
+            -0.32800009846687317,
+            -0.2762822210788727,
+            -1.2891089916229248
+          ],
+          [
+            0.32799994945526123,
+            0.6200000047683716,
+            1.963240146636963
+          ]
+        ]
+      }
+    },
+    "veille": {
+      "near": {
+        "size_bytes": 65064,
+        "triangles": 852,
+        "primitives": 1,
+        "sha256": "4558fdeafa05b46bb5d7efe5887bb13b0fa195fb67a4c786c4852192ce674ff7",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-start-veille-near-v1.glb",
+        "bounds": [
+          [
+            -0.3504999876022339,
+            -0.34003835916519165,
+            -0.5866605639457703
+          ],
+          [
+            0.3504999876022339,
+            0.7400000095367432,
+            0.668999969959259
+          ]
+        ]
+      },
+      "far": {
+        "size_bytes": 41688,
+        "triangles": 540,
+        "primitives": 1,
+        "sha256": "cdaf08ee5e3da0655970ddf768683ddadb05219093d58611091d1d4fa21e34e7",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-start-veille-far-v1.glb",
+        "bounds": [
+          [
+            -0.3319999873638153,
+            -0.34003835916519165,
+            -0.5866605639457703
+          ],
+          [
+            0.3319999873638153,
+            0.7400000095367432,
+            0.668999969959259
+          ]
+        ]
+      }
+    },
+    "balise-main": {
+      "near": {
+        "size_bytes": 64240,
+        "triangles": 840,
+        "primitives": 1,
+        "sha256": "3b5f8eb4752b363f01b15e7739b522d2dfcaf190e3de00cad9f284b7900b2f01",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-start-balise-main-near-v1.glb",
+        "bounds": [
+          [
+            -0.37300002574920654,
+            -0.23999999463558197,
+            -0.5300000309944153
+          ],
+          [
+            0.37299996614456177,
+            0.4786691665649414,
+            1.2517082691192627
+          ]
+        ]
+      },
+      "far": {
+        "size_bytes": 38060,
+        "triangles": 488,
+        "primitives": 1,
+        "sha256": "52faec3a08081cbc789c844b0c15812bb72a4fa13aebd998c9a6d6961b1848e7",
+        "atlas_sha256": "8ee2103acfe459ebc8044142c25321abd68d30b4300ad68a2a756be1da50a80c",
+        "file": "TZ-start-balise-main-far-v1.glb",
+        "bounds": [
+          [
+            -0.35500001907348633,
+            -0.23999999463558197,
+            -0.5300000309944153
+          ],
+          [
+            0.35499995946884155,
+            0.4786691665649414,
+            1.2517082691192627
+          ]
+        ]
+      }
+    }
+  },
+  "studio_validated": false
+}

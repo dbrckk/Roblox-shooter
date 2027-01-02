@@ -1,0 +1,52 @@
+{
+  "license": "Original project models and local generated atlas; no third-party inputs.",
+  "source": "tools/blender/generate_terminal_stations.py",
+  "status": "Offline only; no verified Studio import.",
+  "assets": {
+    "AID": {
+      "filename": "TZ-aid-v1.glb",
+      "triangles": 572,
+      "pivot_blender": [
+        0,
+        0,
+        0
+      ],
+      "lens_pivot_blender": [
+        1.42,
+        -0.729,
+        2.616
+      ],
+      "sha256": "9475ded7f91cd9980562494e49a24a9f02cd75f18fef356f299cbd63fefc37d6"
+    },
+    "ARMOR": {
+      "filename": "TZ-armor-v1.glb",
+      "triangles": 660,
+      "pivot_blender": [
+        0,
+        0,
+        0
+      ],
+      "lens_pivot_blender": [
+        -1.4,
+        -0.925,
+        2.36
+      ],
+      "sha256": "08004d375d7fb69ae6ba66b995e124aa5f033c4e8e885047aae377429cecb692"
+    },
+    "SUPPLY": {
+      "filename": "TZ-supply-v1.glb",
+      "triangles": 792,
+      "pivot_blender": [
+        0,
+        0,
+        0
+      ],
+      "lens_pivot_blender": [
+        1.13,
+        -1.003,
+        2.57
+      ],
+      "sha256": "f997dfb67f5933ffbceda86bd218af16400e5f95b7d51b0d52c1d30e91aa6263"
+    }
+  }
+}

@@ -4,6 +4,7 @@ local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+if require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SurvivalPlan")).ENABLED then return end
 local UserInputService = game:GetService("UserInputService")
 local remotes = require(ReplicatedStorage:WaitForChild("Shared")
     :WaitForChild("PrecisionNet")).getRemotes(false)

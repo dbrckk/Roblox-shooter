@@ -4,6 +4,8 @@ local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local SurvivalPlan = require(Shared:WaitForChild("SurvivalPlan"))
+local Muster = require(Shared:WaitForChild("SurvivalMusterPlan"))
 local CatwalkDeckPlan = require(Shared:WaitForChild("CatwalkDeckPlan"))
 local LoadingDeckPlan = require(Shared:WaitForChild("LoadingDeckPlan"))
 local ArenaArt = require(script.Parent:WaitForChild("ArenaArt"))
@@ -232,7 +234,7 @@ local function buildArena(folder)
     spawn.Name = "IRON YARD | Player Spawn"
     spawn.Anchored = true
     spawn.Size = Vector3.new(18, 1, 18)
-    spawn.Position = Vector3.new(0, 0.5, 130)
+    spawn.Position = Vector3.new(Muster.MUSTER.x, 0.5, Muster.MUSTER.z)
     spawn.Neutral = true
     spawn.AllowTeamChangeOnTouch = false
     spawn.Duration = 0 -- server-side shield logic is used instead
@@ -244,6 +246,12 @@ local function buildArena(folder)
 
     local briefing = part(folder, "BRIEFING / rules sign",
         Vector3.new(28, 13, 1), Vector3.new(0, 7, 160), P.dark, Enum.Material.Metal)
+    if SurvivalPlan.ENABLED then
+        local art=require(script.Parent.SurvivalMusterArt)
+        art.board(briefing,SurvivalPlan.TITLE)
+        art.forward(folder)
+        return
+    end
     local signGui = Instance.new("SurfaceGui")
     signGui.Face = Enum.NormalId.Front
     signGui.CanvasSize = Vector2.new(920, 340)
@@ -286,6 +294,14 @@ function MapService.start()
     CoverArt.build(folder)
     IndustrialProps.build(folder)
     IndustrialSceneArt.build(folder)
+    if SurvivalPlan.ENABLED then
+        require(script.Parent.SurvivalGate).build(folder)
+        require(script.Parent.SurvivalStructureArt).rest(folder)
+        require(script.Parent.SurvivalSectorArt).build(folder)
+        require(script.Parent.SurvivalYardPassageArt).build(folder)
+        require(script.Parent.SurvivalRouteArt).build(folder)
+        require(script.Parent.SurvivalHallArt).build(folder)
+    end
     ArenaArt.applyLighting()
 end
 

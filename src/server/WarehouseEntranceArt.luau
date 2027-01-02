@@ -2,6 +2,7 @@
 -- Decoration is never treated as real cover or a traversable entrance.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Plan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WarehouseEntrancePlan"))
+local SurvivalPlan = require(ReplicatedStorage:WaitForChild("Shared").SurvivalPlan)
 local Entrance = {}
 
 local C = {
@@ -136,7 +137,7 @@ function Entrance.decorate(decor, arena)
         Vector3.new(34, 3.0, 0.19),
         CFrame.new(x, y + 0.02, z - 1.31),
         C.slate, Enum.Material.Metal, "Core")
-    signOnFront(board, "IRON YARD", "FREIGHT PROCESSING  /  TERMINAL 01")
+    signOnFront(board, SurvivalPlan.ENABLED and SurvivalPlan.TITLE or "IRON YARD", "FREIGHT PROCESSING  /  TERMINAL 01")
 
     -- Three approach lanes highlight the open route for a first-time player
     -- without turning the decorations into new walkable/collidable geometry.

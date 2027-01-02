@@ -4,6 +4,7 @@
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local SurvivalPlan = require(Shared:WaitForChild("SurvivalPlan"))
 local CatwalkDeckPlan = require(Shared:WaitForChild("CatwalkDeckPlan"))
 local LoadingDeckPlan = require(Shared:WaitForChild("LoadingDeckPlan"))
 local WorldPbr = require(script.Parent:WaitForChild("WorldPbrMaterials"))
@@ -702,14 +703,15 @@ function ArenaArt.build(arena)
     industrialLightFixtures(decor)
     groundWear(decor)
     FreightSurfaceArt.decorate(decor)
-    YardWayfindingArt.decorate(decor)
+    YardWayfindingArt.decorate(decor,SurvivalPlan.ENABLED)
     PerimeterWallArt.decorate(decor, arena)
     silhouettes(decor)
 
+    local yardTitle = SurvivalPlan.ENABLED and SurvivalPlan.TITLE or "IRON YARD"
     poster(decor, "SIGN / west logistics", Vector3.new(-142, 17, 134),
-        Vector3.new(0, 0, -1), "IRON YARD\nWEST FREIGHT", COLOR.olive)
+        Vector3.new(0, 0, -1), yardTitle .. "\nWEST FREIGHT", COLOR.olive)
     poster(decor, "SIGN / east logistics", Vector3.new(142, 17, 134),
-        Vector3.new(0, 0, -1), "IRON YARD\nEAST FREIGHT", COLOR.rust)
+        Vector3.new(0, 0, -1), yardTitle .. "\nEAST FREIGHT", COLOR.rust)
     poster(decor, "SIGN / safety", Vector3.new(0, 15, -169),
         Vector3.new(0, 0, 1), "LOADING ZONE\nAUTHORIZED PERSONNEL", COLOR.orange)
 end

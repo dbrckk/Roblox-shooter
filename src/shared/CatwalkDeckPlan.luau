@@ -95,6 +95,28 @@ function Plan.landing(side)
     return { x = side * 85, y = 10.75, z = -5, width = 5, height = 1.5, depth = 5 }
 end
 
+function Plan.survivalRampAligned(deckHalfHeight,deckHalfDepth,headY,headZ,footZ)
+    return math.abs(headY-deckHalfHeight)<=.18 and math.abs(headZ-deckHalfDepth)<=.6
+        and footZ>headZ+20
+end
+
+function Plan.survivalLandingAligned(deckHalfWidth,deckHalfHeight,localX,localY,side)
+    return math.abs(localX+side*(deckHalfWidth+1))<=.25
+        and math.abs(localY-(deckHalfHeight-1.5))<=.25
+end
+
+-- Offsets from approved physical walking surfaces; no copy of world-space ramp positions.
+function Plan.survivalMarkers(deckWidth,deckDepth,rampWidth,rampDepth,entryX,landingZ,side)
+    if side~=-1 and side~=1 then return nil end
+    if math.abs(entryX)+rampWidth/2>deckWidth/2-1 or math.abs(landingZ)>deckDepth/2-5 then return nil end
+    return {
+        approach={x=0,z=rampDepth/2-4.1},
+        top={x=entryX,z=deckDepth/2-4.4},
+        stair={x=-side*(deckWidth/2-4.4),z=landingZ},
+        rampEdge=rampWidth/2-1,
+    }
+end
+
 function Plan.deckStrips()
     -- Existing railing and drainage guides are built at relative
     -- x = -20, -10, 0, 10, 20. Gaps between six plates respect these.

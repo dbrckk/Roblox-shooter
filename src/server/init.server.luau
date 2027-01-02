@@ -1,3 +1,10 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SurvivalPlan = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SurvivalPlan"))
+if SurvivalPlan.ENABLED then
+	Players.CharacterAutoLoads = false
+	workspace:SetAttribute("IronYardMatchMode","SURVIVAL")
+end
 require(script:WaitForChild("OperatorProfile")).start()
 require(script:WaitForChild("ProfileService")).start()
 -- Initialize DataStore sessions before XP-earning gameplay services.
@@ -6,7 +13,7 @@ ProgressionService.start()
 local CombatAwards = require(script:WaitForChild("CombatAwards"))
 CombatAwards.start()
 local ScoreService = require(script:WaitForChild("ScoreService"))
-ScoreService.start()
+if not SurvivalPlan.ENABLED then ScoreService.start() end
 local MapService = require(script:WaitForChild("MapService"))
 local MovementService = require(script:WaitForChild("MovementService"))
 local WeaponService = require(script:WaitForChild("WeaponService"))
@@ -19,9 +26,18 @@ WeaponAssetLoader.start()
 local VanguardAssetLoader = require(script:WaitForChild("VanguardAssetLoader"))
 VanguardAssetLoader.start()
 local SpawnService = require(script:WaitForChild("SpawnService"))
-SpawnService.start()
+if not SurvivalPlan.ENABLED then SpawnService.start() end
 MovementService.start()
 WeaponService.start()
+if SurvivalPlan.ENABLED then
+    require(script:WaitForChild("SurvivalFittedArt")).apply()
+    local Lighting = game:GetService("Lighting")
+    Lighting.ClockTime = 18.1
+    Lighting.Brightness = 1.65
+    require(script:WaitForChild("SurvivalFixtures")).apply()
+    require(script:WaitForChild("SurvivalService")).start()
+    return
+end
 local BotPerfService = require(script:WaitForChild("BotPerfService"))
 BotPerfService.start()
 local DuelRoom = require(script:WaitForChild("DuelRoom"))

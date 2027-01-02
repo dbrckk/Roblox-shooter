@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tools/blender/**'
+      - 'assets/blender/terminal-zero/**'
       - '.github/workflows/blender-v3-assets.yml'
   workflow_dispatch:
 permissions:
@@ -13,8 +14,55 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Validate committed Terminal Zero character GLBs
+        run: |
+          python3 tools/blender/validate_terminal_breaker.py assets/blender/terminal-zero/TZ-Brise-quai-v1.glb
+          python3 tools/blender/validate_terminal_infected.py assets/blender/terminal-zero
+          python3 tools/blender/validate_terminal_phaser.py assets/blender/terminal-zero/TZ-phaser-v1.glb
+          python3 tools/blender/validate_terminal_objectives.py assets/blender/terminal-zero
+          python3 tools/blender/validate_terminal_objectives.py assets/blender/terminal-zero --stations
+          python3 tools/blender/validate_terminal_objectives.py assets/blender/terminal-zero --modules
+          python3 tools/blender/validate_terminal_survivor.py assets/blender/terminal-zero
+          python3 tools/blender/validate_terminal_starter.py assets/blender/terminal-zero
+          python3 tools/blender/validate_terminal_racks.py assets/blender/terminal-zero
+          python3 tools/blender/validate_terminal_hangar.py assets/blender/terminal-zero
+          python3 tools/blender/validate_terminal_crossings.py assets/blender/terminal-zero
       - name: Install Blender
         run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Bake the Dockbreaker rig from the gameplay pose solver
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/luau-ubuntu.zip" \
+            https://github.com/luau-lang/luau/releases/download/0.744/luau-ubuntu.zip
+          unzip -q "$RUNNER_TEMP/luau-ubuntu.zip" -d "$RUNNER_TEMP/rig-luau"
+          chmod +x "$RUNNER_TEMP/rig-luau/luau"
+          blender -b --factory-startup --threads 2 --python-exit-code 1 \
+            --python tools/blender/rig_terminal_breaker.py -- --no-render \
+            --out "$RUNNER_TEMP/terminal-dockbreaker" --luau "$RUNNER_TEMP/rig-luau/luau"
+          git rev-parse HEAD > "$RUNNER_TEMP/terminal-dockbreaker/REVISION.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terminal-zero-dockbreaker-rig
+          path: ${{ runner.temp }}/terminal-dockbreaker
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Bake the three infected rigs from the gameplay pose solver
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender -b --factory-startup --threads 2 --python-exit-code 1 \
+            --python tools/blender/rig_terminal_infected.py -- --no-render \
+            --out "$RUNNER_TEMP/terminal-infected-rigs" --luau "$RUNNER_TEMP/rig-luau/luau"
+          git rev-parse HEAD > "$RUNNER_TEMP/terminal-infected-rigs/REVISION.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terminal-zero-infected-rigs
+          path: ${{ runner.temp }}/terminal-infected-rigs
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Generate six GLBs
         run: blender -b --factory-startup --python-use-system-env --python-exit-code 1 --python tools/blender/generate_textured_pack_v3.py -- --output-dir "$RUNNER_TEMP/iy-v3"
       - name: Validate GLB package
@@ -52,5 +100,19 @@ jobs:
         with:
           name: iron-yard-v3-pallet-variants
           path: ${{ runner.temp }}/iy-v3-pallets
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Assemble validated Terminal Zero freight pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/blender/package_terminal_studio.py freight \
+            --fitted "$RUNNER_TEMP/iy-v3-fitted" --pallets "$RUNNER_TEMP/iy-v3-pallets" \
+            --revision "$(git rev-parse HEAD)" --out Terminal-Zero-Fret-Studio.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terminal-zero-fret-studio
+          path: Terminal-Zero-Fret-Studio.zip
           if-no-files-found: error
           retention-days: 7
