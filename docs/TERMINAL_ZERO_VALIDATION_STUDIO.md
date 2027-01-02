@@ -295,3 +295,11 @@ affiche un flocon ; près du leurre, un infecté effectivement détourné affich
 une flèche courbe. Vérifier la lisibilité et l’occultation derrière un mur
 dans Studio, l’absence d’icône pendant un avertissement d’attaque, puis sa
 disparition à la sortie du champ, à l’expiration ou à la fin de la vague.
+
+
+**Défenses sous tension** : rétablir les deux relais dans les deux ordres.
+Valider que les prochaines activations passent de 7 à 9 s pour le givre et
+de 5 à 7 s pour le leurre. Le plan et la plaque indiquent la durée nominale
+du poste prêt ; le HUD affiche le temps réel, tronqué si la vague finit.
+Une charge déjà lancée conserve sa durée initiale. La balise d’armure et
+la limite d'une activation par poste et par vague restent inchangées.

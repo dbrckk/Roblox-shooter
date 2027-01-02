@@ -134,12 +134,16 @@ function Art.board(physicalSign,title)
 			local stateText=label(g,"",893,y,197,21,colors.WHITE,15)
 			local function refresh()
 				local state=station.assembly:GetAttribute("TZDefenseState")
-				stateText.Text=state=="READY" and "PRÊT / READY"
+				local seconds=station.assembly:GetAttribute("TZDefenseDuration")
+				stateText.Text=state=="READY" and (seconds and ("PRÊT / READY · %ds"):format(seconds) or "PRÊT / READY")
 					or state=="ACTIVE" and "ACTIF / ACTIVE"
 					or state=="SPENT" and "RECHARGE / SPENT" or "HORS VAGUE / OFF"
 				mark.BackgroundColor3=(state=="ACTIVE" or state=="READY") and tint or colors.FREIGHT
 			end
 			table.insert(bindings,station.assembly:GetAttributeChangedSignal("TZDefenseState"):Connect(refresh))
+			if not station.support then
+				table.insert(bindings,station.assembly:GetAttributeChangedSignal("TZDefenseDuration"):Connect(refresh))
+			end
 			refresh()
 		end
 	end

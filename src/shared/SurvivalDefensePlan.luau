@@ -2,6 +2,11 @@
 local Plan={RADIUS=10,DURATION=7,FACTOR=.62,ACTIVATION=.65}
 Plan.LURE_RADIUS,Plan.LURE_DURATION,Plan.LURE_STOP=16,5,4
 Plan.SUPPORT_RADIUS,Plan.SUPPORT_GAIN,Plan.SUPPORT_DISPLAY=9,18,2
+Plan.GRID_BONUS=2
+function Plan.duration(lure,support,powered)
+	if support then return Plan.SUPPORT_DISPLAY end
+	return (lure and Plan.LURE_DURATION or Plan.DURATION)+(powered and Plan.GRID_BONUS or 0)
+end
 Plan.ZONES={
 	{code="G-01",fr="FRET",en="FREIGHT",spots={{-59,65},{-57,96},{-54,108},{-80,58}}},
 	{code="G-02",fr="RELAIS",en="RELAYS",spots={{58,-64},{54,-92},{62,-118},{81,-64}}},
@@ -56,7 +61,7 @@ function Plan.readNotice(value,now,fr)
 	local kind,untilTime,amount=value:match("^([A-Z]+)|([%d%.]+)|([%d%.]+)$")
 	untilTime,amount=tonumber(untilTime),tonumber(amount)
 	local template=notices[kind]
-	if not template or not untilTime or not amount or untilTime<=now or untilTime-now>8 then return nil end
+	if not template or not untilTime or not amount or untilTime<=now or untilTime-now>Plan.DURATION+Plan.GRID_BONUS then return nil end
 	if kind=="ARMOR" and (amount<=0 or amount>Plan.SUPPORT_GAIN) then return nil end
 	if kind=="TEAM" and (amount<1 or amount>8 or amount%1~=0) then return nil end
 	local remaining=math.ceil(untilTime-now)

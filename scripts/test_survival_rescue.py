@@ -2030,13 +2030,13 @@ do
     local base=#nodes
     Art.defenses(plate,{})
     assert(#nodes==base,"no phantom stations")
-    local state,refresh="OFF",nil
+    local state,duration,refreshPower="OFF",7,nil
+    local refresh
     local assembly={
-        GetAttribute=function(_,key) assert(key=="TZDefenseState"); return state end,
+        GetAttribute=function(_,key) return key=="TZDefenseState" and state or duration end,
         GetAttributeChangedSignal=function(_,key)
-            assert(key=="TZDefenseState")
             return {Connect=function(_,f)
-                refresh=f
+                if key=="TZDefenseState" then refresh=f else refreshPower=f end
                 return {Disconnect=function() disconnects+=1 end}
             end}
         end,
@@ -2055,12 +2055,13 @@ do
     local mountedCount=#nodes
     Art.defenses(plate,mounted)
     assert(#nodes==mountedCount,"duplicated defense markers")
-    state="READY"; refresh(); assert(boardState.Text=="PRÊT / READY")
+    state="READY"; refresh(); assert(boardState.Text=="PRÊT / READY · 7s")
+    duration=9; refreshPower(); assert(boardState.Text=="PRÊT / READY · 9s")
     state="ACTIVE"; refresh(); assert(boardState.Text=="ACTIF / ACTIVE")
     state="SPENT"; refresh(); assert(boardState.Text=="RECHARGE / SPENT")
     state="OFF"; refresh(); assert(boardState.Text=="HORS VAGUE / OFF")
     disposed()
-    assert(disconnects==3)
+    assert(disconnects==4)
     Art.defenses(plate,mounted)
     assert(#nodes==mountedCount,"destroyed board mounted again")
     local arena={}

@@ -7,7 +7,7 @@ local deadline=0
 local lureRay
 local SUPPORT=Color3.fromRGB(143,226,174)
 local LURE=Color3.fromRGB(246,180,90)
-local live=false
+local live,powered=false,false
 local STEEL=Color3.fromRGB(57,73,82)
 local WHITE=Color3.fromRGB(174,217,235)
 local ICE=Color3.fromRGB(125,215,254)
@@ -21,18 +21,30 @@ local function piece(group,name,size,cf,tint)
 	p.Parent=group
 	return p
 end
-local function display(slot,state)
-	if slot.visible==state then return end
+local function display(slot,state,refresh)
+	local duration=Plan.duration(slot.lure,slot.support,powered)
+	if slot.visible==state and not refresh then return end
 	slot.visible=state
 	slot.assembly:SetAttribute("TZDefenseState",state)
 	slot.prompt.Enabled=state=="READY"
 	slot.readout(state=="ACTIVE" and (slot.support and "ARMURE DISTRIBUÉE / ARMOR GRANTED"
 		or slot.lure and "LEURRE ACTIF / LURE ACTIVE" or "GIVRE ACTIF / FROST ACTIVE")
-		or state=="READY" and (slot.support and "+18 ARMURE / ARMOR · 1/VAGUE" or "PRÊT · 1/VAGUE / READY · 1/WAVE")
+		or state=="READY" and (slot.support and "+18 ARMURE / ARMOR · 1/VAGUE" or ("PRÊT / READY · %d s"):format(duration))
 		or state=="SPENT" and "RECHARGE / NEXT WAVE" or "HORS VAGUE / BETWEEN WAVES")
 	for _,mark in ipairs(slot.ring) do
 		mark.Color=state=="ACTIVE" and slot.accent or state=="READY" and WHITE or IDLE
 		mark.Material=state=="ACTIVE" and Enum.Material.Neon or Enum.Material.Metal
+	end
+end
+
+function Defense.setPowered(on)
+	if powered==on then return end
+	powered=on
+	for _,slot in ipairs(slots) do
+		if not slot.support then
+			slot.assembly:SetAttribute("TZDefenseDuration",Plan.duration(slot.lure,false,powered))
+			if slot.visible=="READY" then display(slot,"READY",true) end
+		end
 	end
 end
 
@@ -137,6 +149,9 @@ local function buildSlot(group,zone,center,valid,team,armorCapacity)
 	prompt.MaxActivationDistance,prompt.HoldDuration,prompt.RequiresLineOfSight=8,Plan.ACTIVATION,true
 	prompt.Parent=mast
 	local slot={center=center,field=Plan.new(),ring=ring,readout=readout,prompt=prompt,lure=zone.lure,assembly=assembly,code=zone.code,support=zone.support,accent=accent}
+	if not slot.support then
+		assembly:SetAttribute("TZDefenseDuration",Plan.duration(slot.lure,false,powered))
+	end
 	slots[#slots+1]=slot
 	display(slot,"OFF")
 	local lastEmpty=setmetatable({}, {__mode="k"})
@@ -154,7 +169,7 @@ local function buildSlot(group,zone,center,valid,team,armorCapacity)
 			end
 			return
 		end
-		local duration=zone.support and Plan.SUPPORT_DISPLAY or zone.lure and Plan.LURE_DURATION or nil
+		local duration=Plan.duration(zone.lure,zone.support,powered)
 		if not Plan.activate(field,now,deadline,true,duration) then return end
 		if offers then
 			local gotArmor=false
