@@ -325,3 +325,10 @@ la limite d'une activation par poste et par vague restent inchangées.
    des effets à la fin de la vague.
 5. Conserver les lignes JSON et les captures avec le commit testé. Un instantané
    sans anomalie ne suffit pas à valider le rendu, la navigation ou le mobile.
+
+
+**Silhouettes des défenses** : distinguer sans couleur les deux montants
+verticaux du givre, les deux caissons du leurre et les trois cartouches
+horizontales de l’armure. Les témoins doivent rester lisibles de dos et ne
+briller que pendant l’activation, sans flash. Le script de diagnostic ne doit
+signaler aucune nouvelle collision ou modification d’interaction.

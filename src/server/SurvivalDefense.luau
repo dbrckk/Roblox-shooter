@@ -8,6 +8,7 @@ local lureRay
 local SUPPORT=Color3.fromRGB(143,226,174)
 local LURE=Color3.fromRGB(246,180,90)
 local live,powered=false,false
+local DARK=Color3.fromRGB(28,38,44)
 local STEEL=Color3.fromRGB(57,73,82)
 local WHITE=Color3.fromRGB(174,217,235)
 local ICE=Color3.fromRGB(125,215,254)
@@ -34,6 +35,10 @@ local function display(slot,state,refresh)
 	for _,mark in ipairs(slot.ring) do
 		mark.Color=state=="ACTIVE" and slot.accent or state=="READY" and WHITE or IDLE
 		mark.Material=state=="ACTIVE" and Enum.Material.Neon or Enum.Material.Metal
+	end
+	for _,lens in ipairs(slot.lenses) do
+		lens.Color=(state=="ACTIVE" or state=="READY") and slot.accent or IDLE
+		lens.Material=state=="ACTIVE" and Enum.Material.Neon or Enum.Material.Metal
 	end
 end
 
@@ -117,18 +122,43 @@ local function buildSlot(group,zone,center,valid,team,armorCapacity)
 	local base=piece(assembly,"Defense plinth",Vector3.new(2.4,.33,1.8),CFrame.new(center+Vector3.new(0,.165,0)),STEEL)
 	local mast=piece(assembly,"Defense pillar",Vector3.new(1.48,2.25,1.24),base.CFrame*CFrame.new(0,1.25,0),STEEL)
 	local cap=piece(assembly,"Defense emblem",Vector3.new(2.12,.34,1.48),mast.CFrame*CFrame.new(0,1.2,0),accent)
+	-- Three silhouettes, readable without color. The mantle and prompt stay put.
+	local lenses={}
+	local function detail(name,x,y,z,w,h,d,color)
+		return piece(assembly,name,Vector3.new(w,h,d),mast.CFrame*CFrame.new(x,y,z),color)
+	end
+	local function lens(x,y,z,w,h,d)
+		lenses[#lenses+1]=detail("Defense status lens",x,y,z,w,h,d,accent)
+	end
 	if zone.support then
+		detail("Armor magazine",0,-.07,0,2.52,1.12,1.54,DARK)
 		for i=1,3 do
-			piece(assembly,"Armor stack",Vector3.new(1.76,.14,1.34),
-				mast.CFrame*CFrame.new(0,-.52+i*.29,0),accent)
+			local y=-.60+i*.27
+			detail("Armor cartridge",0,y,0,2.68,.17,1.70,STEEL)
+			lens(0,y,-.87,1.46,.092,.055)
+			lens(0,y,.87,1.46,.092,.055)
 		end
+		detail("Armor handle",0,.66,0,1.47,.15,1.60,STEEL)
 	elseif zone.lure then
 		for _,side in ipairs({-1,1}) do
-			piece(assembly,"Lure resonator",Vector3.new(.23,1.08,.72),
-				mast.CFrame*CFrame.new(side*.97,.42,0),accent)
+			detail("Lure resonator",side*1.08,.44,0,.60,1.22,1.16,DARK)
+			detail("Lure resonator guard",side*1.08,1.06,0,.75,.18,1.28,STEEL)
+			for _,face in ipairs({-1,1}) do
+				lens(side*1.08,.59,face*.60,.29,.49,.055)
+			end
 		end
-		piece(assembly,"Lure housing grille",Vector3.new(1.02,.52,.18),
-			mast.CFrame*CFrame.new(0,.15,-.67),accent)
+		detail("Lure bridge",0,.81,0,2.38,.22,.82,STEEL)
+	else
+		for _,side in ipairs({-1,1}) do
+			detail("Cryo upright",side*.92,.17,0,.32,1.84,1.14,DARK)
+			detail("Cryo intake fin",side*1.13,-.45,0,.46,.32,1.25,STEEL)
+			lens(side*.92,.27,-.595,.13,1.24,.055)
+			lens(side*.92,.27,.595,.13,1.24,.055)
+		end
+		detail("Cryo cross collar",0,.83,0,2.30,.16,.84,STEEL)
+	end
+	for _,side in ipairs({-1,1}) do
+		lens(side*1.07,1.2,0,.055,.12,.89)
 	end
 	local board=piece(assembly,"Defense placard",Vector3.new(5.5,2.0,.22),
 		cap.CFrame*CFrame.new(0,1.12,0),STEEL)
@@ -148,7 +178,7 @@ local function buildSlot(group,zone,center,valid,team,armorCapacity)
 		or zone.lure and "Détourner / Distract" or "Ralentir / Slow"
 	prompt.MaxActivationDistance,prompt.HoldDuration,prompt.RequiresLineOfSight=8,Plan.ACTIVATION,true
 	prompt.Parent=mast
-	local slot={center=center,field=Plan.new(),ring=ring,readout=readout,prompt=prompt,lure=zone.lure,assembly=assembly,code=zone.code,support=zone.support,accent=accent}
+	local slot={center=center,field=Plan.new(),ring=ring,lenses=lenses,readout=readout,prompt=prompt,lure=zone.lure,assembly=assembly,code=zone.code,support=zone.support,accent=accent}
 	if not slot.support then
 		assembly:SetAttribute("TZDefenseDuration",Plan.duration(slot.lure,false,powered))
 	end

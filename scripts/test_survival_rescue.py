@@ -2450,19 +2450,34 @@ do
     assert(#mounted==4 and mounted[1].code=="G-01" and mounted[1].x==-57 and mounted[1].z==96)
     assert(mounted[3].lure and mounted[3].code=="L-01")
     assert(mounted[1].assembly.TZDefenseState=="OFF")
-    assert(#prompts==4 and #parts==58)
+    assert(#prompts==4 and #parts==98)
     assert(mounted[4].support and mounted[4].code=="S-01")
     assert(prompts[3].Name=="LureDefense" and not prompts[3].Enabled)
     assert(prompts[1].Parent.CFrame.Position.X==-57 and not prompts[1].Enabled)
+    local counts,firstLens={},{ }
     for _,p in ipairs(parts) do
         assert(p.Anchored and not p.CanCollide and not p.CanTouch and not p.CanQuery and not p.CastShadow)
+        counts[p.Name]=(counts[p.Name] or 0)+1
+        if p.Name~="Defense perimeter" then
+            local code=p.Parent.Name:sub(1,4)
+            local station
+            for _,m in ipairs(mounted) do if m.code==code then station=m end end
+            assert(station)
+            local pos=p.CFrame.Position
+            assert(math.abs(pos.X-station.x)+p.Size.X/2<=2.75 and math.abs(pos.Z-station.z)+p.Size.Z/2<=1)
+            assert(pos.Y-p.Size.Y/2>=0 and pos.Y+p.Size.Y/2<5)
+            if p.Name=="Defense status lens" and code=="G-01" then firstLens[#firstLens+1]=p end
+        end
     end
+    assert(counts["Cryo upright"]==4 and counts["Lure resonator"]==2 and counts["Armor cartridge"]==3)
+    assert(#firstLens==6 and firstLens[1].Material==Enum.Material.Metal)
     Defense.phase(true,40)
     prompts[1].fire({})
     assert(prompts[1].Enabled and #timers==0)
     prompts[1].fire(player); prompts[1].fire(player)
     assert(not prompts[1].Enabled and prompts[2].Enabled and #timers==1)
     assert(mounted[1].assembly.TZDefenseState=="ACTIVE" and mounted[2].assembly.TZDefenseState=="READY")
+    for _,lens in ipairs(firstLens) do assert(lens.Material==Enum.Material.Neon) end
     assert(Plan.readNotice(player.TZDefenseReceipt,10,true)=="GIVRE ACTIF · 7 s")
     assert(Plan.readNotice(player.TZDefenseReceipt,16,false)=="FROST ACTIVE · 1 s")
     assert(not Plan.readNotice(player.TZDefenseReceipt,17,false))
@@ -2482,6 +2497,7 @@ do
     assert(Defense.speed({speed=10,fracture=true},ice,11,10)==10)
     assert(Defense.speed({speed=10,shockwave=true},ice,11,10)==10)
     timers[1]()
+    for _,lens in ipairs(firstLens) do assert(lens.Material==Enum.Material.Metal) end
     assert(labels[1]:find("RECHARGE") and not prompts[1].Enabled)
     Defense.phase(false)
     assert(Defense.speed(enemy,ice,11,10)==10)
