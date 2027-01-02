@@ -2350,6 +2350,80 @@ do
 end
 print("PASS: relay landmarks are four-sided, passive, bounded and reflect both activation orders and resets")
 '''
+defense_src=(root / "src/server/SurvivalDefense.luau").read_text(encoding="utf-8")
+defense_body=defense_src[defense_src.index("local Defense={}"):].rstrip()
+program += r'''
+do
+    local Plan=require("../src/shared/SurvivalDefensePlan")
+    local vector
+    local mt={__add=function(a,b) return vector(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end,
+        __sub=function(a,b) return vector(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end,
+        __mul=function(a,n) return vector(a.X*n,a.Y*n,a.Z*n) end}
+    vector=function(x,y,z) return setmetatable({X=x,Y=y,Z=z},mt) end
+    local cf
+    local cfmeta={__mul=function(a,b) return cf(a.Position+b.Position) end}
+    cf=function(a,b,c) return setmetatable({Position=type(a)=="table" and a or vector(a,b,c)},cfmeta) end
+    local enum=setmetatable({},{__index=function(_,k) return k end})
+    local Enum={Material=enum,RaycastFilterType=enum}
+    local Color3,Vector3,CFrame={fromRGB=function(...) return {...} end},{new=vector},{new=cf,lookAt=cf}
+    local parts,prompts,labels,timers={},{},{},{}
+    local now=10
+    local function new(class)
+        local p={SetAttribute=function(self,k,v) self[k]=v end}
+        if class=="Part" then parts[#parts+1]=p end
+        if class=="ProximityPrompt" then
+            p.Triggered={Connect=function(_,f) p.fire=f end}
+            prompts[#prompts+1]=p
+        end
+        return p
+    end
+    local Instance={new=new}
+    local RaycastParams,OverlapParams={new=function() return {} end},{new=function() return {} end}
+    local workspace={Raycast=function() return {Position=vector(0,0,0),Instance={Name="TERMINAL / floor"}} end,
+        GetPartBoundsInBox=function(_,c) return c.Position.X==-59 and {true} or {} end,
+        GetServerTimeNow=function() return now end}
+    local Signs={plate=function()
+        local index=#labels+1; labels[index]=""
+        return function(copy) labels[index]=copy end
+    end}
+    local task={delay=function(_,f) timers[#timers+1]=f end}
+    local Defense=(function()
+''' + defense_body + r'''
+    end)()
+    local player={}
+    Defense.build({},function(p) return p==player end)
+    assert(#prompts==2 and #parts==32)
+    assert(prompts[1].Parent.CFrame.Position.X==-57 and not prompts[1].Enabled)
+    for _,p in ipairs(parts) do
+        assert(p.Anchored and not p.CanCollide and not p.CanTouch and not p.CanQuery and not p.CastShadow)
+    end
+    Defense.phase(true,40)
+    prompts[1].fire({})
+    assert(prompts[1].Enabled and #timers==0)
+    prompts[1].fire(player); prompts[1].fire(player)
+    assert(not prompts[1].Enabled and prompts[2].Enabled and #timers==1)
+    local enemy={speed=10}
+    local ice=vector(-57,3,96)
+    assert(Defense.speed(enemy,ice,16.9,7.2)==6.2)
+    assert(Defense.speed(enemy,ice,16.9,5)==5 and Defense.speed(enemy,ice,17,7.2)==7.2)
+    assert(Defense.speed(enemy,vector(-57,12,96),11,10)==10)
+    assert(Defense.speed(enemy,vector(-46,3,96),11,10)==10)
+    assert(Defense.speed({speed=10,fracture=true},ice,11,10)==10)
+    assert(Defense.speed({speed=10,shockwave=true},ice,11,10)==10)
+    timers[1]()
+    assert(labels[1]:find("RECHARGE") and not prompts[1].Enabled)
+    Defense.phase(false)
+    assert(Defense.speed(enemy,ice,11,10)==10)
+    now=20
+    Defense.phase(true,21)
+    prompts[1].fire(player); timers[1]()
+    assert(labels[1]:find("GIVRE ACTIF") and Defense.speed(enemy,ice,21,10)==10)
+    now=21
+    prompts[2].fire(player)
+    assert(#timers==2,"no charge used at deadline")
+end
+print("PASS: cryo defenses skip occupied terrain, validate player, enforce one use, bound slow and expire at wave end")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")

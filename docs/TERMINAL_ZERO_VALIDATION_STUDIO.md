@@ -238,3 +238,17 @@ Partir du point de ralliement : les chevrons bleus « 03 » longent les deux cô
 centre du cercle, le titre HUD et la flèche. Tous doivent cesser d’inviter
 à armer. Une balise déjà armée doit continuer de guider les retardataires
 jusqu’à la fin de la fenêtre.
+
+### Défenses G-01 et G-02
+
+- Au lancement, vérifier `TZDefenseStations=2` et repérer le champ de
+  la cour du fret et celui de la cour des relais. Le cercle peint correspond
+  à un rayon de 10 studs sur le sol et n’ajoute aucune collision.
+- Pendant une vague, tenir la commande tactile d’activation : champ gratuit,
+  une utilisation par station pour toute l’équipe. Pendant 7 s au maximum
+  les infectés ordinaires dans le cercle sont ralentis de 38 %. Aucun
+  dégât, aucune gêne pour les joueurs, aucun cumul avec le ralentissement
+  des tirs Cryogivre et aucun effet du champ sur les boss.
+- Traverser la limite du cercle, essayer en hauteur et activer à deux en même
+  temps. Vérifier la réactivation dès la vague suivante et l’arrêt à la fin
+  de la vague, même si les 7 s ne sont pas écoulées.

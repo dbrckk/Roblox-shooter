@@ -27,6 +27,7 @@ local Replay = require(script.Parent.SurvivalReplay)
 local Shockwave = require(script.Parent.SurvivalShockwave)
 local Fracture = require(script.Parent.SurvivalFracture)
 local Supply = require(Shared.SurvivalFieldSupply)
+local Defense = require(script.Parent.SurvivalDefense)
 local Drops = require(script.Parent.SurvivalFieldDrops)
 local Rig = require(script.Parent.SurvivalRig)
 local CrewArt = require(script.Parent.SurvivalCrewArt)
@@ -73,6 +74,7 @@ local function status(phase, detail, wave, left, untilTime, reason)
 	workspace:SetAttribute("IYSurvivalDeadline",untilTime or 0)
 	workspace:SetAttribute("IYSurvivalStage",detail)
 	workspace:SetAttribute("NeonMatchPhase",phase)
+	Defense.phase(detail=="WAVE",untilTime)
 end
 
 local function living()
@@ -306,6 +308,7 @@ end
 local function updateEnemy(enemy, team, now)
 	local spec = enemy.spec
 	local speed = Modules.slowedSpeed(spec.speed,now,enemy.model:GetAttribute("IYFrostUntil"))
+	speed=Defense.speed(spec,enemy.root.Position,now,speed)
 	if enemy.humanoid.WalkSpeed~=speed then enemy.humanoid.WalkSpeed=speed end
 	local best, distance, locked, current, currentDistance = nil, math.huge, nil, nil, math.huge
 	for _, t in ipairs(team) do
@@ -1002,6 +1005,7 @@ function Service.start()
 	createStations()
 	createKitRacks()
 	createRelays()
+	Defense.build(workspace:FindFirstChild("NeonStrikeArena"),validInteraction)
 	refreshPower()
 	createEvacuation()
 	Players.PlayerAdded:Connect(registerJoin)
@@ -1086,6 +1090,7 @@ function Service.start()
 				local ok, failure, left, boss
 				if #team > 0 then
 					ok,failure,left,boss = runWave(wave,Plan.forWave(wave,#team))
+					Defense.phase(false)
 				else
 					failure = "TEAM_DOWN"
 				end
