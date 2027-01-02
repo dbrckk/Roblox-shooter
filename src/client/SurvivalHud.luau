@@ -3,6 +3,7 @@ local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 
 local Players=game:GetService("Players")
 local EvacView=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalEvacView)
+local StayVote=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalStayVote)
 local FirstRun=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalFirstRunHints)
 local WatchPlan=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalWatchPlan)
 local HordeFront=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalHordeFront)
@@ -246,6 +247,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 					label.Text ..= "\n"..cueText
 				elseif supplyNotice then
 					label.Text ..= "\n" .. supplyNotice
+				elseif EvacView.continued(workspace:GetAttribute(EvacView.STAY_RECEIPT),wave,now) then
+					label.Text ..= fr and "\nPOURSUITE CONFIRMÉE" or "\nCONTINUATION CONFIRMED"
 				elseif goalText and (not pattern or time>=7 or wave==mission.goal) then
 					label.Text ..= "\n" .. goalText .. (" · %d pts"):format(points)
 				elseif pattern then
@@ -336,28 +339,29 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 				local resident=hum~=nil and hum.Health>0 and localPlayer:GetAttribute("IYSurvivalMember")==true
 					and not (character and character:GetAttribute("IYSurvivalDowned")==true)
 				local token=workspace:GetAttribute("TZStayToken")
-				if resident and not armed and time>0 and type(token)=="number"
+				local solo=alive==1
+				local stayingUntil=workspace:GetAttribute("TZStayHoldUntil")
+				local confirmed=type(token)=="number" and localPlayer:GetAttribute("TZStayVote")==token
+				if resident and not armed and time>0 and alive>0 and type(token)=="number"
+					and (confirmed or StayVote.canStart(now,deadline))
 					and game:GetService("ReplicatedStorage"):FindFirstChild("SurvivalStayVote") then
-					local count=workspace:GetAttribute("TZStayReady") or 0
-					local confirmed=localPlayer:GetAttribute("TZStayVote")==token
-					local staysUntil=workspace:GetAttribute("TZStayHoldUntil")
-					if confirmed and type(staysUntil)=="number" then
-						stay.Text=fr and "VAGUE SUIVANTE · ANNULER" or "NEXT WAVE · UNDO"
-					elseif confirmed then
-						stay.Text=(fr and "ANNULER LE VOTE · %d/%d" or "UNDO VOTE · %d/%d"):format(count,alive)
-					else
-						stay.Text=(fr and "RESTER · %d/%d" or "STAY · %d/%d"):format(count,alive)
-					end
+					stay.Text=EvacView.stayLabel(solo,confirmed,workspace:GetAttribute("TZStayReady") or 0,alive,
+						stayingUntil,now,wave+Plan.EVACUATION_INTERVAL,fr)
 					stay.Visible=true
 				end
 				local instruction
 				if not resident then
 					instruction = waitLine or (fr and "EXTRACTION DES SURVIVANTS" or "SURVIVORS EXTRACTING")
-				elseif not armed and purchaseNotice then
-					instruction = purchaseNotice
+				elseif not armed and not EvacView.canArm(now,deadline,Plan.EVACUATION_HOLD) then
+					instruction = fr and "TROP TARD POUR ARMER LA BALISE" or "TOO LATE TO ARM THE BEACON"
 				elseif not armed then
-					instruction = inside and (fr and "ACTIVEZ LA BALISE" or "ACTIVATE THE BEACON")
-						or (fr and "REJOIGNEZ LA BALISE AU DÉPART" or "REACH THE BEACON AT SPAWN")
+					if inside then
+						instruction = solo and (fr and "MAINTIENS LA BALISE, PUIS RESTE DANS LE CERCLE"
+							or "HOLD THE BEACON, THEN STAY IN THE ZONE")
+							or (fr and "ACTIVEZ LA BALISE, PUIS REGROUPEZ-VOUS" or "ARM THE BEACON, THEN GROUP UP")
+					else
+						instruction=fr and "POUR SORTIR : REJOIGNEZ LA BALISE" or "TO LEAVE: REACH THE BEACON"
+					end
 				elseif not inside then
 					instruction = fr and "ENTREZ DANS LE CERCLE" or "STEP INTO THE ZONE"
 				elseif ready < alive then
@@ -374,9 +378,13 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 				else
 					instruction = fr and "RESTEZ DANS LE CERCLE" or "HOLD IN THE ZONE"
 				end
-				local title=armed and "EXTRACTION" or (fr and "EXTRAIRE OU RESTER" or "EXTRACT OR STAY")
-				label.Text = title
-					.. (" · %d/%d · %ds\n"):format(ready,alive,time) .. instruction
+				local title=armed and "EXTRACTION" or (fr and "EXTRAIRE OU CONTINUER" or "EXTRACT OR CONTINUE")
+				local mission=not armed and Mission.decode(workspace:GetAttribute(Mission.ATTRIBUTE))
+				if solo and mission and mission.goal>wave then
+					title=(fr and "EXTRACTION V%d · OBJECTIF V%d" or "EXTRACT W%d · GOAL W%d"):format(wave,mission.goal)
+				end
+				local tally=solo and "" or (" · %d/%d"):format(ready,alive)
+				label.Text = title..tally..(" · %ds\n"):format(time)..instruction
 			elseif stage == "EXTRACTED" then
 				label.TextColor3 = Color3.fromRGB(164,245,219)
 				local best=localPlayer:GetAttribute("IYSurvivalBestExtraction") or 0

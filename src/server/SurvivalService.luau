@@ -794,7 +794,7 @@ local function createEvacuation()
 	showEvacMarkers("OFF")
 	evacPrompt = Instance.new("ProximityPrompt")
 	evacPrompt.Name,evacPrompt.ObjectText = "ArmExtraction","BALISE / EXTRACTION BEACON"
-	evacPrompt.ActionText,evacPrompt.HoldDuration = "Activer / Activate",.60
+	evacPrompt.ActionText,evacPrompt.HoldDuration = "Extraire / Extract",EvacView.ARM_HOLD
 	evacPrompt.MaxActivationDistance,evacPrompt.Enabled = Plan.EVACUATION_RADIUS,false
 	local mount = Instance.new("Attachment")
 	mount.Name = "BeaconPromptMount"
@@ -802,8 +802,9 @@ local function createEvacuation()
 	mount.Parent = evacPad
 	evacPrompt.Parent = mount
 	evacPrompt.Triggered:Connect(function(player)
-		if not evacDeadline or evacArmed or workspace:GetServerTimeNow() >= evacDeadline
-			or workspace:GetAttribute("IYSurvivalStage") ~= "EXTRACT" then return end
+		local now=workspace:GetServerTimeNow()
+		if evacArmed or workspace:GetAttribute("IYSurvivalStage")~="EXTRACT"
+			or not EvacView.canArm(now,evacDeadline,Plan.EVACUATION_HOLD) then return end
 		for _, t in ipairs(living()) do
 			if t.player == player and inEvacuation(t.root) then
 				evacArmed = true
@@ -812,7 +813,7 @@ local function createEvacuation()
 				evacPad.Transparency = .36
 				showEvacMarkers("ARMED")
 				workspace:SetAttribute("IYSurvivalEvacArmed",true)
-				workspace:SetAttribute("TZExtractArmedAt",workspace:GetServerTimeNow())
+				workspace:SetAttribute("TZExtractArmedAt",now)
 				return
 			end
 		end
@@ -822,6 +823,7 @@ end
 
 local function offerEvacuation(wave)
 	workspace:SetAttribute("TZEvacConfirmedAt",nil)
+	workspace:SetAttribute(EvacView.STAY_RECEIPT,nil)
 	workspace:SetAttribute("TZEvacRoster",nil)
 	local teamAtStart = living()
 	local farthest = 0
@@ -864,11 +866,20 @@ local function offerEvacuation(wave)
 		lastPresent,lastTotal=present,#team
 		workspace:SetAttribute("IYSurvivalEvacReady",present)
 		workspace:SetAttribute("IYSurvivalEvacTotal",#team)
-		if not evacArmed and updateStayVote(team,workspace:GetServerTimeNow()) then stayed=true; break end
+		local now=workspace:GetServerTimeNow()
+		if not evacArmed then
+			if updateStayVote(team,now) then
+				stayed=true
+				workspace:SetAttribute(EvacView.STAY_RECEIPT,EvacView.stayReceipt(wave+1,now))
+				break
+			end
+			local armable=EvacView.canArm(now,deadline,Plan.EVACUATION_HOLD)
+			if evacPrompt.Enabled~=armable then evacPrompt.Enabled=armable end
+		end
 		if since and not Plan.sameEvacuationTeam(team,holdingTeam,holdingCount) then since = nil end
 		local previous = since
 		since,evacuated = Plan.evacuationStep(evacArmed,present,#team,
-			workspace:GetServerTimeNow(),since,deadline)
+			now,since,deadline)
 		if since and not previous then
 			table.clear(holdingTeam)
 			holdingCount = #team
@@ -1001,6 +1012,7 @@ function Service.start()
 					lastEvacOutcome,lastEvacWave="NONE",0
 					workspace:SetAttribute(Debrief.ATTRIBUTE,nil)
 					workspace:SetAttribute("TZGridPulse",nil)
+					workspace:SetAttribute(EvacView.STAY_RECEIPT,nil)
 					refreshPower()
 					if not deployFirstWave(preset and preset.minimum) then
 						-- Character loading is not a loss or a record event.

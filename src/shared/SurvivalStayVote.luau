@@ -11,8 +11,13 @@ function Vote.open(state,now,armed)
 	return state~=nil and not armed and now<state.deadline
 end
 
+function Vote.canStart(now,deadline)
+	return type(deadline)=="number" and now+Vote.CONFIRM<deadline
+end
+
 function Vote.toggle(state,team,player,token,wanted,now,armed)
 	if not Vote.open(state,now,armed) or token~=state.token or type(wanted)~="boolean"
+		or (wanted and not Vote.canStart(now,state.deadline))
 		or now<(state.lastAt[player] or -math.huge)+Vote.RETRY then return false end
 	for _,member in ipairs(team) do
 		if member.player==player and member.character then
@@ -42,6 +47,7 @@ function Vote.evaluate(state,team,now,armed)
 	if not same or count~=#team then state.since=nil end
 	if count==#team then state.since=state.since or now end
 	local deadline=state.since and state.since+Vote.CONFIRM
+	if deadline and deadline>=state.deadline then deadline=nil end
 	return count,deadline,deadline~=nil and now>=deadline
 end
 

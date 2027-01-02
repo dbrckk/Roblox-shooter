@@ -4,6 +4,36 @@ View.STEPS=12
 View.CONFIRM_SECONDS=1.6
 View.DISTANCE=82
 
+View.ARM_HOLD=.60
+View.STAY_RECEIPT="TZStayResolved"
+function View.canArm(now,deadline,zoneHold)
+	return type(deadline)=="number" and now+zoneHold<deadline
+end
+
+function View.stayReceipt(wave,now)
+	return ("%d,%.3f"):format(wave,now)
+end
+
+function View.continued(raw,wave,now)
+	if type(raw)~="string" or #raw>42 then return false end
+	local nextWave,at=raw:match("^(%d+),(%d+%.%d+)$")
+	at=tonumber(at)
+	return at~=nil and tonumber(nextWave)==wave and at<=now+.002 and now-at<4
+end
+
+function View.stayLabel(solo,confirmed,ready,alive,hold,now,nextWindow,fr)
+	if confirmed and type(hold)=="number" then
+		local left=math.max(0,math.ceil((hold-now)*10)/10)
+		return (fr and "CONTINUER DANS %.1fs · ANNULER" or "CONTINUE IN %.1fs · UNDO"):format(left)
+	end
+	if solo then
+		if confirmed then return fr and "ANNULER LA POURSUITE" or "CANCEL CONTINUING" end
+		return (fr and "CONTINUER · EXTRACTION V%d" or "CONTINUE · EXTRACTION W%d"):format(nextWindow)
+	end
+	return (confirmed and (fr and "ANNULER LE VOTE · %d/%d" or "UNDO VOTE · %d/%d")
+		or (fr and "VOTER POUR CONTINUER · %d/%d" or "VOTE TO CONTINUE · %d/%d")):format(ready,alive)
+end
+
 function View.encode(statuses)
 	local ids={}
 	for id in pairs(statuses) do table.insert(ids,id) end
