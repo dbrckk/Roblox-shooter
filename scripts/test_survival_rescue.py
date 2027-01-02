@@ -65,6 +65,51 @@ do
     assert(Pose.advance("PHASER",0,0,.1)==0 and Pose.advance("SPRINTER",0,18,.1)>Pose.advance("BRUISER",0,18,.1))
 end
 print("PASS: class-specific strides, asymmetric Phaser, bounded warning hold, recovery and reduced motion")
+do
+    local Coach=require("../src/shared/SurvivalFirstRunHints")
+    local function context(opts)
+        return setmetatable(opts,{__index={stage="PREPARE",wave=1,now=100,playing=true,
+            best=0,records="SAVED",bonus=0}})
+    end
+    local guide=Coach.new()
+    assert(Coach.step(guide,context({records="LOADING"}))==nil and not guide.eligible)
+    assert(Coach.step(guide,context({playing=false}))==nil and not guide.eligible)
+    assert(Coach.step(guide,context({}))=="MOVE")
+    local wave=context({stage="WAVE",now=108})
+    assert(Coach.step(guide,wave)=="FIRE")
+    wave.loaded,wave.capacity=4,24
+    assert(Coach.step(guide,wave)=="RELOAD")
+    wave.hit=true
+    wave.suppressed=true
+    assert(Coach.step(guide,wave)==nil)
+    wave.suppressed=false
+    assert(Coach.step(guide,wave)=="RELOAD")
+    wave.reloading=true
+    assert(Coach.step(guide,wave)==nil)
+    wave.now,wave.reloading,wave.loaded=112,false,2
+    assert(Coach.step(guide,wave)==nil,"don't re-teach a confirmed reload")
+    local nextWave=context({wave=2,now=122,cleared=1,best=1,bonus=60,freeModule=true})
+    assert(Coach.step(guide,nextWave)=="CHOOSE_MODULE")
+    nextWave.freeModule=false
+    assert(Coach.step(guide,nextWave)=="FIRST_PAYOUT")
+    nextWave.stage="WAVE"
+    assert(Coach.step(guide,nextWave)==nil and guide.done)
+    assert(Coach.step(guide,context({}))==nil,"never restart during a replay")
+    local old=Coach.new()
+    assert(Coach.step(old,context({best=8}))==nil and old.done)
+    local preset=Coach.new()
+    assert(Coach.step(preset,context({scenario=true}))==nil and preset.done)
+    local first=Coach.new()
+    local live=context({stage="WAVE",now=111})
+    assert(Coach.step(first,live)=="FIRE")
+    live.now=121
+    assert(Coach.step(first,live)==nil,"don't nag indefinitely when the player is exploring")
+    assert(Coach.input("Gamepad2",true)=="PAD" and Coach.input("Touch",false)=="TOUCH")
+    assert(Coach.input("None",true)=="TOUCH" and Coach.input("MouseMovement",true)=="MOUSE")
+    assert(Coach.text("RELOAD","TOUCH",true):find("RLD",1,true))
+    assert(Coach.text("CHOOSE_MODULE","PAD",false,60):find("+60 PTS",1,true))
+end
+print("PASS: optional first-wave coaching, actual device labels and no repeat on replay")
 local AudioPlan=require("../src/shared/SurvivalAudioPlan")
 local stamp,played=AudioPlan.take(10,nil,10.2,true)
 assert(stamp==10 and played)

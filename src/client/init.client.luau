@@ -1508,6 +1508,12 @@ remotes.WeaponFeedback.OnClientEvent:Connect(function(message)
                 playerGui:SetAttribute(PracticeMode.IMPACT_ATTRIBUTE,PracticeMode.packImpact(message))
             end
             hud:showHitFeedback(message)
+            if workspace:GetAttribute("IronYardMatchMode")=="SURVIVAL"
+                and workspace:GetAttribute("IYSurvivalStage")=="WAVE"
+                and workspace:GetAttribute("IYSurvivalWave")==1
+                and playerGui:GetAttribute("TZOnboardingHit")~=true then
+                playerGui:SetAttribute("TZOnboardingHit",true)
+            end
             -- Confirmed hit verdict only: predicted shots never vibrate as hits.
             ControllerHaptics.hit(message.headshot == true, message.killed == true)
             if typeof(message.hitPosition) == "Vector3" then
@@ -2225,7 +2231,7 @@ if SurvivalPlan.ENABLED then
                 return
             end
         end
-    end)
+    end,function() return ammoByWeapon[currentWeaponId] end)
     require(script:WaitForChild("SurvivalEnemyAnimation"))()
     require(script:WaitForChild("SurvivalRescuePresentation"))(gui,player)
     require(script:WaitForChild("SurvivalEvacPresentation"))(gui,player)

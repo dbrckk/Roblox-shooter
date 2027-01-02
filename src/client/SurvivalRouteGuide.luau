@@ -172,6 +172,10 @@ return function(parent,player)
 					end
 					notice=GridView.notice(goal,energized,mask,open,routeable)
 				end
+				local firstCue=parent:GetAttribute("TZFirstRunCue")
+				if goal=="RELAY" and not notice and (firstCue=="MOVE" or firstCue=="FIRE") then
+					target=nil
+				end
 				if goal=="EXTRACT" and target and workspace:GetAttribute("IYSurvivalEvacArmed")==true then
 					local delta=root.Position-target.Position
 					if Plan.evacuationContains(delta.X,delta.Y,delta.Z) then target=nil end

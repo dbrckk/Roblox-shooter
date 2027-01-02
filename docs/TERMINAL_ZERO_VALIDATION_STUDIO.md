@@ -127,3 +127,10 @@ Vérifier quatre états distincts dans le scénario `EXTRACTION` : **balise à a
 Dans `ASSAULT`, rétablir les relais dans les deux ordres. Au premier, vérifier la confirmation **Relais A/B rétabli** et la direction du relais restant quand aucun soin ou secours n’est prioritaire. Au second, le résumé annonce le passage nord s’il est réellement ouvert, sinon seulement le réseau rétabli et les nouveaux prix. La flèche de porte ne doit pas viser au travers d’un mur, depuis la passerelle ou trop loin.
 
 Regarder les deux bords du seuil : les balises au sol s’allument depuis la porte en s’éloignant, ou d’un seul coup avec Mouvement réduit. Elles ne s’affichent que sur un sol proche du niveau du quai. Les traverser librement des deux côtés. Relancer avec un joueur dans la baie : le signal au sol doit s’éteindre même si la fermeture physique attend que le seuil soit libre. Vérifier également l’absence de signal sur une carte sans passage compatible.
+
+
+### Première partie, sans fenêtre de tutoriel
+
+Partir d’une partie naturelle, sans attribut de scénario Studio et avec un record de zéro. Vérifier la consigne de déplacement au compte à rebours, le rappel de tir au début de la vague 1, puis le rappel de rechargement uniquement quand le chargeur réellement confirmé est bas. Il disparaît dès que le serveur confirme un rechargement. Comparer écran tactile (FIRE/RLD), clavier-souris et manette (RT/R2 et X/Carré). Aucune de ces consignes ne doit recouvrir des commandes ou remplacer un signal urgent.
+
+Après la première vague, vérifier que le bonus affiché correspond aux points réellement versés et que le module est annoncé seulement tant qu’il est proposé. Aucun clic n’est nécessaire pour continuer. Les joueurs avec un record existant, les scénarios préparés et une relance après la première manche ne doivent pas refaire le tutoriel.

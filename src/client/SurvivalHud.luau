@@ -3,6 +3,8 @@ local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 
 local Players=game:GetService("Players")
 local EvacView=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalEvacView)
+local FirstRun=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalFirstRunHints)
+local UserInputService=game:GetService("UserInputService")
 
 local function missingName(roster,ownId)
 	local ids=EvacView.missing(roster,ownId)
@@ -20,7 +22,7 @@ end
 
 local Modules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalModules)
 
-return function(parent, localPlayer, cycleKit)
+return function(parent, localPlayer, cycleKit, readAmmo)
 	local label = Instance.new("TextLabel")
 	label.Name = "SurvivalStatus"
 	label.AnchorPoint = Vector2.new(.5,0)
@@ -43,6 +45,8 @@ return function(parent, localPlayer, cycleKit)
 	label.Parent = parent
 
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
+	local firstRun=FirstRun.new()
+	local shownCue
 
 	local fr = string.sub(string.lower(localPlayer.LocaleId),1,2) == "fr"
 	local loadout = Instance.new("TextButton")
@@ -116,6 +120,29 @@ return function(parent, localPlayer, cycleKit)
 				if kind=="AID" then supplyNotice=(fr and "TROUSSE PARTAGÉE · +%g PV" or "SHARED MEDKIT · +%g HP"):format(n)
 				elseif kind=="ARMOR" then supplyNotice=(fr and "PLAQUE PARTAGÉE · +%g ARMURE" or "SHARED PLATE · +%g ARMOR"):format(n) end
 			end
+			local cue,urgentFirst
+			if not firstRun.done then
+				local c=localPlayer.Character
+				local h=c and c:FindFirstChildOfClass("Humanoid")
+				local playing=localPlayer:GetAttribute("IYSurvivalMember")==true and h and h.Health>0
+					and c:GetAttribute("IYSurvivalDowned")~=true
+				local ammo=readAmmo and readAmmo()
+				urgentFirst=playing and time<=12 and stage=="WAVE"
+				cue=FirstRun.step(firstRun,{
+					stage=stage,wave=wave,now=now,playing=playing,best=record,records=recordState,
+					scenario=workspace:GetAttribute("IYStudioScenarioActive")~=nil,
+					cleared=localPlayer:GetAttribute("IYSurvivalLastClearedWave"),bonus=waveAward,
+					freeModule=localPlayer:GetAttribute("IYSurvivalModuleOfferWave")==wave
+						and localPlayer:GetAttribute("IYSurvivalModuleOffer")~=nil
+						and not localPlayer:GetAttribute("IYSurvivalModule"),
+					hit=playerGui:GetAttribute("TZOnboardingHit")==true,
+					loaded=ammo and ammo.loaded,capacity=ammo and ammo.capacity,reloading=ammo and ammo.reloading,
+					suppressed=urgentFirst or supplyNotice~=nil,
+				})
+			end
+			local cueText=cue and FirstRun.text(cue,FirstRun.input(UserInputService:GetLastInputType().Name,
+				UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled),fr,waveAward)
+			if cue~=shownCue then shownCue=cue; parent:SetAttribute("TZFirstRunCue",cue) end
 			label.TextColor3 = colors[stage] or colors.WAVE
 			stay.Visible=false
 			if stage == "DEPLOY" then
@@ -129,9 +156,8 @@ return function(parent, localPlayer, cycleKit)
 				else
 					label.Text = (fr and "VAGUE %d DANS %ds" or "WAVE %d IN %ds"):format(wave,time)
 				end
-				if wave == 1 and localPlayer:GetAttribute("IYSurvivalMember") == true then
-					label.Text ..= fr and "\nTenez le terminal · Le repère indique les relais"
-						or "\nHold the terminal · Follow the relay marker"
+				if cueText then
+					label.Text ..= "\n"..cueText
 				elseif supplyNotice then
 					label.Text ..= "\n" .. supplyNotice
 				elseif pattern then
@@ -159,13 +185,13 @@ return function(parent, localPlayer, cycleKit)
 					elseif surge then label.TextColor3 = Color3.fromRGB(255,176,132) end
 					local hintUntil = playerGui:GetAttribute("IYSurvivalKitHintUntil") or 0
 					local hint = playerGui:GetAttribute("IYSurvivalKitHint")
-					local line = os.clock() < hintUntil and type(hint) == "string" and hint or kit
+					local line = os.clock() < hintUntil and type(hint) == "string" and hint or cueText or kit
 					local reviveUntil = localPlayer:GetAttribute("IYSurvivalReviveNoticeUntil") or 0
 					local rescueUntil = localPlayer:GetAttribute("IYSurvivalRescueNoticeUntil") or 0
 					local module = Modules.CARDS[localPlayer:GetAttribute("IYSurvivalModule")]
 					local pair=Modules.loadout(localPlayer)
 					local build=pair and Modules.BUILDS[pair]
-					if os.clock()>=hintUntil then
+					if os.clock()>=hintUntil and not cueText then
 						if build then line ..= " · " .. (fr and build.fr or build.en)
 						elseif module then line ..= " · " .. (fr and module.fr or module.en) end
 					end
