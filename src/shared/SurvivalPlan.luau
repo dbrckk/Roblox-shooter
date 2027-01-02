@@ -142,6 +142,19 @@ function Plan.reward(kind)
 end
 Plan.BLEEDOUT = 18
 Plan.RESCUE_REACH = 8.5
+Plan.DEPLOY_SHIELD_SECONDS = 3
+Plan.DEPLOY_SHIELD_PENDING = "TZDeploymentShieldPending"
+Plan.DEPLOY_SHIELD_UNTIL = "TZDeploymentShieldUntil"
+function Plan.armDeploymentShield(character,now)
+	if not character or character:GetAttribute(Plan.DEPLOY_SHIELD_PENDING)~=true then return false end
+	character:SetAttribute(Plan.DEPLOY_SHIELD_PENDING,nil)
+	local expires=now+Plan.DEPLOY_SHIELD_SECONDS
+	local existing=character:GetAttribute("NeonSpawnProtectedUntil")
+	character:SetAttribute("NeonSpawnProtectedUntil",math.max(type(existing)=="number" and existing or 0,expires))
+	character:SetAttribute(Plan.DEPLOY_SHIELD_UNTIL,expires)
+	return true
+end
+
 Plan.RESCUE_HOLD = 1.2
 Plan.RESCUE_AWARD = 75
 Plan.RESCUE_NOTICE = 3

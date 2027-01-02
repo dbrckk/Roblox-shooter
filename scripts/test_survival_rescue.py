@@ -548,7 +548,7 @@ do
     assert(late[first] and not late[second] and not late[incumbents[1]])
     assert(#pending==1 and touched[incumbents[1].Character])
     local function loadInto(p,onLoad)
-        local char={SetAttribute=function(self,k,v) self[k]=v end,
+        local char={SetAttribute=function(self,k,v) self[k]=v end,GetAttribute=function(self,k) return self[k] end,
             FindFirstChildOfClass=function() return {Health=100} end,
             Destroy=function(self) self.destroyed=true end}
         function p:LoadCharacter() self.Character=char; onLoad() end
@@ -565,7 +565,16 @@ do
     assert(#pending==2)
     pending[2]()
     assert(first.Character==arrive and not arrive.destroyed and touched[arrive])
-    assert(not first:GetAttribute(WatchPlan.DEFERRED_ATTRIBUTE) and arrive.NeonSpawnProtectedUntil==113)
+    assert(not first:GetAttribute(WatchPlan.DEFERRED_ATTRIBUTE) and not arrive.NeonSpawnProtectedUntil)
+    assert(arrive:GetAttribute(Plan.DEPLOY_SHIELD_PENDING)==true)
+    assert(Plan.armDeploymentShield(arrive,125))
+    assert(arrive.NeonSpawnProtectedUntil==128 and arrive:GetAttribute(Plan.DEPLOY_SHIELD_UNTIL)==128)
+    assert(not Plan.armDeploymentShield(arrive,132) and arrive.NeonSpawnProtectedUntil==128)
+    local standing=loadInto(first,function() end)
+    assert(not Plan.armDeploymentShield(standing,132) and not standing.NeonSpawnProtectedUntil)
+    standing:SetAttribute(Plan.DEPLOY_SHIELD_PENDING,true)
+    standing:SetAttribute("NeonSpawnProtectedUntil",140)
+    assert(Plan.armDeploymentShield(standing,132) and standing.NeonSpawnProtectedUntil==140)
     assert(first:GetAttribute("IYSurvivalDeploying")==nil and loading[first]==nil)
     local candidates={{id=11},{id=9},{id=10}}
     assert(WatchPlan.choose(candidates,nil,false).id==9)
@@ -625,7 +634,7 @@ do
     local Drops={clear=function() end}
     local function createFieldDrop() end
     local enemies,waveReentries,nextReentryAt
-    local team = {true}
+    local team = {{}}
     local rescue = {tick=function() end,beginWave=function() end}
     local workspace = {GetServerTimeNow=function() return now end, SetAttribute=function() end}
     local function living() return team end
@@ -662,7 +671,7 @@ do
     local Drops={clear=function() end}
     local function createFieldDrop() end
     local enemies,waveReentries,nextReentryAt={},0,0
-    local team = {true}
+    local team = {{}}
     local rescue = {tick=function() end,beginWave=function() end}
     local workspace = {GetServerTimeNow=function() return now end, SetAttribute=function() end,
         GetAttribute=function() return -1 end}

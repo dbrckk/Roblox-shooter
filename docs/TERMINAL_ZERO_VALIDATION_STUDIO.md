@@ -393,3 +393,10 @@ préparation ne doit pas faire apparaître un renfort au milieu d’un assaut.
 Le joueur garde son siège en spectateur, sans action de combat ni défaite
 comptée, puis le déploiement est retenté à la préparation suivante. Vérifier
 sur deux clients le retour de la caméra et celui du sélecteur de modules.
+
+
+**Protection de déploiement** : entrer comme renfort ou réapparaître après
+une élimination. Les trois secondes de protection commencent au lancement
+effectif de la vague, pas au chargement du personnage pendant la préparation.
+Elles ne sont pas renouvelées à la vague suivante pour un survivant resté
+debout, et ne remplacent pas une protection de secours plus longue.

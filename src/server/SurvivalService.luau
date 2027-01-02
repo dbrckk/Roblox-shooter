@@ -160,7 +160,7 @@ local function preparePlayers(reset)
 					end
 					local hum=char:FindFirstChildOfClass("Humanoid")
 					if not hum or hum.Health<=0 then return end
-					char:SetAttribute("NeonSpawnProtectedUntil", workspace:GetServerTimeNow()+3)
+					char:SetAttribute(Plan.DEPLOY_SHIELD_PENDING,true)
 					deployed=true
 					CrewArt.mount(char)
 				end)
@@ -469,7 +469,9 @@ local function runWave(wave, spec)
 	workspace:SetAttribute("IYBreakerArrivalUntil",nil)
 	workspace:SetAttribute("IYPhaserArrivalUntil",nil)
 	workspace:SetAttribute("IYPhaseWarningUntil",nil)
-	local deadline = workspace:GetServerTimeNow()+Plan.TIME_LIMIT
+	local waveStart=workspace:GetServerTimeNow()
+	local deadline = waveStart+Plan.TIME_LIMIT
+	for _,member in ipairs(living()) do Plan.armDeploymentShield(member.character,waveStart) end
 	status("LIVE","WAVE",wave,spec.enemies,deadline)
 	-- Offline Studio acceptance fixture only, once at the start of the run.
 	if scenarioRun and scenarioRun.rescue and not scenarioRun.rescueSeeded and RunService:IsStudio() then

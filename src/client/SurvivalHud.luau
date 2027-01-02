@@ -291,6 +291,7 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 					local hintUntil = playerGui:GetAttribute("IYSurvivalKitHintUntil") or 0
 					local hint = playerGui:GetAttribute("IYSurvivalKitHint")
 					local line = os.clock() < hintUntil and type(hint) == "string" and hint or cueText or kit
+					local deployShield=c:GetAttribute(Plan.DEPLOY_SHIELD_UNTIL) or 0
 					local helping=CrewRescue.hud(now,nil,c:GetAttribute("TZRescueWorkingUntil"),Plan.RESCUE_HOLD,fr)
 					local reviveUntil = localPlayer:GetAttribute("IYSurvivalReviveNoticeUntil") or 0
 					local rescueUntil = localPlayer:GetAttribute("IYSurvivalRescueNoticeUntil") or 0
@@ -309,6 +310,9 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 						if award > 0 then line ..= (" · +%d PTS"):format(award) end
 					elseif helping then
 						line=helping
+					elseif deployShield>now and not urgent and not cueText then
+						line=(fr and "PROTECTION DE DÉPLOIEMENT · %ds" or "DEPLOYMENT SHIELD · %ds")
+							:format(math.ceil(deployShield-now))
 					elseif purchaseNotice and not urgent then
 						line=purchaseNotice
 					elseif supplyNotice then
