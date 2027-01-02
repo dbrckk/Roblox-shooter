@@ -16,6 +16,7 @@ Utiliser une **copie locale** du dernier `IRON-YARD-Survie.rbxlx` généré par 
 | `ASSAULT` | Avant vague 5, Cryogivre + Bobine, 650 points | Observer le Brise-quai, la zone avant impact, une esquive et une annulation par élimination. Activer ensuite les deux relais, vérifier remises et porte nord depuis les deux côtés. |
 | `PINCER` | Vague 7, Encerclement | Tourner la caméra pendant un signal : gauche, droite, devant et derrière décrivent la même arrivée relative à chaque joueur. |
 | `STATIONS` | Avant vague 2, 650 points, -31 PV et 24 d’armure | Comparer la quantité affichée au gain exact, puis recevoir un soin pendant le maintien : aucun point ne doit être débité pour une offre devenue moins avantageuse. |
+| `DEFENSES` | Avant vague 5, sans module ni points, 24 d’armure (52 pour le deuxième client) | Vérifier les quatre postes, les relais et le Brise-quai. |
 | `EXTRACTION` | Directement dans la fenêtre d’extraction de vague 5 | Activer la balise ; vérifier l’attente du deuxième joueur, la remise à zéro si quelqu’un sort, le résultat individuel et la relance. Refaire un essai sans activer pour confirmer la reprise en vague 6. |
 
 ## Validation normale et preuve
@@ -303,3 +304,24 @@ de 5 à 7 s pour le leurre. Le plan et la plaque indiquent la durée nominale
 du poste prêt ; le HUD affiche le temps réel, tronqué si la vague finit.
 Une charge déjà lancée conserve sa durée initiale. La balise d’armure et
 la limite d'une activation par poste et par vague restent inchangées.
+
+### Essai groupé DEFENSES
+
+1. Dans la copie locale, lancer deux clients avec `IYStudioScenario=DEFENSES`
+   et `IYStudioMinimumPlayers=2`. Sur le **serveur de test**, coller le contenu de
+   [inspect_survival_defenses.lua](../tools/studio/inspect_survival_defenses.lua)
+   dans la barre de commandes. Le script ne modifie rien. Il imprime une ligne
+   `[TZ DEFENSES]` avec les positions réelles, les états, les durées, les gains
+   d’armure et le nombre d’infectés affectés, sans nom ni identifiant de compte.
+2. Capturer l’état de départ : quatre postes, aucune anomalie, givre 7 s, leurre
+   5 s. Réactiver les deux relais et capturer les durées 9 s et 7 s.
+3. En vague active, rejoindre S-01 ensemble sans prendre de dégâts. Capturer
+   avant/après : 24 → 42 et 52 → 60, reçus +18/+8, une seule charge.
+   Refaire avec un joueur hors zone ; il ne reçoit rien.
+4. Attirer un infecté ordinaire dans le givre puis utiliser le leurre dans le
+   parvis. Pendant chaque effet, reprendre une mesure côté serveur et une
+   capture côté client. Le Brise-quai ne doit être ni ralenti par le champ ni
+   détourné. Vérifier la lisibilité en préréglage mobile et la disparition
+   des effets à la fin de la vague.
+5. Conserver les lignes JSON et les captures avec le commit testé. Un instantané
+   sans anomalie ne suffit pas à valider le rendu, la navigation ou le mobile.

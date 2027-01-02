@@ -1496,7 +1496,7 @@ print("PASS: minimum debrief, reversible ready votes, late unanimity, fixed dead
 program += r'''
 do
     local Scenario=require("../src/shared/SurvivalStudioScenario")
-    local expected={MODULES=2,BUILD=4,ASSAULT=5,FRACTURE=10,EXTRACTION=5,RESCUE=1,PINCER=7,STATIONS=2}
+    local expected={MODULES=2,BUILD=4,ASSAULT=5,FRACTURE=10,EXTRACTION=5,RESCUE=1,PINCER=7,STATIONS=2,DEFENSES=5}
     for name,wave in pairs(expected) do
         assert(Scenario.select(false,name,2)==nil and Scenario.select(nil,name,2)==nil)
         local scenario=Scenario.select(true,name,2)
@@ -1513,6 +1513,12 @@ do
     assert(Scenario.select(true,"RESCUE",1).minimum==2 and Scenario.select(true,"RESCUE",1).rescue)
     assert(Scenario.select(true,"ASSAULT",1).extract==nil)
     assert(Scenario.select(true,"EXTRACTION",1).extract==true)
+    local test=Scenario.select(true,"DEFENSES",2)
+    local first,second=operator(1),operator(2)
+    Scenario.seed(first,test,1)
+    Scenario.seed(second,test,2)
+    assert(first:GetAttribute("IYSurvivalArmor")==24 and second:GetAttribute("IYSurvivalArmor")==52)
+    assert(not test.first and not test.second and test.points==0)
 end
 print("PASS: named Studio scenarios do not activate outside Studio")
 do

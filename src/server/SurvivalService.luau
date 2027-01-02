@@ -1089,7 +1089,9 @@ function Service.start()
 						scenarioRun,preset = preset,nil
 						wave = scenarioRun.wave
 						workspace:SetAttribute("IYStudioScenarioActive",scenarioRun.name)
-						for _, t in ipairs(living()) do StudioScenario.seed(t.player,scenarioRun) end
+						local crew=living()
+						table.sort(crew,function(a,b) return a.player.UserId<b.player.UserId end)
+						for seat,t in ipairs(crew) do StudioScenario.seed(t.player,scenarioRun,seat) end
 						if scenarioRun.extract then
 							local extracted=offerEvacuation(wave)
 							if extracted then finishExtraction(wave,extracted); wave = 1
