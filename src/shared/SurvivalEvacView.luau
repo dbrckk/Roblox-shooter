@@ -56,14 +56,20 @@ function View.missing(roster,ownId)
 	return missing
 end
 
-function View.state(stage,armed,hold,confirmed,now)
+function View.state(stage,armed,hold,confirmed,now,deadline,zoneHold)
 	if stage=="EXTRACT" then
-		if not armed then return "OPEN" end
+		if not armed then
+			return View.canArm(now,deadline,zoneHold) and "OPEN" or "LATE"
+		end
 		if type(hold)=="number" then return "HOLD" end
 		return "ARMED"
 	elseif stage=="EXTRACTED" and type(confirmed)=="number"
 		and now>=confirmed and now-confirmed<View.CONFIRM_SECONDS then return "CONFIRMED" end
 	return "OFF"
+end
+
+function View.guide(state)
+	return state=="OPEN" or state=="ARMED" or state=="HOLD"
 end
 
 function View.board(state,present,total)

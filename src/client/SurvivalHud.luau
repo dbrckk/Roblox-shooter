@@ -327,6 +327,7 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 				local alive = workspace:GetAttribute("IYSurvivalEvacTotal") or 0
 				local armed = workspace:GetAttribute("IYSurvivalEvacArmed") == true
 				local hold = workspace:GetAttribute("IYSurvivalEvacHoldUntil")
+				local evacState=EvacView.state(stage,armed,hold,nil,now,deadline,Plan.EVACUATION_HOLD)
 				local character = localPlayer.Character
 				local root = character and character:FindFirstChild("HumanoidRootPart")
 				local hum = character and character:FindFirstChildOfClass("Humanoid")
@@ -352,7 +353,7 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 				local instruction
 				if not resident then
 					instruction = waitLine or (fr and "EXTRACTION DES SURVIVANTS" or "SURVIVORS EXTRACTING")
-				elseif not armed and not EvacView.canArm(now,deadline,Plan.EVACUATION_HOLD) then
+				elseif evacState=="LATE" then
 					instruction = fr and "TROP TARD POUR ARMER LA BALISE" or "TOO LATE TO ARM THE BEACON"
 				elseif not armed then
 					if inside then
@@ -380,10 +381,12 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 				end
 				local title=armed and "EXTRACTION" or (fr and "EXTRAIRE OU CONTINUER" or "EXTRACT OR CONTINUE")
 				local mission=not armed and Mission.decode(workspace:GetAttribute(Mission.ATTRIBUTE))
-				if solo and mission and mission.goal>wave then
+				if evacState=="LATE" then
+					title=fr and "BALISE INDISPONIBLE" or "BEACON UNAVAILABLE"
+				elseif solo and mission and mission.goal>wave then
 					title=(fr and "EXTRACTION V%d · OBJECTIF V%d" or "EXTRACT W%d · GOAL W%d"):format(wave,mission.goal)
 				end
-				local tally=solo and "" or (" · %d/%d"):format(ready,alive)
+				local tally=(solo or evacState=="LATE") and "" or (" · %d/%d"):format(ready,alive)
 				label.Text = title..tally..(" · %ds\n"):format(time)..instruction
 			elseif stage == "EXTRACTED" then
 				label.TextColor3 = Color3.fromRGB(164,245,219)

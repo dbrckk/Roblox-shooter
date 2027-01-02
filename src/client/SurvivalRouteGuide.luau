@@ -4,6 +4,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalPlan)
 local Supply = require(Shared.SurvivalFieldSupply)
 local HelpView = require(Shared.SurvivalCrewRescueView)
+local EvacView = require(Shared.SurvivalEvacView)
 local GridView = require(Shared.SurvivalGridView)
 local GateLayout = require(Shared.SurvivalGatePlan)
 
@@ -137,6 +138,12 @@ return function(parent,player)
 			local active = stage == "EXTRACT" or stage == "PREPARE" or stage == "WAVE"
 			local target,goal,index,rescue,field,notice,energized,gatePoint,rack,rackBlocked
 			local now = workspace:GetServerTimeNow()
+			local deadline=workspace:GetAttribute("IYSurvivalDeadline") or 0
+			if stage=="EXTRACT" then
+				local state=EvacView.state(stage,workspace:GetAttribute("IYSurvivalEvacArmed")==true,
+					workspace:GetAttribute("IYSurvivalEvacHoldUntil"),nil,now,deadline,Plan.EVACUATION_HOLD)
+				active=now<deadline and EvacView.guide(state)
+			end
 			if active and root and hum and hum.Health>0 and player:GetAttribute("IYSurvivalMember")==true
 				and not character:GetAttribute("IYSurvivalDowned") and camera then
 				local mask=workspace:GetAttribute("IYSurvivalRelayMask") or 0
@@ -180,7 +187,7 @@ return function(parent,player)
 					target=nil
 				end
 				local selected=RackGuide.read(parent:GetAttribute(RackGuide.ATTRIBUTE),now)
-				local _,nearEnd=Plan.waveClock(workspace:GetAttribute("IYSurvivalDeadline") or 0,now)
+				local _,nearEnd=Plan.waveClock(deadline,now)
 				local warning=stage=="WAVE" and (nearEnd
 					or (workspace:GetAttribute("IYPhaseWarningUntil") or 0)>now
 					or (workspace:GetAttribute("IYPhaserArrivalUntil") or 0)>now

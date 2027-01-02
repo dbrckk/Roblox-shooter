@@ -233,3 +233,8 @@ Partir du point de ralliement : les chevrons bleus « 03 » longent les deux cô
 - Sur une autre fenêtre, attendre la désactivation du bouton d’armement :
   le portique doit annoncer « TEMPS INSUFFISANT », puis « FENÊTRE FERMÉE ».
   Vérifier la lisibilité avec et sans le modèle de balise importé.
+
+À la limite d’armement, vérifier ensemble le portique E-01, le repère au
+centre du cercle, le titre HUD et la flèche. Tous doivent cesser d’inviter
+à armer. Une balise déjà armée doit continuer de guider les retardataires
+jusqu’à la fin de la fenêtre.

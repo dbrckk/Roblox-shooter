@@ -4,11 +4,12 @@ local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan=require(Shared.SurvivalPlan)
 local View=require(Shared.SurvivalEvacView)
 local COLOR={
-	OPEN=Color3.fromRGB(255,195,103), ARMED=Color3.fromRGB(116,239,209),
+	OPEN=Color3.fromRGB(255,195,103), LATE=Color3.fromRGB(161,170,174), ARMED=Color3.fromRGB(116,239,209),
 	HOLD=Color3.fromRGB(201,255,236), CONFIRMED=Color3.fromRGB(168,255,199),
 }
 local LABEL={
 	OPEN={"BALISE À ACTIVER","ACTIVATE BEACON"},
+	LATE={"TROP TARD POUR ARMER","TOO LATE TO ARM"},
 	ARMED={"BALISE ARMÉE","BEACON ARMED"},
 	HOLD={"RESTEZ DANS LE CERCLE","HOLD IN THE ZONE"},
 	CONFIRMED={"DÉPART CONFIRMÉ","EXTRACTION CONFIRMED"},
@@ -70,7 +71,8 @@ return function(gui,player)
 			local armed=workspace:GetAttribute("IYSurvivalEvacArmed")==true
 			local hold=workspace:GetAttribute("IYSurvivalEvacHoldUntil")
 			local confirmed=workspace:GetAttribute("TZEvacConfirmedAt")
-			local state=View.state(stage,armed,hold,confirmed,now)
+			local state=View.state(stage,armed,hold,confirmed,now,
+				workspace:GetAttribute("IYSurvivalDeadline"),Plan.EVACUATION_HOLD)
 			local cam=workspace.CurrentCamera
 			local pad=state~="OFF" and workspace:FindFirstChild("Survival extraction zone")
 			if not cam or not pad or not pad:IsA("BasePart")
@@ -85,7 +87,7 @@ return function(gui,player)
 				local lit=View.segments(state,ready,total,hold,now,Plan.EVACUATION_HOLD,reduced)
 				if rig.state~=state or rig.lit~=lit then
 					for i,part in ipairs(rig.segments) do
-						part.Transparency=i<=lit and .12 or state=="OPEN" and (i%3==1 and .39 or .88) or .80
+						part.Transparency=state=="LATE" and .91 or i<=lit and .12 or state=="OPEN" and (i%3==1 and .39 or .88) or .80
 						part.Color=COLOR[state]
 					end
 					rig.label.TextColor3=COLOR[state]

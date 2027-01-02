@@ -917,8 +917,7 @@ local function offerEvacuation(wave)
 			evacPad.Transparency = holdUntil and .22 or .36
 			showEvacMarkers(holdUntil and "HOLD" or "ARMED")
 		end
-		local boardState=evacArmed and (holdUntil and "HOLD" or "ARMED")
-			or (evacPrompt.Enabled and "OPEN" or "LATE")
+		local boardState=EvacView.state("EXTRACT",evacArmed,holdUntil,nil,now,deadline,Plan.EVACUATION_HOLD)
 		showEvacBoard(boardState,present,#team)
 		if evacuated then extracted=inZone; break end
 		task.wait(.20)
