@@ -110,6 +110,7 @@ local function preparePlayers(reset)
 		if count >= Plan.MAX_PLAYERS then break end
 		count += 1
 		nextMembers[player] = true
+		if not reset and not members[player] then ModuleService.markLate(player) end
 		player:SetAttribute("IYSurvivalMember",true)
 		player:SetAttribute("IYSurvivalReviveNoticeUntil",nil)
 		player:SetAttribute("IYSurvivalRescueNoticeUntil",nil)
@@ -1103,9 +1104,14 @@ function Service.start()
 				status("COUNTDOWN","PREPARE",wave,0,workspace:GetServerTimeNow()+Plan.INTERMISSION)
 				if wave > 1 then preparePlayers(false) end
 				local moduleBreak = Modules.slot(wave)~=nil
+				if not scenarioRun then
+					for player in pairs(members) do
+						if ModuleService.offerLate(player,wave) then moduleBreak=true end
+					end
+				end
 				if moduleBreak then
 					for _, t in ipairs(living()) do
-						if t.player:GetAttribute("IYSurvivalLastClearedWave")==wave-1 then ModuleService.offer(t.player,wave) end
+						if Modules.slot(wave) and t.player:GetAttribute("IYSurvivalLastClearedWave")==wave-1 then ModuleService.offer(t.player,wave) end
 					end
 				end
 				task.wait(Plan.INTERMISSION)

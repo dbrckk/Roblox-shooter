@@ -6,6 +6,7 @@ local Plan = require(Shared.SurvivalPlan)
 local RunStats = require(script.Parent.SurvivalRunStats)
 local Service = {}
 local counter = 0
+local late=setmetatable({}, {__mode="k"})
 local FrostOwners = setmetatable({}, {__mode="k"})
 
 function Service.start()
@@ -16,26 +17,45 @@ function Service.start()
 		local hum = character and character:FindFirstChildOfClass("Humanoid")
 		local alive = hum ~= nil and hum.Health>0 and not character:GetAttribute("IYSurvivalDowned")
 		local wave = workspace:GetAttribute("IYSurvivalWave")
-		local slot = Modules.slot(wave)
+		local offered=player:GetAttribute(Modules.OFFER_SLOT)
+		local slot=Modules.offerSlot(wave,offered)
 		if not slot or player:GetAttribute("IYSurvivalModuleOfferWave")~=wave then return end
-		local first = wave==4 and player:GetAttribute("IYSurvivalModule") or nil
+		local first = slot==Modules.slot(4) and player:GetAttribute("IYSurvivalModule") or nil
 		if not Modules.canSelect(workspace:GetAttribute("IYSurvivalStage"),wave,
 			player:GetAttribute("IYSurvivalMember"),alive,player:GetAttribute("IYSurvivalModuleOffer"),
 			serial,id,player:GetAttribute(slot),first,workspace:GetServerTimeNow(),
-			workspace:GetAttribute("IYSurvivalDeadline")) then return end
+			workspace:GetAttribute("IYSurvivalDeadline"),offered) then return end
 		player:SetAttribute(slot,id)
 		player:SetAttribute("IYSurvivalModuleOffer",nil)
 		player:SetAttribute("IYSurvivalModuleOfferWave",nil)
+		player:SetAttribute(Modules.OFFER_SLOT,nil)
 	end)
 	remote.Parent = ReplicatedStorage
 end
 
-function Service.offer(player,wave)
-	local slot = Modules.slot(wave)
-	if not slot or player:GetAttribute(slot) then return end
+local function offerSlot(player,wave,slot)
+	if not slot or player:GetAttribute(slot) or player:GetAttribute("IYSurvivalModuleOffer")~=nil then return false end
 	counter += 1
+	player:SetAttribute(Modules.OFFER_SLOT,slot)
 	player:SetAttribute("IYSurvivalModuleOfferWave",wave)
 	player:SetAttribute("IYSurvivalModuleOffer",counter)
+	return true
+end
+
+function Service.offer(player,wave)
+	return offerSlot(player,wave,Modules.slot(wave))
+end
+
+function Service.markLate(player)
+	late[player]=0
+end
+
+function Service.offerLate(player,wave)
+	if late[player]==nil or late[player]==wave then return false end
+	local slot=Modules.lateSlot(wave,player:GetAttribute(Modules.slot(2)),player:GetAttribute(Modules.slot(4)))
+	if not offerSlot(player,wave,slot) then return false end
+	late[player]=wave
+	return true
 end
 
 function Service.closeOffers()
@@ -43,11 +63,14 @@ function Service.closeOffers()
 		if player:GetAttribute("IYSurvivalModuleOffer") ~= nil then
 			player:SetAttribute("IYSurvivalModuleOffer",nil)
 			player:SetAttribute("IYSurvivalModuleOfferWave",nil)
+			player:SetAttribute(Modules.OFFER_SLOT,nil)
 		end
 	end
 end
 
 function Service.reset(player)
+	late[player]=nil
+	player:SetAttribute(Modules.OFFER_SLOT,nil)
 	player:SetAttribute("IYSurvivalModuleOffer",nil)
 	player:SetAttribute("IYSurvivalModule",nil)
 	player:SetAttribute("IYSurvivalModuleSecondary",nil)

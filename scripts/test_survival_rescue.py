@@ -501,7 +501,8 @@ do
     local joinSerial=0
     local Players={}
     local list,pending={},{}
-    local touched={}
+    local touched,late={},{}
+    local ModuleService={markLate=function(p) late[p]=true end}
     local attrs={}
     local workspace={SetAttribute=function(_,k,v) attrs[k]=v end}
     local task={spawn=function(fn) table.insert(pending,fn) end}
@@ -532,6 +533,7 @@ do
     preparePlayers(false)
     assert(attrs.IYSurvivalTeamSize==8 and first:GetAttribute("IYSurvivalMember")==true)
     assert(first:GetAttribute("IYSurvivalDeploying")==true and not second:GetAttribute("IYSurvivalMember"))
+    assert(late[first] and not late[second] and not late[incumbents[1]])
     assert(#pending==1 and touched[incumbents[1].Character])
     pending[1]()
     assert(first:GetAttribute("IYSurvivalDeploying")==nil and loading[first]==nil)
@@ -1007,6 +1009,33 @@ do
     ModuleService.offer(p,2)
     endpoint.fire(p,p:GetAttribute("IYSurvivalModuleOffer"),"PASS")
     assert(p:GetAttribute("IYSurvivalModule")=="PASS" and p:GetAttribute("IYSurvivalModuleOffer")==nil)
+
+    -- A late reinforcement receives one choice per preparation, not two at once.
+    local newcomer=operator(4)
+    function newcomer.Character:GetAttribute(k) return newcomer:GetAttribute(k) end
+    newcomer:SetAttribute("IYSurvivalMember",true)
+    players={p,newcomer}
+    state.IYSurvivalWave=6
+    assert(not ModuleService.offerLate(p,6))
+    ModuleService.markLate(newcomer)
+    assert(ModuleService.offerLate(newcomer,6))
+    assert(newcomer:GetAttribute(Modules.OFFER_SLOT)==Modules.slot(2))
+    local firstLate=newcomer:GetAttribute("IYSurvivalModuleOffer")
+    endpoint.fire(newcomer,firstLate,"FROST")
+    assert(newcomer:GetAttribute(Modules.slot(2))=="FROST" and not ModuleService.offerLate(newcomer,6))
+    state.IYSurvivalWave=7
+    assert(ModuleService.offerLate(newcomer,7))
+    assert(newcomer:GetAttribute(Modules.OFFER_SLOT)==Modules.slot(4))
+    local secondLate=newcomer:GetAttribute("IYSurvivalModuleOffer")
+    endpoint.fire(newcomer,secondLate,"FROST")
+    assert(not newcomer:GetAttribute(Modules.slot(4)))
+    endpoint.fire(newcomer,secondLate,"MEDIC")
+    assert(newcomer:GetAttribute(Modules.slot(4))=="MEDIC")
+    assert(not ModuleService.offerLate(newcomer,8))
+    ModuleService.reset(newcomer)
+    assert(not ModuleService.offerLate(newcomer,8))
+    state.IYSurvivalWave=2
+    players={p}
 
     local frost=operator(2)
     frost.Parent=Players

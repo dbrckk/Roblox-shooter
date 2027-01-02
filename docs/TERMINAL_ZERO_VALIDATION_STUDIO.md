@@ -369,3 +369,11 @@ gain. La progression ne dépasse pas 90 % avant la confirmation du serveur.
 joueur reprendre. Le serveur ne confirme et ne crédite que le maintien
 valide en cours, même si le relâchement final est reçu juste avant la
 confirmation. Vérifier également l’annulation si le sauveteur s’éloigne.
+
+
+**Renfort en cours de manche** : rejoindre à partir de la vague 5 et attendre
+le déploiement normal. À la prochaine préparation, le renfort doit recevoir
+le choix de son premier module, puis celui du second à la préparation suivante.
+Vérifier « Passer », l’interdiction du doublon et l’absence de carte pendant
+l’assaut. Les autres joueurs gardent leurs propres choix ; le chrono de
+préparation ne doit pas s’allonger. À la manche suivante, le rattrapage est effacé.

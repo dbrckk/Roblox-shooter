@@ -78,13 +78,15 @@ return function(parent,player)
 			local character = player.Character
 			local hum = character and character:FindFirstChildOfClass("Humanoid")
 			local wave = workspace:GetAttribute("IYSurvivalWave")
-			local slot = Modules.slot(wave)
+			local slot = Modules.offerSlot(wave,player:GetAttribute(Modules.OFFER_SLOT))
 			frame.Visible = slot~=nil and workspace:GetAttribute("IYSurvivalStage")=="PREPARE"
 				and player:GetAttribute("IYSurvivalModuleOfferWave")==wave and seconds>0
 				and player:GetAttribute("IYSurvivalModuleOffer")~=nil
+				and player:GetAttribute("IYSurvivalMember")==true and player:GetAttribute("IYSurvivalDeploying")~=true
 				and not player:GetAttribute(slot) and hum~=nil and hum.Health>0
+				and character:GetAttribute("IYSurvivalDowned")~=true
 			if frame.Visible then
-				local n = wave==4 and 2 or 1
+				local n = slot==Modules.slot(4) and 2 or 1
 				title.Text = ("MODULE %d/2 · %ds"):format(n,seconds)
 				for id,card in pairs(cards) do
 					local owned = Modules.has(player,id)

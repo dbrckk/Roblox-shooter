@@ -169,7 +169,7 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 				if parent:GetAttribute(RackGuide.ATTRIBUTE)~=nil then parent:SetAttribute(RackGuide.ATTRIBUTE,nil) end
 				guideId=nil
 			end
-			local moduleSlot=Modules.slot(wave)
+			local moduleSlot=Modules.offerSlot(wave,localPlayer:GetAttribute(Modules.OFFER_SLOT))
 			local pickerOpen=moduleSlot~=nil and not localPlayer:GetAttribute(moduleSlot) and time>0
 				and localPlayer:GetAttribute("IYSurvivalModuleOfferWave")==wave
 				and localPlayer:GetAttribute("IYSurvivalModuleOffer")~=nil

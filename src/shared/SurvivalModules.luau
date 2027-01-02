@@ -59,13 +59,28 @@ function Modules.slot(wave)
 	return nil
 end
 
+Modules.OFFER_SLOT="TZSurvivalOfferedModuleSlot"
+local FIRST,SECOND=Modules.slot(2),Modules.slot(4)
+function Modules.offerSlot(wave,offered)
+	if offered==nil then return Modules.slot(wave) end
+	if type(wave)~="number" then return nil end
+	if (offered==FIRST and wave>=2) or (offered==SECOND and wave>=4) then return offered end
+	return nil
+end
+function Modules.lateSlot(wave,first,second)
+	if type(wave)~="number" or wave<2 then return nil end
+	if not first then return FIRST end
+	if wave>=4 and not second then return SECOND end
+	return nil
+end
+
 function Modules.has(player,id)
 	return player:GetAttribute("IYSurvivalModule")==id
 		or player:GetAttribute("IYSurvivalModuleSecondary")==id
 end
 
-function Modules.canSelect(stage,wave,member,alive,offer,serial,id,chosen,first,now,deadline)
-	return stage=="PREPARE" and Modules.slot(wave)~=nil and member==true and alive==true and not chosen
+function Modules.canSelect(stage,wave,member,alive,offer,serial,id,chosen,first,now,deadline,offered)
+	return stage=="PREPARE" and Modules.offerSlot(wave,offered)~=nil and member==true and alive==true and not chosen
 		and type(offer)=="number" and serial==offer and type(deadline)=="number" and now<deadline
 		and type(id)=="string" and (id=="PASS" or (Modules.CARDS[id]~=nil and id~=first))
 end
