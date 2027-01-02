@@ -5,6 +5,7 @@ local Modules = require(Shared.SurvivalModules)
 local Debrief = require(Shared.SurvivalDebriefPlan)
 local ReplayView = require(Shared.SurvivalReplayView)
 local RecordView = require(Shared.SurvivalRecordView)
+local Mission = require(Shared.SurvivalMission)
 
 local TIPS={
 	BUILD={"À la prochaine manche, associe deux modules pour une synergie.",
@@ -168,10 +169,9 @@ return function(parent,player)
 		local key,amount = Summary.feature(data)
 		local tip=result and Debrief.tip(result,data)
 		action.Text = tip and TIPS[tip][fr and 1 or 2] or (key and FEATURES[key][fr and 1 or 2]:format(amount) or "")
-		if record then
-			-- Use a separate line; neither progress nor module choices are replaced.
-			recordLine.Text=RecordView.caption(record,fr)
-		else recordLine.Text="" end
+		local mission=Mission.result(Mission.decode(workspace:GetAttribute(Mission.ATTRIBUTE)),fr)
+		recordLine.Text=record and RecordView.caption(record,fr) or mission or ""
+		if record and mission then action.Text=mission.."\n"..action.Text end
 		if tip and key then
 			local highlight=FEATURES[key][fr and 1 or 2]:format(amount)
 			if #highlight<38 then modules.Text..=" · "..highlight end
@@ -179,7 +179,7 @@ return function(parent,player)
 		updateReplay()
 		tickWhileVisible()
 	end
-	for _, attr in ipairs({"IYSurvivalStage","IYSurvivalWave",Debrief.ATTRIBUTE,ReplayView.ATTRIBUTE}) do
+	for _, attr in ipairs({"IYSurvivalStage","IYSurvivalWave",Debrief.ATTRIBUTE,ReplayView.ATTRIBUTE,Mission.ATTRIBUTE}) do
 		workspace:GetAttributeChangedSignal(attr):Connect(update)
 	end
 	player:GetAttributeChangedSignal(Summary.ATTRIBUTE):Connect(update)

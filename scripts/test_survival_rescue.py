@@ -730,6 +730,7 @@ do
     local attrs,holdEvents,markerStates,rosterEvents={},{},{},{}
     local EvacView=require("../src/shared/SurvivalEvacView")
     local Debrief=require("../src/shared/SurvivalDebriefPlan")
+    local Mission=require("../src/shared/SurvivalMission")
     local relayMask,lastEvacOutcome,lastEvacWave=3,"NONE",0
     local noted,report={},nil
     local scenarioRun
@@ -760,6 +761,8 @@ do
     end
     local function showEvacMarkers(state) table.insert(markerStates,state) end
     local pa,pb={UserId=-1},{UserId=-2}
+    local members={[pa]=true,[pb]=true}
+    local mission,previousMission={goal=5,cleared=5,crew=table.clone(members)},nil
     local a={root={Position=pos(0)},player=pa,character="a1"}
     local b={root={Position=pos(0)},player=pb,character="b1"}
     local chooseStay=false
@@ -787,6 +790,8 @@ do
     assert(rosterEvents[1]=="-2+,-1+" and rosterEvents[2]=="-1+" and attrs.TZEvacRoster==nil)
     a.root.Position=pos(17)
     finishExtraction(5,frozen)
+    assert(Mission.decode(attrs[Mission.ATTRIBUTE]).state=="ACHIEVED")
+    assert(Mission.target(previousMission,members)==10)
     assert(noted[pa] and not noted[pb] and report==frozen and attrs.TZEvacConfirmedAt==now)
     local debrief=Debrief.decode(attrs[Debrief.ATTRIBUTE])
     assert(debrief.outcome=="EXTRACTED" and debrief.crew==1 and debrief.left==0 and debrief.mask==3)
@@ -1819,6 +1824,31 @@ do
     assert(d==nil and arrow)
 end
 print("PASS: optional rack guide skips owned slots, expires, yields to survival priorities and avoids arrows through barriers")
+'''
+program += r'''
+do
+    local Mission=require("../src/shared/SurvivalMission")
+    local crew={a=true,b=true,c=true}
+    assert(Mission.target(nil,crew)==5)
+    assert(Mission.target({wave=5,goal=5,extracted=true,crew=crew},{a=true,b=true,d=true})==10)
+    assert(Mission.target({wave=5,goal=5,extracted=true,crew=crew},{a=true,d=true})==5)
+    assert(Mission.target({wave=8,goal=5,extracted=false,crew=crew},crew)==5)
+    assert(Mission.target({wave=5,goal=15,extracted=true,crew=crew},crew)==15)
+    assert(Mission.target({wave=15,goal=10,extracted=true,crew=crew},crew)==20)
+    local current=Mission.decode(Mission.encode(Mission.snapshot(5,2,nil,false)))
+    assert(current.goal==5 and current.cleared==2 and current.state=="ACTIVE")
+    assert(Mission.prepare(current,3,true):find("2/5",1,true))
+    local ready=Mission.snapshot(5,5,nil,false)
+    assert(ready.state=="READY" and not Mission.result(ready,true))
+    local early=Mission.snapshot(10,5,5,true)
+    assert(early.state=="EARLY" and Mission.result(early,true)=="Extraction réussie avant l’objectif 10")
+    local missed=Mission.snapshot(5,6,nil,true)
+    assert(missed.state=="INCOMPLETE" and Mission.result(missed,true)=="Vague 5 franchie · Pas d’extraction")
+    local done=Mission.snapshot(10,10,10,true)
+    assert(Mission.result(done,false)=="Goal met · Extraction 10+")
+    assert(not Mission.decode("10,5,ACHIEVED") and not Mission.decode("6,2,ACTIVE"))
+end
+print("PASS: optional squad goals advance on real extracts, preserve early extracts and reset for a changed crew")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"

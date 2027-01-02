@@ -10,6 +10,7 @@ local EvacView = require(Shared.SurvivalEvacView)
 local GridView = require(Shared.SurvivalGridView)
 local WatchPlan = require(Shared.SurvivalWatchPlan)
 local Debrief = require(Shared.SurvivalDebriefPlan)
+local Mission = require(Shared.SurvivalMission)
 local HordeFront = require(Shared.SurvivalHordeFront)
 local StationOffer = require(Shared.SurvivalStationOffer)
 local RackOffer = require(Shared.SurvivalRackOffer)
@@ -34,6 +35,7 @@ local Service = {}
 
 local folder, started, rescue
 local scenarioRun
+local mission,previousMission
 local lastEvacOutcome,lastEvacWave="NONE",0
 local evacPad, evacPrompt, evacDeadline, evacArmed, showEvacMarkers
 local staying,staySerial
@@ -896,7 +898,21 @@ local function offerEvacuation(wave)
 	return extracted
 end
 
+local function publishMission(extracted,finished)
+	if not mission then return end
+	workspace:SetAttribute(Mission.ATTRIBUTE,Mission.encode(Mission.snapshot(mission.goal,mission.cleared,extracted,finished)))
+end
+
+local function finishMission(wave,extracted)
+	if not mission then return end
+	-- Keep the starting roster (plus anyone present at the outcome); no persistent history is added.
+	for player in pairs(members) do mission.crew[player]=true end
+	previousMission={wave=wave,goal=mission.goal,extracted=extracted,crew=mission.crew}
+	publishMission(extracted and wave or nil,true)
+end
+
 local function publishDebrief(reason,wave,left,boss,crew)
+	finishMission(wave,reason=="EXTRACTED")
 	local downs,revives=RunStats.rescues()
 	local kills,cleared,breakers,phasers=RunStats.teamProgress()
 	workspace:SetAttribute(Debrief.ATTRIBUTE,
@@ -966,6 +982,8 @@ function Service.start()
 			if #Players:GetPlayers() == 0 then
 				Drops.clear()
 				wave = 1
+				mission,previousMission=nil,nil
+				workspace:SetAttribute(Mission.ATTRIBUTE,nil)
 				status("WAITING","WAITING",0,0)
 				task.wait(1)
 			else
@@ -990,6 +1008,13 @@ function Service.start()
 						continue
 					end
 					Records.beginRound()
+					mission=nil
+					workspace:SetAttribute(Mission.ATTRIBUTE,nil)
+					if not preset then
+						local crew=table.clone(members)
+						mission={goal=Mission.target(previousMission,crew),cleared=0,crew=crew}
+						publishMission(nil,false)
+					end
 					if preset then
 						scenarioRun,preset = preset,nil
 						wave = scenarioRun.wave
@@ -1027,6 +1052,10 @@ function Service.start()
 				if ok then
 					rescue:finish(true)
 					RunStats.waveCleared()
+					if mission then
+						mission.cleared=wave
+						publishMission(nil,false)
+					end
 					rewardWave(wave)
 					local extracted=Plan.isEvacuationWave(wave) and offerEvacuation(wave)
 					if extracted then

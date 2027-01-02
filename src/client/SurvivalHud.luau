@@ -9,6 +9,7 @@ local HordeFront=require(game:GetService("ReplicatedStorage"):WaitForChild("Shar
 local StationOffer=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalStationOffer)
 local RackOffer=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalRackOffer)
 local RackGuide=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalRackGuide)
+local Mission=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalMission)
 local INCOMING={
 	[0]={"Renforts dans le secteur","Reinforcements nearby"},
 	{"Infectés devant","Infected ahead"},
@@ -228,6 +229,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 					or "DEPLOYING SQUAD\nWaiting for the first survivor"
 				if waitStatus=="LOADING" or waitStatus=="FULL" then label.Text=waitLine end
 			elseif stage == "PREPARE" then
+				local mission=Mission.decode(workspace:GetAttribute(Mission.ATTRIBUTE))
+				local goalText=Mission.prepare(mission,wave,fr)
 				if surge then
 					label.Text = (fr and "ASSAUT %d DANS %ds" or "SURGE %d IN %ds"):format(wave,time)
 				elseif pattern then
@@ -243,6 +246,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 					label.Text ..= "\n"..cueText
 				elseif supplyNotice then
 					label.Text ..= "\n" .. supplyNotice
+				elseif goalText and (not pattern or time>=7 or wave==mission.goal) then
+					label.Text ..= "\n" .. goalText .. (" · %d pts"):format(points)
 				elseif pattern then
 					label.Text ..= "\n" .. (fr and pattern.hintFr or pattern.hintEn)
 				else
