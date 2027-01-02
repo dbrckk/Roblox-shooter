@@ -5,6 +5,7 @@ local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local Watch=require(ReplicatedStorage:WaitForChild("Shared").SurvivalWatchPlan)
 
 local function living(operator)
+	if operator:GetAttribute("IYSurvivalDeploying")==true then return nil end
 	local char=operator.Character
 	local hum=char and char:FindFirstChildOfClass("Humanoid")
 	return hum and hum.Health>0 and hum or nil

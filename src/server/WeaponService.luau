@@ -264,6 +264,7 @@ local function canDamage(attacker, targetPlayer, targetCharacter)
         local enemies = workspace:FindFirstChild("IronYardSurvivalEnemies")
         return enemies ~= nil and workspace:GetAttribute("NeonMatchPhase") == "LIVE"
             and attacker:GetAttribute("IYSurvivalMember") == true
+            and attacker:GetAttribute("IYSurvivalDeploying") ~= true
             and attacker.Character ~= nil and attacker.Character:GetAttribute("IYSurvivalDowned") ~= true
             and targetPlayer == nil and targetCharacter.Parent == enemies
             and targetCharacter:GetAttribute("IronYardSurvivalEnemy") == true
@@ -479,7 +480,8 @@ end
 
 local function canFire(player, weaponId, config)
     local state = getState(player)
-    if state.equippedWeaponId ~= weaponId or not canUseSurvivalKit(player, weaponId) then
+    if state.equippedWeaponId ~= weaponId or not canUseSurvivalKit(player, weaponId)
+        or player:GetAttribute("IYSurvivalDeploying") == true then
         return rejectFireWithAmmo(player, weaponId)
     end
     local now = os.clock()

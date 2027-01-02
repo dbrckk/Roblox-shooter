@@ -19,7 +19,8 @@ function Service.start()
 		local wave = workspace:GetAttribute("IYSurvivalWave")
 		local offered=player:GetAttribute(Modules.OFFER_SLOT)
 		local slot=Modules.offerSlot(wave,offered)
-		if not slot or player:GetAttribute("IYSurvivalModuleOfferWave")~=wave then return end
+		if not slot or player:GetAttribute("IYSurvivalDeploying")==true
+			or player:GetAttribute("IYSurvivalModuleOfferWave")~=wave then return end
 		local first = slot==Modules.slot(4) and player:GetAttribute("IYSurvivalModule") or nil
 		if not Modules.canSelect(workspace:GetAttribute("IYSurvivalStage"),wave,
 			player:GetAttribute("IYSurvivalMember"),alive,player:GetAttribute("IYSurvivalModuleOffer"),

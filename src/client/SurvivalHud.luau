@@ -45,6 +45,7 @@ local WAIT={
 	QUEUED={"EN FILE POUR UN RENFORT","QUEUED TO REINFORCE"},
 	EXTRACT={"DÉPLOIEMENT APRÈS LA DÉCISION","DEPLOY AFTER THE EXTRACTION DECISION"},
 	CHECKPOINT={"EN ATTENTE DU PROCHAIN DÉPLOIEMENT","WAITING FOR THE NEXT DEPLOYMENT"},
+	DEFERRED={"DÉPLOIEMENT REPORTÉ · PLACE GARDÉE","DEPLOYMENT DEFERRED · SEAT HELD"},
 	RETURN={"RETOUR SI L’ÉQUIPE TIENT","RETURN IF THE TEAM HOLDS"},
 	JOIN={"ENTRÉE À LA PROCHAINE VAGUE SI L’ÉQUIPE TIENT","JOIN NEXT WAVE IF THE TEAM HOLDS"},
 }
@@ -158,11 +159,12 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 			local points = localPlayer:GetAttribute("IYSurvivalPoints") or 0
 			local current=localPlayer.Character
 			local health=current and current:FindFirstChildOfClass("Humanoid")
-			local alive=health~=nil and health.Health>0
+			local deploying=localPlayer:GetAttribute("IYSurvivalDeploying")==true
+			local alive=health~=nil and health.Health>0 and not deploying
 			local member=localPlayer:GetAttribute("IYSurvivalMember")==true
 			local rank=WatchPlan.visibleRank(localPlayer:GetAttribute(WatchPlan.QUEUE_ATTRIBUTE))
-			local waitStatus=WatchPlan.status(stage,alive and member,member,localPlayer:GetAttribute("IYSurvivalDeploying")==true,
-				workspace:GetAttribute("IYSurvivalTeamSize"),Plan.MAX_PLAYERS,rank)
+			local waitStatus=WatchPlan.status(stage,alive and member,member,deploying,
+				workspace:GetAttribute("IYSurvivalTeamSize"),Plan.MAX_PLAYERS,rank,localPlayer:GetAttribute(WatchPlan.DEFERRED_ATTRIBUTE)==true)
 			local waitLine=waitStatus and WAIT[waitStatus][fr and 1 or 2]
 			if rank and (waitStatus=="FULL" or waitStatus=="QUEUED") then
 				waitLine=(fr and "FILE · PLACE %d" or "QUEUE · POSITION %d"):format(rank)
@@ -275,7 +277,7 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 					label.TextColor3 = Color3.fromRGB(255,159,153)
 					label.Text = (fr and "À TERRE  ·  SECOURS %ds" or "DOWNED  ·  RESCUE %ds"):format(left)
 						.. ("\n%d %s · %s"):format(remaining,fr and "INFECTÉS" or "INFECTED",clock)
-				elseif localPlayer:GetAttribute("IYSurvivalMember") ~= true or not h or h.Health <= 0 then
+				elseif localPlayer:GetAttribute("IYSurvivalMember") ~= true or deploying or not h or h.Health <= 0 then
 					label.Text = waitLine or WAIT.RETURN[fr and 1 or 2]
 						.. ("\n%d %s · %s"):format(remaining,fr and "INFECTÉS" or "INFECTED",clock)
 				else

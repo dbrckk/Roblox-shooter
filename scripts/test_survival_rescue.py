@@ -503,8 +503,9 @@ do
     local list,pending={},{}
     local touched,late={},{}
     local ModuleService={markLate=function(p) late[p]=true end}
-    local attrs={}
-    local workspace={SetAttribute=function(_,k,v) attrs[k]=v end}
+    local attrs={IYSurvivalStage="PREPARE"}
+    local workspace={SetAttribute=function(_,k,v) attrs[k]=v end,
+        GetAttribute=function(_,k) return attrs[k] end,GetServerTimeNow=function() return 110 end}
     local task={spawn=function(fn) table.insert(pending,fn) end}
     local CrewArt={mount=function(char) touched[char]=true end}
     local function person(id)
@@ -546,7 +547,25 @@ do
     assert(first:GetAttribute("IYSurvivalDeploying")==true and not second:GetAttribute("IYSurvivalMember"))
     assert(late[first] and not late[second] and not late[incumbents[1]])
     assert(#pending==1 and touched[incumbents[1].Character])
+    local function loadInto(p,onLoad)
+        local char={SetAttribute=function(self,k,v) self[k]=v end,
+            FindFirstChildOfClass=function() return {Health=100} end,
+            Destroy=function(self) self.destroyed=true end}
+        function p:LoadCharacter() self.Character=char; onLoad() end
+        return char
+    end
+    local discarded=loadInto(first,function() attrs.IYSurvivalStage="WAVE" end)
     pending[1]()
+    assert(discarded.destroyed and first.Character==nil and members[first])
+    assert(first:GetAttribute(WatchPlan.DEFERRED_ATTRIBUTE)==true and not touched[discarded])
+    assert(WatchPlan.status("WAVE",false,true,false,8,8,nil,true)=="DEFERRED")
+    attrs.IYSurvivalStage="PREPARE"
+    local arrive=loadInto(first,function() end)
+    preparePlayers(false)
+    assert(#pending==2)
+    pending[2]()
+    assert(first.Character==arrive and not arrive.destroyed and touched[arrive])
+    assert(not first:GetAttribute(WatchPlan.DEFERRED_ATTRIBUTE) and arrive.NeonSpawnProtectedUntil==113)
     assert(first:GetAttribute("IYSurvivalDeploying")==nil and loading[first]==nil)
     local candidates={{id=11},{id=9},{id=10}}
     assert(WatchPlan.choose(candidates,nil,false).id==9)

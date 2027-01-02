@@ -29,11 +29,16 @@ function Plan.visibleRank(rank)
 	return type(rank)=="number" and rank>=1 and rank<=999 and rank%1==0 and rank or nil
 end
 
+Plan.DEFERRED_ATTRIBUTE="TZSurvivalDeploymentDeferred"
+function Plan.deploymentOpen(stage)
+	return stage=="DEPLOY" or stage=="PREPARE"
+end
+
 function Plan.watching(stage,alive)
 	return not alive and (stage=="WAVE" or stage=="PREPARE" or stage=="EXTRACT" or stage=="DEPLOY")
 end
 
-function Plan.status(stage,alive,member,loading,seats,capacity,rank)
+function Plan.status(stage,alive,member,loading,seats,capacity,rank,deferred)
 	if alive or not Plan.watching(stage,alive) then return nil end
 	if member and loading then return "LOADING" end
 	if not member and type(seats)=="number" then
@@ -42,7 +47,7 @@ function Plan.status(stage,alive,member,loading,seats,capacity,rank)
 	end
 	if stage=="EXTRACT" then return "EXTRACT" end
 	if stage=="PREPARE" or stage=="DEPLOY" then return "CHECKPOINT" end
-	return member and "RETURN" or "JOIN"
+	return member and (deferred and "DEFERRED" or "RETURN") or "JOIN"
 end
 
 function Plan.choose(candidates,previous,cycle)

@@ -386,3 +386,10 @@ sa position dans la file et ne reçoit aucune promesse de place. Après
 admission du premier, le second passe en tête même si l’escouade est pleine.
 Quand un siège se libère, vérifier le changement d’indication sans faire
 apparaître un joueur au milieu de la vague. Un membre éliminé garde sa place.
+
+
+**Déploiement retardé** : un chargement de personnage qui dépasse la
+préparation ne doit pas faire apparaître un renfort au milieu d’un assaut.
+Le joueur garde son siège en spectateur, sans action de combat ni défaite
+comptée, puis le déploiement est retenté à la préparation suivante. Vérifier
+sur deux clients le retour de la caméra et celui du sélecteur de modules.

@@ -146,17 +146,29 @@ local function preparePlayers(reset)
 			loading[player] = true
 			player:SetAttribute("IYSurvivalDeploying",true)
 			task.spawn(function()
+				local deployed=false
 				pcall(function()
-					if player.Parent == Players then
-						player:LoadCharacter()
-						if player.Character then
-							player.Character:SetAttribute("NeonSpawnProtectedUntil", workspace:GetServerTimeNow()+3)
-							CrewArt.mount(player.Character)
-						end
+					if player.Parent ~= Players or not WatchPlan.deploymentOpen(workspace:GetAttribute("IYSurvivalStage")) then return end
+					player:LoadCharacter()
+					local char=player.Character
+					if not char then return end
+					if player.Parent ~= Players or not WatchPlan.deploymentOpen(workspace:GetAttribute("IYSurvivalStage")) then
+						-- Discard a late rig without simulating a defeat or consuming its reserved seat.
+						player.Character=nil
+						char:Destroy()
+						return
 					end
+					local hum=char:FindFirstChildOfClass("Humanoid")
+					if not hum or hum.Health<=0 then return end
+					char:SetAttribute("NeonSpawnProtectedUntil", workspace:GetServerTimeNow()+3)
+					deployed=true
+					CrewArt.mount(char)
 				end)
 				loading[player] = nil
-				if player.Parent==Players then player:SetAttribute("IYSurvivalDeploying",nil) end
+				if player.Parent==Players then
+					player:SetAttribute(WatchPlan.DEFERRED_ATTRIBUTE,not deployed and true or nil)
+					player:SetAttribute("IYSurvivalDeploying",nil)
+				end
 			end)
 		elseif not loading[player] and hum and hum.Health>0 then
 			CrewArt.mount(player.Character)
@@ -554,7 +566,7 @@ end
 
 local function validInteraction(player, object)
 	local phase = workspace:GetAttribute("NeonMatchPhase")
-	if members[player] ~= true or rescue:isDown(player)
+	if members[player] ~= true or loading[player] or rescue:isDown(player)
 		or (phase ~= "LIVE" and phase ~= "COUNTDOWN") then return nil end
 	local ch = player.Character
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
