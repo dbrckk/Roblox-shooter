@@ -46,6 +46,7 @@ function Fracture.update(enemy,team,best,direct,now,rescue)
 		enemy.fractureReady=now+Plan.FRACTURE_RECOVERY
 		enemy.model:SetAttribute("IYAttackWindupUntil",nil)
 		enemy.model:SetAttribute("IYAttackSwingAt",now)
+		enemy.model:SetAttribute("TZBossReleaseAt",now)
 		enemy.attackAt=math.max(enemy.attackAt,now+.8)
 		for _,spot in ipairs(pending.spots) do spot.marker:Destroy() end
 		if enemy.humanoid.Health<=0 then return true end

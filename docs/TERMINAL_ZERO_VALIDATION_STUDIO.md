@@ -95,3 +95,7 @@ Le Brise-quai produit un choc grave et le Déphaseur un son cristallin au début
 Dans Studio, tester les deux scénarios de boss avec les effets à 0 %, puis au volume normal, à proximité et hors de portée. Vérifier que les attaques normales ne déclenchent pas le même avertissement. Partager une caisse à deux : seuls les joueurs ayant effectivement reçu le gain doivent entendre la confirmation.
 
 Dans le scénario `FRACTURE`, le modèle importé `TZ-PHASER-STUDIO.glb` doit être marqué `MOUNTED`. Vérifier les six pivots, la lecture de la crête et de la plaque de poitrine en mouvement, et que les impacts et fissures restent identiques avec l’habillage natif ou Blender.
+
+### Démarches et télégraphes animés
+
+Comparer Marcheur, Sprinteur et Cogneur dans une vraie vague. En scénario `FRACTURE`, vérifier le geste asymétrique du Déphaseur, distinct du coup de mêlée, qui tient jusqu’à la résolution du serveur, puis revient au repos. En scénario `ASSAULT`, vérifier que le Brise-quai ouvre les deux bras pour annoncer l’onde. En mouvement réduit, la démarche s’efface mais la pose d’avertissement reste visible. Aucun mouvement de caméra, chevauchement de combat autoritaire ni changement dans le délai de frappe.

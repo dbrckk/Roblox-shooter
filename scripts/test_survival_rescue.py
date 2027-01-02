@@ -13,6 +13,32 @@ program = r'''
 local Plan = require("../src/shared/SurvivalPlan")
 
 local Supply=require("../src/shared/SurvivalFieldSupply")
+local Pose=require("../src/shared/SurvivalPosePlan")
+do
+    local W=math.pi/2
+    local walk={Pose.pose("WALKER",W,8,10,nil,nil,nil,nil,nil,false)}
+    local sprint={Pose.pose("SPRINTER",W,13,10,nil,nil,nil,nil,nil,false)}
+    local bruiser={Pose.pose("BRUISER",W,6,10,nil,nil,nil,nil,nil,false)}
+    assert(walk[7]=="MOVE" and sprint[5]>walk[5] and bruiser[5]<walk[5])
+    local still={Pose.pose("PHASER",W,12,10,nil,nil,nil,nil,nil,true)}
+    assert(still[5]==0 and still[6]==0 and still[1]==0 and still[2]==0)
+    local telegraph={Pose.pose("PHASER",0,0,10.99,11.95,10,nil,10,nil,false)}
+    assert(telegraph[7]=="FRACTURE" and telegraph[1]~=telegraph[2])
+    local ordinary={Pose.pose("PHASER",0,0,10.99,11.12,10.5,nil,10,nil,false)}
+    assert(ordinary[7]=="WINDUP")
+    local breaker={Pose.pose("BREAKER",0,0,11.01,11.35,10,nil,10,nil,false)}
+    assert(breaker[7]=="SHOCK" and breaker[1]==breaker[2])
+    local hold={Pose.pose("PHASER",0,0,12.08,11.95,10,nil,10,nil,false)}
+    assert(hold[7]=="FRACTURE")
+    local recovery={Pose.pose("PHASER",0,0,12.08,nil,10,12.07,10,12.07,false)}
+    assert(recovery[7]=="RECOVERY" and recovery[2]>recovery[1])
+    local idle={Pose.pose("PHASER",0,0,15,nil,10,12.07,10,12.07,false)}
+    assert(idle[7]=="IDLE")
+    local reduced={Pose.pose("PHASER",0,0,10.1,11.95,10,nil,10,nil,true)}
+    assert(reduced[7]=="FRACTURE" and reduced[2]==-1.31)
+    assert(Pose.advance("PHASER",0,0,.1)==0 and Pose.advance("SPRINTER",0,18,.1)>Pose.advance("BRUISER",0,18,.1))
+end
+print("PASS: class-specific strides, asymmetric Phaser, bounded warning hold, recovery and reduced motion")
 local AudioPlan=require("../src/shared/SurvivalAudioPlan")
 local stamp,played=AudioPlan.take(10,nil,10.2,true)
 assert(stamp==10 and played)

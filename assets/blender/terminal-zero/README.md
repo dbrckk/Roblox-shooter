@@ -161,3 +161,13 @@ python3 tools/blender/validate_terminal_phaser.py /tmp/terminal-phaser/TZ-phaser
 ```
 
 [Rapport de vérification](TZ-Dephaseur-v1.validation.json). Le pack d’import fournit `TZ-PHASER-STUDIO.glb` ; le scénario `FRACTURE` permet de vérifier la silhouette et le montage à la vague 10. Aucun essai dans Studio n’est confirmé.
+
+### Rig et actions du Déphaseur
+
+Le fichier Blender éditable comporte un contrôle maître et six os R6, avec un poids de 100 % par pièce. L’éditeur d’actions contient **Veille**, **Marche**, **Frappe** et **Fissure**. L’action Fissure est active dans le fichier de revue : la remettre à l’image 1 pour lire toute l’anticipation, la libération et le retour. Le rapport contrôle les poses de début, milieu et fin sur le maillage évalué, ainsi que l’immobilité du torse et de la tête.
+
+```sh
+blender -b -t 6 --python-exit-code 1 --python tools/blender/rig_terminal_phaser.py -- --out /tmp/terminal-phaser-rig
+```
+
+Le GLB calibré d’import reste volontairement rigide : en jeu, les quatre articulations visuelles sont animées autour des Motor6D existants. Les clips Blender sont éditables et servent de référence ; aucun identifiant d’animation Roblox n’est requis. Le serveur fixe toujours l’anticipation et la résolution de l’attaque. Les volumes touchables du tronc et de la tête restent inchangés.

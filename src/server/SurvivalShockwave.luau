@@ -24,6 +24,7 @@ function Shockwave.update(enemy, team, best, direct, now, rescue)
 		pending.marker:Destroy()
 		enemy.model:SetAttribute("IYAttackWindupUntil",nil)
 		enemy.model:SetAttribute("IYAttackSwingAt",now)
+		enemy.model:SetAttribute("TZBossReleaseAt",now)
 		enemy.attackAt = math.max(enemy.attackAt,now+.65)
 		if enemy.humanoid.Health <= 0 then return true end
 

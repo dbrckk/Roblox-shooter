@@ -1,0 +1,44 @@
+{
+  "deforming_bones": 6,
+  "master_controls": 1,
+  "rigid_piece_count": 6,
+  "clips": {
+    "Veille": {
+      "frames": [
+        1,
+        25,
+        49
+      ],
+      "loops_to_rest": true,
+      "torso_and_head_fixed": true
+    },
+    "Marche": {
+      "frames": [
+        1,
+        7,
+        25
+      ],
+      "loops_to_rest": true,
+      "torso_and_head_fixed": true
+    },
+    "Frappe": {
+      "frames": [
+        1,
+        16,
+        31
+      ],
+      "loops_to_rest": true,
+      "torso_and_head_fixed": true
+    },
+    "Fissure": {
+      "frames": [
+        1,
+        35,
+        61
+      ],
+      "loops_to_rest": true,
+      "torso_and_head_fixed": true
+    }
+  },
+  "studio_validated": false
+}
