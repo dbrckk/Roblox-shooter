@@ -2428,12 +2428,23 @@ do
     local Defense=(function()
 ''' + defense_body + r'''
     end)()
-    local player={}
-    local mounted=Defense.build({},function(p) return p==player end)
-    assert(#mounted==3 and mounted[1].code=="G-01" and mounted[1].x==-57 and mounted[1].z==96)
+    local function fighter(armor,x,y,z)
+        local p={IYSurvivalArmor=armor,GetAttribute=function(self,k) return self[k] end,
+            SetAttribute=function(self,k,v) self[k]=v end}
+        return {player=p,root={Position=vector(x,y,z)}}
+    end
+    local holder=fighter(60,56,3,101)
+    local ally=fighter(60,58,3,100)
+    local distant=fighter(0,66,3,101)
+    local upstairs=fighter(0,56,9,101)
+    local player=holder.player
+    local team=function() return {holder,ally,distant,upstairs} end
+    local mounted=Defense.build({},function(p) return p==player end,team,60)
+    assert(#mounted==4 and mounted[1].code=="G-01" and mounted[1].x==-57 and mounted[1].z==96)
     assert(mounted[3].lure and mounted[3].code=="L-01")
     assert(mounted[1].assembly.TZDefenseState=="OFF")
-    assert(#prompts==3 and #parts==43)
+    assert(#prompts==4 and #parts==58)
+    assert(mounted[4].support and mounted[4].code=="S-01")
     assert(prompts[3].Name=="LureDefense" and not prompts[3].Enabled)
     assert(prompts[1].Parent.CFrame.Position.X==-57 and not prompts[1].Enabled)
     for _,p in ipairs(parts) do
@@ -2497,9 +2508,35 @@ do
     Defense.phase(true,72)
     lure.fire(player); timers[3]()
     assert(labels[3]:find("LEURRE ACTIF") and not Defense.distraction(enemy,approach,72))
+    now=80
+    Defense.phase(true,100)
+    local armor=prompts[4]
+    armor.fire(player)
+    assert(armor.Enabled and #timers==4, "full or out-of-range squad does not spend the charge")
+    holder.player.IYSurvivalArmor=52
+    ally.player.IYSurvivalArmor=21
+    obstruction=2
+    armor.fire(player)
+    assert(armor.Enabled and holder.player.IYSurvivalArmor==52, "walls block armor")
+    obstruction=nil
+    armor.fire({})
+    assert(armor.Enabled and ally.player.IYSurvivalArmor==21)
+    armor.fire(player); armor.fire(player)
+    assert(not armor.Enabled and #timers==5)
+    assert(holder.player.IYSurvivalArmor==60 and ally.player.IYSurvivalArmor==39)
+    assert(distant.player.IYSurvivalArmor==0 and upstairs.player.IYSurvivalArmor==0)
+    assert(Defense.speed(enemy,holder.root.Position,81,10)==10)
+    assert(not Defense.distraction(enemy,holder.root.Position,81))
+    timers[5]()
+    assert(mounted[4].assembly.TZDefenseState=="SPENT")
+    Defense.phase(false)
+    assert(mounted[4].assembly.TZDefenseState=="OFF")
+    Defense.phase(true,110)
+    assert(armor.Enabled)
+
 
 end
-print("PASS: cryo defenses skip occupied terrain, validate player, enforce one use, bound slow and expire at wave end; lure is blocked by cover and preserves bosses and windups")
+print("PASS: cryo defenses skip occupied terrain, validate player, enforce one use, bound slow and expire at wave end; lure is blocked by cover and preserves bosses and windups; armor only grants to nearby eligible allies once")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"

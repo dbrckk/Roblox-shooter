@@ -267,3 +267,17 @@ repère du plan doit suivre le socle de repli, pas les coordonnées du premier
 choix. Un poste non posé n'a ni repère ni ligne dans la légende. Vérifier la
 lecture de G-01/G-02/L-01 et de « prêt », « actif », « recharge » et « hors vague »
 dans le format mobile ; le panneau de raccourci continue de refléter la porte.
+
+
+### Balise d’armure (S-01)
+
+- Depuis le plan de départ, rejoindre le secteur fret est. La balise verte a trois
+  bandes empilées et huit repères au sol. Vérifier `TZSupportStations=1`,
+  son accès tactile et l’absence de gêne pour la navigation.
+- Réunir deux survivants blessés en armure, à moins de 9 studs du socle et
+  au même niveau. Une activation pendant la vague ajoute jusqu’à 18 points
+  d’armure par survivant, sans dépasser 60. L’activation est gratuite et
+  ne recharge qu’à la vague suivante. Le plan et la balise reflètent cet état.
+- Aucun gain à travers un obstacle, hors zone, à l’étage, ou à terre. Si
+  personne n’est éligible, la balise reste prête. Deux activations presque
+  simultanées ne doivent distribuer l’armure qu’une fois.

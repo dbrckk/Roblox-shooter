@@ -5,6 +5,7 @@ local Defense={}
 local slots={}
 local deadline=0
 local lureRay
+local SUPPORT=Color3.fromRGB(143,226,174)
 local LURE=Color3.fromRGB(246,180,90)
 local live=false
 local STEEL=Color3.fromRGB(57,73,82)
@@ -25,11 +26,12 @@ local function display(slot,state)
 	slot.visible=state
 	slot.assembly:SetAttribute("TZDefenseState",state)
 	slot.prompt.Enabled=state=="READY"
-	slot.readout(state=="ACTIVE" and (slot.lure and "LEURRE ACTIF / LURE ACTIVE" or "GIVRE ACTIF / FROST ACTIVE")
-		or state=="READY" and "PRÊT · 1/VAGUE / READY · 1/WAVE"
+	slot.readout(state=="ACTIVE" and (slot.support and "ARMURE DISTRIBUÉE / ARMOR GRANTED"
+		or slot.lure and "LEURRE ACTIF / LURE ACTIVE" or "GIVRE ACTIF / FROST ACTIVE")
+		or state=="READY" and (slot.support and "+18 ARMURE / ARMOR · 1/VAGUE" or "PRÊT · 1/VAGUE / READY · 1/WAVE")
 		or state=="SPENT" and "RECHARGE / NEXT WAVE" or "HORS VAGUE / BETWEEN WAVES")
 	for _,mark in ipairs(slot.ring) do
-		mark.Color=state=="ACTIVE" and (slot.lure and LURE or ICE) or state=="READY" and WHITE or IDLE
+		mark.Color=state=="ACTIVE" and slot.accent or state=="READY" and WHITE or IDLE
 		mark.Material=state=="ACTIVE" and Enum.Material.Neon or Enum.Material.Metal
 	end
 end
@@ -46,7 +48,7 @@ end
 function Defense.speed(spec,position,now,speed)
 	if not live or now>=deadline or spec.shockwave or spec.fracture then return speed end
 	for _,slot in ipairs(slots) do
-		if not slot.lure and Plan.active(slot.field,now) then
+		if not slot.lure and not slot.support and Plan.active(slot.field,now) then
 			local delta=position-slot.center
 			if Plan.contains(delta.X,delta.Y,delta.Z) then
 				return Plan.speed(spec.speed,speed,true,false)
@@ -79,16 +81,36 @@ function Defense.distraction(spec,position,now,windup)
 	return nil
 end
 
-local function buildSlot(group,zone,center,valid)
-	local accent=zone.lure and LURE or ICE
-	local title=zone.lure and "LEURRE / LURE" or "CHAMP GIVRANT / FROST FIELD"
+local function armorOffers(center,team,capacity)
+	local offers={}
+	local origin=center+Vector3.new(0,1.55,0)
+	for _,member in ipairs(team()) do
+		local player,position=member.player,member.root.Position
+		local delta=position-center
+		local armor=player:GetAttribute("IYSurvivalArmor") or 0
+		local gain=Plan.supportGain(armor,capacity,delta.X,delta.Y,delta.Z)
+		if gain>0 and not workspace:Raycast(origin,position-origin,lureRay) then
+			offers[#offers+1]={player=player,after=armor+gain}
+		end
+	end
+	return offers
+end
+
+local function buildSlot(group,zone,center,valid,team,armorCapacity)
+	local accent=zone.support and SUPPORT or zone.lure and LURE or ICE
+	local title=zone.support and "BALISE D’ARMURE / ARMOR BEACON" or zone.lure and "LEURRE / LURE" or "CHAMP GIVRANT / FROST FIELD"
 	local assembly=Instance.new("Folder")
-	assembly.Name=zone.code..(zone.lure and " / lure station" or " / frost station")
+	assembly.Name=zone.code..(zone.support and " / armor beacon" or zone.lure and " / lure station" or " / frost station")
 	assembly.Parent=group
 	local base=piece(assembly,"Defense plinth",Vector3.new(2.4,.33,1.8),CFrame.new(center+Vector3.new(0,.165,0)),STEEL)
 	local mast=piece(assembly,"Defense pillar",Vector3.new(1.48,2.25,1.24),base.CFrame*CFrame.new(0,1.25,0),STEEL)
 	local cap=piece(assembly,"Defense emblem",Vector3.new(2.12,.34,1.48),mast.CFrame*CFrame.new(0,1.2,0),accent)
-	if zone.lure then
+	if zone.support then
+		for i=1,3 do
+			piece(assembly,"Armor stack",Vector3.new(1.76,.14,1.34),
+				mast.CFrame*CFrame.new(0,-.52+i*.29,0),accent)
+		end
+	elseif zone.lure then
 		for _,side in ipairs({-1,1}) do
 			piece(assembly,"Lure resonator",Vector3.new(.23,1.08,.72),
 				mast.CFrame*CFrame.new(side*.97,.42,0),accent)
@@ -100,27 +122,33 @@ local function buildSlot(group,zone,center,valid)
 		cap.CFrame*CFrame.new(0,1.12,0),STEEL)
 	local readout=Signs.plate(board,zone.code.." · "..zone.fr.." / "..zone.en,title,"",accent)
 	local ring={}
-	local count=zone.lure and 4 or 12
+	local count=zone.support and 8 or zone.lure and 4 or 12
 	for i=0,count-1 do
 		local a=i*2*math.pi/count
 		local radial=Vector3.new(math.sin(a),0,math.cos(a))
-		local point=center+radial*(zone.lure and 3.8 or Plan.RADIUS-.23)+Vector3.new(0,.035,0)
+		local point=center+radial*(zone.support and Plan.SUPPORT_RADIUS-.23 or zone.lure and 3.8 or Plan.RADIUS-.23)+Vector3.new(0,.035,0)
 		ring[#ring+1]=piece(assembly,"Defense perimeter",Vector3.new(3.2,.03,.20),
 			CFrame.lookAt(point,point+radial),IDLE)
 	end
 	local prompt=Instance.new("ProximityPrompt")
-	prompt.Name,prompt.ObjectText=zone.lure and "LureDefense" or "FrostDefense",title
+	prompt.Name,prompt.ObjectText=zone.support and "ArmorDefense" or zone.lure and "LureDefense" or "FrostDefense",title
 	prompt.ActionText="Activer / Activate"
 	prompt.MaxActivationDistance,prompt.HoldDuration,prompt.RequiresLineOfSight=8,Plan.ACTIVATION,true
 	prompt.Parent=mast
-	local slot={center=center,field=Plan.new(),ring=ring,readout=readout,prompt=prompt,lure=zone.lure,assembly=assembly,code=zone.code}
+	local slot={center=center,field=Plan.new(),ring=ring,readout=readout,prompt=prompt,lure=zone.lure,assembly=assembly,code=zone.code,support=zone.support,accent=accent}
 	slots[#slots+1]=slot
 	display(slot,"OFF")
 	prompt.Triggered:Connect(function(player)
 		if not live or not prompt.Enabled or not valid(player,mast) then return end
 		local now=workspace:GetServerTimeNow()
 		local field=slot.field
-		if not Plan.activate(field,now,deadline,true,zone.lure and Plan.LURE_DURATION or nil) then return end
+		if field.used or now>=deadline then return end
+		local offers=zone.support and armorOffers(center,team,armorCapacity)
+		local duration=zone.support and Plan.SUPPORT_DISPLAY or zone.lure and Plan.LURE_DURATION or nil
+		if not Plan.activate(field,now,deadline,not zone.support or #offers>0,duration) then return end
+		if offers then
+			for _,offer in ipairs(offers) do offer.player:SetAttribute("IYSurvivalArmor",offer.after) end
+		end
 		display(slot,"ACTIVE")
 		task.delay(field.untilTime-now,function()
 			if live and slot.field==field then display(slot,"SPENT") end
@@ -128,7 +156,7 @@ local function buildSlot(group,zone,center,valid)
 	end)
 end
 
-function Defense.build(arena,valid)
+function Defense.build(arena,valid,team,armorCapacity)
 	if not arena then return {} end
 	local group=Instance.new("Folder")
 	group.Name="TERMINAL ZÉRO / frost defenses"
@@ -144,24 +172,25 @@ function Defense.build(arena,valid)
 		for _,spot in ipairs(zone.spots) do
 			local center=Vector3.new(spot[1],0,spot[2])
 			local hit=workspace:Raycast(center+Vector3.new(0,1,0),Vector3.new(0,-2,0),ray)
-			local width=zone.lure and 9 or Plan.RADIUS*2
+			local width=zone.support and Plan.SUPPORT_RADIUS*2 or zone.lure and 9 or Plan.RADIUS*2
 			if hit and hit.Instance.Name=="TERMINAL / floor" and math.abs(hit.Position.Y)<.03
 				and #workspace:GetPartBoundsInBox(CFrame.new(center+Vector3.new(0,3.55,0)),
 					Vector3.new(width,7,width),bounds)==0 then
-				buildSlot(group,zone,center,valid)
+				buildSlot(group,zone,center,valid,team,armorCapacity)
 				break
 			end
 		end
 	end
-	local frost,lures=0,0
+	local frost,lures,support=0,0,0
 	local mounted={}
 	for _,slot in ipairs(slots) do
-		if slot.lure then lures+=1 else frost+=1 end
+		if slot.support then support+=1 elseif slot.lure then lures+=1 else frost+=1 end
 		mounted[#mounted+1]={code=slot.code,x=slot.center.X,z=slot.center.Z,
-			lure=slot.lure==true,assembly=slot.assembly}
+			lure=slot.lure==true,support=slot.support==true,assembly=slot.assembly}
 	end
 	group:SetAttribute("TZDefenseStations",frost)
 	group:SetAttribute("TZLureStations",lures)
+	group:SetAttribute("TZSupportStations",support)
 	return mounted
 end
 

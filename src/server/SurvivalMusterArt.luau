@@ -3,7 +3,7 @@ local Plan=require(Shared.SurvivalMusterPlan)
 local Gate=require(Shared.SurvivalGatePlan)
 local Art={}
 local mountByBoard={}
-local DEFENSE_OFFSETS={["G-01"]={-52,-13},["G-02"]={44,-18},["L-01"]={-38,-21}}
+local DEFENSE_OFFSETS={["G-01"]={-52,-13},["G-02"]={44,-18},["L-01"]={-38,-21},["S-01"]={36,8}}
 local colors={
 	INK=Color3.fromRGB(20,30,37), PANEL=Color3.fromRGB(28,43,51), WHITE=Color3.fromRGB(249,241,219),
 	HALL=Color3.fromRGB(125,200,225), DOCK=Color3.fromRGB(190,166,229),
@@ -123,15 +123,15 @@ function Art.board(physicalSign,title)
 			local offset=DEFENSE_OFFSETS[station.code] or {0,-23}
 			local mx,my=Plan.toBoard(station.x,station.z)
 			local px,py=mx+offset[1],my+offset[2]
-			local tint=station.lure and colors.RELAY or colors.HALL
+			local tint=station.support and colors.AID or station.lure and colors.RELAY or colors.HALL
 			line(drawing,{mx,my},{px,py},tint,2)
-			local mark=rect(drawing,mx,my,11,11,tint,station.lure and 0 or 45)
+			local mark=rect(drawing,mx,my,station.support and 16 or 11,11,tint,(station.lure or station.support) and 0 or 45)
 			rect(drawing,px,py,50,21,colors.INK)
 			label(drawing,station.code,px-21,py-10,46,20,tint,15)
-			local role=station.lure and "LEURRE / LURE" or "GIVRE / FROST"
-			local y=430+(index-1)*25
-			label(g,station.code.."   "..role,675,y,216,24,tint,16)
-			local stateText=label(g,"",893,y,197,24,colors.WHITE,15)
+			local role=station.support and "ARMURE / ARMOR" or station.lure and "LEURRE / LURE" or "GIVRE / FROST"
+			local y=427+(index-1)*21
+			label(g,station.code.."   "..role,675,y,216,21,tint,16)
+			local stateText=label(g,"",893,y,197,21,colors.WHITE,15)
 			local function refresh()
 				local state=station.assembly:GetAttribute("TZDefenseState")
 				stateText.Text=state=="READY" and "PRÊT / READY"
