@@ -380,8 +380,7 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 				local timeout = workspace:GetAttribute("IYSurvivalFailure") == "TIMEOUT"
 				local cause = timeout and (fr and "TEMPS ÉCOULÉ · %d RESTANTS" or "TIME UP · %d LEFT"):format(remaining)
 					or (fr and "ÉQUIPE TOMBÉE" or "SQUAD DOWN")
-				label.Text = cause .. ("\n%d %s · %s · %ds"):format(math.max(0,wave-1),
-					fr and "VAGUES" or "WAVES",recordText,time)
+				label.Text = cause .. ("\n%s"):format(recordText)
 			else
 				label.Text = Plan.TITLE .. (fr and "  /  SURVIE" or "  /  SURVIVAL")
 			end

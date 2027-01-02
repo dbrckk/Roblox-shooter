@@ -1,12 +1,12 @@
--- Shorten the existing automatic break only when every remaining participant is ready.
+-- Maintain one authoritative deadline and only shorten it with current unanimity.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local View=require(ReplicatedStorage:WaitForChild("Shared").SurvivalReplayView)
 local Replay = {}
-local MIN_REPORT = 3
 local serial = 0
 local round
 
-local function refresh(current)
+local function refresh(current,now)
 	local total,ready = 0,0
 	for player in pairs(current.members) do
 		if player.Parent==Players then
@@ -14,26 +14,25 @@ local function refresh(current)
 			if current.votes[player] then ready += 1 end
 		end
 	end
-	if total~=current.total or ready~=current.ready then
-		current.total,current.ready = total,ready
-		workspace:SetAttribute("IYSurvivalReplayTotal",total)
-		workspace:SetAttribute("IYSurvivalReplayReady",ready)
+	local nextAt,since=View.schedule(now,current.opened,current.deadline,total>0 and ready==total,current.since)
+	current.since=since
+	if total~=current.total or ready~=current.ready or current.nextAt~=nextAt then
+		current.total,current.ready,current.nextAt=total,ready,nextAt
+		workspace:SetAttribute(View.ATTRIBUTE,View.encode(current.token,ready,total,nextAt,current.deadline))
 	end
-	local nextAt=total>0 and ready==total and math.min(current.earliest,current.deadline) or current.deadline
-	if current.nextAt~=nextAt then
-		current.nextAt=nextAt
-		workspace:SetAttribute("TZReplayNextAt",nextAt)
-	end
-	return total,ready
+	return total
 end
 
-function Replay.vote(player, token)
+function Replay.vote(player, token, wanted)
 	local current = round
-	if not current or token~=current.token or not current.members[player] or player.Parent~=Players
-		or current.votes[player] or workspace:GetServerTimeNow()>=current.deadline then return false end
-	current.votes[player] = true
-	player:SetAttribute("IYSurvivalReplayVote",token)
-	refresh(current)
+	if not current or token~=current.token or type(wanted)~="boolean"
+		or not current.members[player] or player.Parent~=Players then return false end
+	local now=workspace:GetServerTimeNow()
+	refresh(current,now)
+	if now>=current.nextAt or ((current.votes[player]==true)==wanted) then return false end
+	current.votes[player] = wanted or nil
+	player:SetAttribute(View.VOTE_ATTRIBUTE,wanted and token or nil)
+	refresh(current,now)
 	return true
 end
 
@@ -47,10 +46,9 @@ end
 function Replay.open(members, duration)
 	serial += 1
 	local now = workspace:GetServerTimeNow()
-	local current = {token=serial,members=members,votes={},deadline=now+duration,earliest=now+MIN_REPORT}
+	local current = {token=serial,members=members,votes={},opened=now,deadline=now+duration}
 	round = current
-	refresh(current)
-	workspace:SetAttribute("IYSurvivalReplayToken",current.token)
+	refresh(current,now)
 	return current.deadline
 end
 
@@ -59,14 +57,16 @@ function Replay.waitForNext()
 	if not current then return end
 	while round==current do
 		local now = workspace:GetServerTimeNow()
-		local total,ready = refresh(current)
-		if total==0 or now>=current.deadline or (now>=current.earliest and ready==total) then break end
-		task.wait(.20)
+		local total=refresh(current,now)
+		if total==0 or now>=current.nextAt then break end
+		task.wait(math.min(.20,current.nextAt-now))
 	end
 	if round==current then
 		round = nil
-		workspace:SetAttribute("IYSurvivalReplayToken",nil)
-		workspace:SetAttribute("TZReplayNextAt",nil)
+		workspace:SetAttribute(View.ATTRIBUTE,nil)
+		for player in pairs(current.votes) do
+			if player.Parent==Players then player:SetAttribute(View.VOTE_ATTRIBUTE,nil) end
+		end
 	end
 end
 

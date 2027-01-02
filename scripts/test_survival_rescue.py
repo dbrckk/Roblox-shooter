@@ -1348,6 +1348,7 @@ replay_body = replay_src[replay_src.index("local Replay = {}"):]
 program += r'''
 do
     local attrs,departure={}
+    local View=require("../src/shared/SurvivalReplayView")
     local workspace={GetServerTimeNow=function() return now end,SetAttribute=function(_,k,v) attrs[k]=v end}
     local Players={}
     local a,b,spectator=operator(1),operator(2),operator(3)
@@ -1359,34 +1360,49 @@ do
     local Replay=(function()
 ''' + replay_body + r'''
     end)()
+    local function view() return View.decode(attrs[View.ATTRIBUTE]) end
     now=100
-    assert(Replay.open({[a]=true},10)==110 and attrs.TZReplayNextAt==110)
-    local first=attrs.IYSurvivalReplayToken
-    assert(not Replay.vote(spectator,first) and Replay.vote(a,first) and not Replay.vote(a,first))
-    assert(attrs.IYSurvivalReplayTotal==1 and attrs.IYSurvivalReplayReady==1 and attrs.TZReplayNextAt==103)
+    assert(Replay.open({[a]=true},10)==110 and view().nextAt==110)
+    local first=view().token
+    assert(not Replay.vote(spectator,first,true) and not Replay.vote(a,first,"true"))
+    assert(Replay.vote(a,first,true) and not Replay.vote(a,first,true))
+    assert(view().total==1 and view().ready==1 and view().nextAt==106)
+    now=105
+    assert(Replay.vote(a,first,false) and view().nextAt==110 and view().ready==0)
+    assert(a:GetAttribute(View.VOTE_ATTRIBUTE)==nil and not Replay.vote(a,first,false))
+    assert(Replay.vote(a,first,true) and view().nextAt==107)
+    now=107
+    assert(not Replay.vote(a,first,false))
     Replay.waitForNext()
-    assert(now>=103 and now<103.21 and attrs.IYSurvivalReplayToken==nil and attrs.TZReplayNextAt==nil)
-    assert(not Replay.vote(a,first))
+    assert(now==107 and attrs[View.ATTRIBUTE]==nil and a:GetAttribute(View.VOTE_ATTRIBUTE)==nil)
+    assert(not Replay.vote(a,first,true))
+
     now=200
     Replay.open({[a]=true,[b]=true},10)
-    local second=attrs.IYSurvivalReplayToken
-    assert(second~=first and not Replay.vote(a,first) and Replay.vote(a,second) and attrs.TZReplayNextAt==210)
+    local second=view().token
+    assert(second~=first and not Replay.vote(a,first,true) and Replay.vote(a,second,true) and view().nextAt==210)
     Replay.waitForNext()
     assert(now>=210 and now<210.21)
 
-    now,departure=300,304
+    now,departure=300,307
     Replay.open({[a]=true,[b]=true},10)
-    assert(Replay.vote(a,attrs.IYSurvivalReplayToken))
+    assert(Replay.vote(a,view().token,true))
     Replay.waitForNext()
-    assert(now>=304 and now<304.21 and attrs.IYSurvivalReplayTotal==1)
+    assert(now>=309 and now<309.42)
 
     now,departure,b.Parent=400,nil,Players
     Replay.open({[a]=true,[b]=true},10)
-    assert(Replay.vote(b,attrs.IYSurvivalReplayToken) and Replay.vote(a,attrs.IYSurvivalReplayToken))
+    local third=view().token
+    assert(Replay.vote(b,third,true) and Replay.vote(a,third,true) and view().nextAt==406)
+    now=403
+    assert(Replay.vote(b,third,false) and view().nextAt==410 and view().ready==1)
+    now=409
+    assert(Replay.vote(b,third,true) and view().nextAt==410,"never lengthen the automatic break")
     Replay.waitForNext()
-    assert(now>=403 and now<403.21)
+    assert(now>=410 and now<410.21)
+    assert(not View.decode("4,7,5,109.000,110.000") and not View.decode("4,5,5,112.000,110.000"))
 end
-print("PASS: solo replay, group consent, timeout, departure, stale and spectator votes")
+print("PASS: minimum debrief, reversible ready votes, late unanimity, fixed deadline, stale and spectator votes")
 '''
 program += r'''
 do

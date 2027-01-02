@@ -3,6 +3,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Summary = require(Shared.SurvivalRunSummary)
 local Modules = require(Shared.SurvivalModules)
 local Debrief = require(Shared.SurvivalDebriefPlan)
+local ReplayView = require(Shared.SurvivalReplayView)
 
 local TIPS={
 	BUILD={"À la prochaine manche, associe deux modules pour une synergie.",
@@ -80,23 +81,38 @@ return function(parent,player)
 	buttonCorner.CornerRadius = UDim.new(0,6)
 	buttonCorner.Parent = replay
 	replay.Parent = frame
+	replay.TextWrapped=true
+	local pendingUntil=0
+	local function replayState()
+		return ReplayView.decode(workspace:GetAttribute(ReplayView.ATTRIBUTE))
+	end
 	replay.Activated:Connect(function()
-		local token = workspace:GetAttribute("IYSurvivalReplayToken")
+		local data=replayState()
 		local remote = ReplicatedStorage:FindFirstChild("SurvivalReplayReady")
-		if frame.Visible and replay.Active and type(token)=="number"
-			and remote and remote:IsA("RemoteEvent") then remote:FireServer(token) end
+		local now=workspace:GetServerTimeNow()
+		if frame.Visible and replay.Active and data and now<data.nextAt and now>=pendingUntil
+			and remote and remote:IsA("RemoteEvent") then
+			pendingUntil=now+.34
+			remote:FireServer(data.token,player:GetAttribute(ReplayView.VOTE_ATTRIBUTE)~=data.token)
+		end
 	end)
 	frame.Parent = parent
 
-	local function replayCaption(voted,ready,total,now)
-		local format=voted and (fr and "PRÊT · %d/%d" or "READY · %d/%d")
-			or (fr and "REJOUER · %d/%d" or "PLAY AGAIN · %d/%d")
-		local endAt=workspace:GetAttribute("TZReplayNextAt")
-		local labelText=format:format(ready,total)
-		if type(endAt)=="number" and endAt>now then
-			labelText..=(" · %ds"):format(math.ceil(endAt-now))
-		end
-		if replay.Text~=labelText then replay.Text=labelText end
+	local function updateReplay()
+		local data=replayState()
+		local now=workspace:GetServerTimeNow()
+		local canVote=data~=nil and data.total>0 and player:GetAttribute("IYSurvivalMember")==true
+		local active=canVote and now<data.nextAt
+		replay.Visible,replay.Active,replay.Selectable=canVote,active,active
+		replay.AutoButtonColor=active
+		if not canVote then return end
+		local voted=player:GetAttribute(ReplayView.VOTE_ATTRIBUTE)==data.token
+		local title=voted and (fr and "PRÊT · ANNULER" or "READY · CANCEL")
+			or (fr and "PRÊT À REJOUER" or "READY TO PLAY")
+		local detail=(fr and "%d/%d prêts · Départ dans %ds" or "%d/%d ready · Starts in %ds")
+			:format(data.ready,data.total,math.max(0,math.ceil(data.nextAt-now)))
+		local newText=active and (title.."\n"..detail) or (fr and "DÉPART…" or "STARTING…")
+		if replay.Text~=newText then replay.Text=newText end
 	end
 
 	local ticking=false
@@ -105,11 +121,8 @@ return function(parent,player)
 		ticking=true
 		task.spawn(function()
 			while frame.Parent and frame.Visible and replay.Visible do
-				local token=workspace:GetAttribute("IYSurvivalReplayToken")
-				local ready=workspace:GetAttribute("IYSurvivalReplayReady") or 0
-				local total=workspace:GetAttribute("IYSurvivalReplayTotal") or 0
-				replayCaption(token~=nil and player:GetAttribute("IYSurvivalReplayVote")==token,ready,total,workspace:GetServerTimeNow())
-				task.wait(.24)
+				updateReplay()
+				task.wait(.20)
 			end
 			ticking=false
 		end)
@@ -156,21 +169,14 @@ return function(parent,player)
 			local highlight=FEATURES[key][fr and 1 or 2]:format(amount)
 			if #highlight<38 then modules.Text..=" · "..highlight end
 		end
-		local token = workspace:GetAttribute("IYSurvivalReplayToken")
-		local ready = workspace:GetAttribute("IYSurvivalReplayReady") or 0
-		local total = workspace:GetAttribute("IYSurvivalReplayTotal") or 0
-		local canVote = token~=nil and total>0 and player:GetAttribute("IYSurvivalMember")==true
-		local voted = canVote and player:GetAttribute("IYSurvivalReplayVote")==token
-		replay.Visible,replay.Active,replay.Selectable = canVote,canVote and not voted,canVote and not voted
-		replay.AutoButtonColor = replay.Active
-		replayCaption(voted,ready,total,workspace:GetServerTimeNow())
+		updateReplay()
 		tickWhileVisible()
 	end
-	for _, attr in ipairs({"IYSurvivalStage","IYSurvivalWave",Debrief.ATTRIBUTE,"IYSurvivalReplayToken","IYSurvivalReplayReady","IYSurvivalReplayTotal","TZReplayNextAt"}) do
+	for _, attr in ipairs({"IYSurvivalStage","IYSurvivalWave",Debrief.ATTRIBUTE,ReplayView.ATTRIBUTE}) do
 		workspace:GetAttributeChangedSignal(attr):Connect(update)
 	end
 	player:GetAttributeChangedSignal(Summary.ATTRIBUTE):Connect(update)
-	player:GetAttributeChangedSignal("IYSurvivalReplayVote"):Connect(update)
+	player:GetAttributeChangedSignal(ReplayView.VOTE_ATTRIBUTE):Connect(update)
 
 	update()
 end
