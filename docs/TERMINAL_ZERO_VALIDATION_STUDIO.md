@@ -15,6 +15,7 @@ Utiliser une **copie locale** du dernier `IRON-YARD-Survie.rbxlx` généré par 
 | `BUILD` | Avant vague 4, Cryogivre équipé, 420 points | Cryogivre ne peut pas être choisi deux fois. Ajouter Bobine puis faire deux impacts successifs sur le même infecté, en confirmant la synergie. |
 | `ASSAULT` | Avant vague 5, Cryogivre + Bobine, 650 points | Observer le Brise-quai, la zone avant impact, une esquive et une annulation par élimination. Activer ensuite les deux relais, vérifier remises et porte nord depuis les deux côtés. |
 | `PINCER` | Vague 7, Encerclement | Tourner la caméra pendant un signal : gauche, droite, devant et derrière décrivent la même arrivée relative à chaque joueur. |
+| `STATIONS` | Avant vague 2, 650 points, -31 PV et 24 d’armure | Comparer la quantité affichée au gain exact, puis recevoir un soin pendant le maintien : aucun point ne doit être débité pour une offre devenue moins avantageuse. |
 | `EXTRACTION` | Directement dans la fenêtre d’extraction de vague 5 | Activer la balise ; vérifier l’attente du deuxième joueur, la remise à zéro si quelqu’un sort, le résultat individuel et la relance. Refaire un essai sans activer pour confirmer la reprise en vague 6. |
 
 ## Validation normale et preuve
@@ -153,3 +154,10 @@ Laisser expirer une extraction non armée, refaire en quittant le cercle, puis v
 ### Repères d’Encerclement
 
 En `PINCER` sans les effets audio, vérifier qu’un message directionnel apparaît après une vraie arrivée d’infectés, pas quand une entrée reste obstruée ni lorsqu’un rig est remplacé. L’indication est volontairement approximative et disparaît rapidement : elle désigne un secteur d’arrivée, pas le trajet des infectés. À deux, se tourner dans des directions opposées : le côté affiché doit s’ajuster à chaque écran. Vérifier également l’absence de repère pour les joueurs à terre ou en observation, et la priorité des alertes urgentes. La cadence, les points d’apparition et leurs règles de sécurité ne changent pas.
+
+
+### Postes de soins et d’armure
+
+Le prix reste sur l’[invite native de Roblox](https://create.roblox.com/docs/fr-fr/ui/proximity-prompts). Le texte personnalisé indique les PV ou points d’armure que ce joueur peut réellement récupérer, ainsi que les points manquants si nécessaire. Commencer un maintien puis faire changer le gain (soin d’équipe) ou le prix (relais) : le serveur accepte un changement favorable, mais ne débite rien si le gain diminue ou si le prix monte. Vérifier également l’annulation du maintien et la distance après déplacement. Les casiers d’équipement et les tarifs ne changent pas.
+
+Dans `STATIONS`, contrôler à deux que le poste affiche des gains différents à chaque client, sans écraser sa plaque de prix. Après un soin, le reçu doit donner le gain et le coût exacts. Sur mobile, vérifier le maintien tactile, les nombres à virgule en français et une seconde visite au poste avec les PV pleins.

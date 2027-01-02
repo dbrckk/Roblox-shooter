@@ -6,6 +6,7 @@ local EvacView=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared
 local FirstRun=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalFirstRunHints)
 local WatchPlan=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalWatchPlan)
 local HordeFront=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalHordeFront)
+local StationOffer=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalStationOffer)
 local INCOMING={
 	[0]={"Renforts dans le secteur","Reinforcements nearby"},
 	{"Infectés devant","Infected ahead"},
@@ -155,6 +156,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 			if power==2 and gatePresent and gateOpen then
 				kit = (fr and "%d PTS · PROT. %d · NORD OUVERT" or "%d PTS · ARMOR %d · NORTH OPEN"):format(points,armor)
 			end
+			local purchased=StationOffer.read(localPlayer:GetAttribute(StationOffer.ATTRIBUTE),now)
+			local purchaseNotice=purchased and StationOffer.receipt(purchased,fr)
 			local supplyNotice=nil
 			if (localPlayer:GetAttribute("TZSupplyUntil") or 0)>now then
 				local n=localPlayer:GetAttribute("TZSupplyAmount") or 0
@@ -201,6 +204,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 				end
 				if waitLine then
 					label.Text ..= "\n"..waitLine
+				elseif purchaseNotice then
+					label.Text ..= "\n"..purchaseNotice
 				elseif cueText then
 					label.Text ..= "\n"..cueText
 				elseif supplyNotice then
@@ -246,6 +251,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 						local award = localPlayer:GetAttribute("IYSurvivalRescueAward") or 0
 						line = fr and "ALLIÉ RELEVÉ" or "TEAMMATE REVIVED"
 						if award > 0 then line ..= (" · +%d PTS"):format(award) end
+					elseif purchaseNotice and not urgent then
+						line=purchaseNotice
 					elseif supplyNotice then
 						line=supplyNotice
 					elseif (localPlayer:GetAttribute("TZBuildNoticeUntil") or 0)>now then
@@ -308,6 +315,8 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 				local instruction
 				if not resident then
 					instruction = waitLine or (fr and "EXTRACTION DES SURVIVANTS" or "SURVIVORS EXTRACTING")
+				elseif not armed and purchaseNotice then
+					instruction = purchaseNotice
 				elseif not armed then
 					instruction = inside and (fr and "ACTIVEZ LA BALISE" or "ACTIVATE THE BEACON")
 						or (fr and "REJOIGNEZ LA BALISE AU DÉPART" or "REACH THE BEACON AT SPAWN")

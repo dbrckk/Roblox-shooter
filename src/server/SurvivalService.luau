@@ -11,6 +11,7 @@ local GridView = require(Shared.SurvivalGridView)
 local WatchPlan = require(Shared.SurvivalWatchPlan)
 local Debrief = require(Shared.SurvivalDebriefPlan)
 local HordeFront = require(Shared.SurvivalHordeFront)
+local StationOffer = require(Shared.SurvivalStationOffer)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
@@ -105,6 +106,7 @@ local function preparePlayers(reset)
 			ModuleService.reset(player)
 			RunStats.reset(player)
 			player:SetAttribute("TZSupplyUntil",nil)
+			player:SetAttribute(StationOffer.ATTRIBUTE,nil)
 			player:SetAttribute("TZSupplyKind",nil)
 			player:SetAttribute("TZSupplyAmount",nil)
 			player:SetAttribute("IYSurvivalPoints",0)
@@ -555,21 +557,70 @@ local function createStation(config)
 	station:SetAttribute("TZVisualState",apply and "MOUNTED" or "NATIVE_FALLBACK")
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name, prompt.ObjectText = config.prompt, config.label
-	prompt.MaxActivationDistance, prompt.HoldDuration, prompt.RequiresLineOfSight = 9,.65,true
+	prompt.MaxActivationDistance, prompt.HoldDuration, prompt.RequiresLineOfSight = 9,StationOffer.HOLD,true
 	prompt.Parent = station
 	if config.price then
 		prompt.ActionText = config.action .. " · " .. config.price .. " PTS"
 	else
 		stationPrompts[config.kind] = {prompt=prompt,action=config.action,setPlate=setPlate}
 	end
-	prompt.Triggered:Connect(function(player)
-		local hum = validInteraction(player,station)
-		local points = player:GetAttribute("IYSurvivalPoints") or 0
-		local cost = config.price or Plan.supplyPrice(config.kind,relayMask)
-		if not hum or points < cost or not config.canBuy(player,hum) then return end
-		player:SetAttribute("IYSurvivalPoints",points-cost)
-		config.grant(player,hum)
-	end)
+	if config.kind then
+		local quotes=setmetatable({}, {__mode="k"})
+		local lastNotice=setmetatable({}, {__mode="k"})
+		station:SetAttribute("TZStationOfferKind",config.kind)
+		local function estimate(player,hum,points)
+			if not hum then return nil end
+			return StationOffer.get(config.kind,relayMask,hum.Health,hum.MaxHealth,
+				player:GetAttribute("IYSurvivalArmor") or 0,points)
+		end
+		prompt.PromptButtonHoldBegan:Connect(function(player)
+			quotes[player]=nil
+			local hum=validInteraction(player,station)
+			local quote=estimate(player,hum,player:GetAttribute("IYSurvivalPoints") or 0)
+			if quote then
+				quote.identity,quote.at=hum,workspace:GetServerTimeNow()
+				quotes[player]=quote
+			end
+		end)
+		prompt.PromptButtonHoldEnded:Connect(function(player)
+			local quote=quotes[player]
+			if quote and not quote.release then quote.release=workspace:GetServerTimeNow() end
+		end)
+		prompt.Triggered:Connect(function(player)
+			local held=quotes[player]
+			quotes[player]=nil
+			local hum=validInteraction(player,station)
+			if not hum then return end
+			local points=player:GetAttribute("IYSurvivalPoints") or 0
+			local current=estimate(player,hum,points)
+			if not current then return end
+			local now=workspace:GetServerTimeNow()
+			local tag=StationOffer.verify(held,current,hum,now)
+			if tag~="PAID" then
+				if (tag=="CHANGED" or tag=="RETRY") and now-(lastNotice[player] or -math.huge)>=.55 then
+					lastNotice[player]=now
+					player:SetAttribute(StationOffer.ATTRIBUTE,StationOffer.encode(config.kind,tag,current.cost,0,points,now))
+				end
+				return
+			end
+			local before=config.kind=="AID" and hum.Health or (player:GetAttribute("IYSurvivalArmor") or 0)
+			config.grant(player,hum)
+			local after=config.kind=="AID" and hum.Health or (player:GetAttribute("IYSurvivalArmor") or 0)
+			if after<=before then return end
+			local balance=points-current.cost
+			player:SetAttribute("IYSurvivalPoints",balance)
+			player:SetAttribute(StationOffer.ATTRIBUTE,StationOffer.encode(config.kind,"PAID",current.cost,after-before,balance,now))
+		end)
+	else
+		-- Equipment racks retain their existing buy path and cost.
+		prompt.Triggered:Connect(function(player)
+			local hum = validInteraction(player,station)
+			local points = player:GetAttribute("IYSurvivalPoints") or 0
+			if not hum or points < config.price or not config.canBuy(player,hum) then return end
+			player:SetAttribute("IYSurvivalPoints",points-config.price)
+			config.grant(player,hum)
+		end)
+	end
 	station.Parent = workspace
 end
 

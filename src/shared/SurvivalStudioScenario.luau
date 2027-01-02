@@ -8,6 +8,7 @@ local PRESETS = {
 	EXTRACTION={wave=5,points=0,extract=true},
 	RESCUE={wave=1,points=0,rescue=true},
 	PINCER={wave=7,points=0},
+	STATIONS={wave=2,points=650,stations=true},
 }
 
 function Scenario.select(studio,name,minimum)
@@ -22,6 +23,12 @@ end
 function Scenario.seed(player,preset)
 	player:SetAttribute("IYSurvivalPoints",preset.points)
 	player:SetAttribute("IYSurvivalLastClearedWave",preset.wave-1)
+	if preset.stations then
+		local c=player.Character
+		local h=c and c:FindFirstChildOfClass("Humanoid")
+		if h then h.Health=math.max(1,h.MaxHealth-31) end
+		player:SetAttribute("IYSurvivalArmor",24)
+	end
 	if preset.first then player:SetAttribute("IYSurvivalModule",preset.first) end
 	if preset.second then player:SetAttribute("IYSurvivalModuleSecondary",preset.second) end
 end

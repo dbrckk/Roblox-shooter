@@ -1368,7 +1368,7 @@ print("PASS: solo replay, group consent, timeout, departure, stale and spectator
 program += r'''
 do
     local Scenario=require("../src/shared/SurvivalStudioScenario")
-    local expected={MODULES=2,BUILD=4,ASSAULT=5,FRACTURE=10,EXTRACTION=5,RESCUE=1,PINCER=7}
+    local expected={MODULES=2,BUILD=4,ASSAULT=5,FRACTURE=10,EXTRACTION=5,RESCUE=1,PINCER=7,STATIONS=2}
     for name,wave in pairs(expected) do
         assert(Scenario.select(false,name,2)==nil and Scenario.select(nil,name,2)==nil)
         local scenario=Scenario.select(true,name,2)
@@ -1554,6 +1554,7 @@ shop = director[director.index("local function createStation("):director.index("
 program += r'''
 do
     local Theme=require("../src/shared/SurvivalObjectivePlan")
+    local StationOffer=require("../src/shared/SurvivalStationOffer")
     assert(Theme.validPiece("AID","BODY",4.34,3,1.995,0,1.5,0))
     assert(Theme.validPiece("ARMOR","BODY",4.35,3,2.068,0,1.5,0))
     assert(Theme.validPiece("SUPPLY","BODY",4.36,3,2.068,0,1.5,0))
@@ -1564,12 +1565,14 @@ do
     local Vector3={new=v}
     local CFrame={new=function(v) return {Position=v} end}
     local Enum={Material={Metal="Metal"}}
-    local workspace={}
+    local workspace={GetServerTimeNow=function() return now end}
     local stationPrompts,created={},{}
     local Instance={new=function(kind)
         local obj={kind=kind,attrs={}}
         function obj:SetAttribute(k,val) self.attrs[k]=val end
         obj.Triggered={Connect=function(_,fn) obj.fire=fn end}
+        obj.PromptButtonHoldBegan={Connect=function(_,fn) obj.hold=fn end}
+        obj.PromptButtonHoldEnded={Connect=function(_,fn) obj.release=fn end}
         table.insert(created,obj)
         return obj
     end}
@@ -1588,30 +1591,67 @@ do
     end
     local Wayfinding={plate=plate,stationPlate=plate}
     local hum={Health=30,MaxHealth=100}
-    local function validInteraction() return hum end
+    local valid=true
+    local function validInteraction() return valid and hum or nil end
     local relayMask=0
 ''' + shop + r'''
+    now=300
     local actor=operator(1)
     actor:SetAttribute("IYSurvivalPoints",150)
     createStation({kind="AID",name="A",prompt="Aid",label="Aid",action="Heal",code="01",
         plate="AID",accent={},color={},position=v(0,1.5,0),canBuy=function() return true end,
-        grant=function(_,target) target.Health=target.Health+45 end})
+        grant=function(_,target) target.Health=math.min(target.MaxHealth,target.Health+45) end})
     assert(lastKind=="AID" and lastState=="ARMED" and lastPrice=="200 PTS")
     assert(created[1].attrs.TZVisualState=="MOUNTED" and created[1].Transparency==1 and not created[1].CanQuery)
-    assert(created[2].MaxActivationDistance==9)
-    created[2].fire(actor)
+    assert(created[1].attrs.TZStationOfferKind=="AID" and created[2].MaxActivationDistance==9)
+    local aid=created[2]
+    aid.hold(actor)
+    now+=.66
+    aid.fire(actor)
     assert(actor:GetAttribute("IYSurvivalPoints")==150 and hum.Health==30)
     relayMask=3
     stationPrompts.AID.setPlate(Plan.supplyPrice("AID",relayMask).." PTS")
-    created[2].fire(actor)
-    assert(lastPrice=="150 PTS" and actor:GetAttribute("IYSurvivalPoints")==0 and hum.Health==75)
+    aid.fire(actor)
+    assert(actor:GetAttribute("IYSurvivalPoints")==150,"a fresh hold is required")
+    hum.Health=88
+    aid.hold(actor)
+    now+=.66
+    aid.release(actor); aid.fire(actor); aid.fire(actor)
+    assert(lastPrice=="150 PTS" and actor:GetAttribute("IYSurvivalPoints")==0 and hum.Health==100)
+    local receipt=StationOffer.read(actor:GetAttribute(StationOffer.ATTRIBUTE),now)
+    assert(receipt.tag=="PAID" and receipt.gain==12 and receipt.cost==150 and receipt.balance==0)
+    assert(not StationOffer.read(actor:GetAttribute(StationOffer.ATTRIBUTE),now+4))
+    actor:SetAttribute("IYSurvivalPoints",240)
+    hum.Health=65; aid.hold(actor)
+    now+=.66; hum.Health=98; aid.fire(actor)
+    receipt=StationOffer.read(actor:GetAttribute(StationOffer.ATTRIBUTE),now)
+    assert(receipt.tag=="CHANGED" and receipt.gain==0 and actor:GetAttribute("IYSurvivalPoints")==240 and hum.Health==98)
+    hum.Health=60; aid.hold(actor)
+    now+=.66; relayMask=0; aid.fire(actor)
+    assert(actor:GetAttribute("IYSurvivalPoints")==240 and hum.Health==60)
+    relayMask=3
+    aid.hold(actor); now+=.2; aid.release(actor); now+=.46; aid.fire(actor)
+    assert(hum.Health==60 and actor:GetAttribute("IYSurvivalPoints")==240)
+    aid.hold(actor); now+=.66; valid=false; aid.fire(actor); valid=true
+    assert(hum.Health==60 and actor:GetAttribute("IYSurvivalPoints")==240)
+    local armor=StationOffer.get("ARMOR",3,75,100,24,280)
+    assert(armor.cost==250 and armor.gain==36 and armor.tag=="READY")
+    assert(StationOffer.get("AID",0,100,100,0,500).tag=="FULL")
+    assert(StationOffer.get("ARMOR",0,60,100,24,300).missing==50)
+    assert(StationOffer.caption(StationOffer.get("AID",0,87.5,100,0,240),true)=="+12,5 PV")
+    local optimistic=StationOffer.get("AID",0,75,100,0,300)
+    optimistic.at,optimistic.identity=300,hum
+    assert(StationOffer.verify(optimistic,StationOffer.get("AID",3,68,100,0,240),hum,300.66)=="PAID")
+    optimistic.release=300.44
+    assert(StationOffer.verify(optimistic,StationOffer.get("AID",3,68,100,0,240),hum,300.55)=="RETRY")
+
     canMount=false
     createStation({price=360,name="Rack",prompt="Rack",label="Rack",action="Rack",code="Rack",
         plate="Rack",accent={},color={},position=v(0,1.5,0),canBuy=function() return true end,grant=function() end})
     assert(lastKind=="SUPPLY" and lastPrice=="360 PTS" and created[3].attrs.TZVisualState=="NATIVE_FALLBACK")
     assert(created[3].Transparency==nil and plates==2 and created[4].MaxActivationDistance==9)
 end
-print("PASS: station skins preserve pricing, range, discounts and the native fallback")
+print("PASS: stations show exact benefits, settle no-worse quotes and never debit invalid holds")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
