@@ -15,6 +15,7 @@ local HordeFront = require(Shared.SurvivalHordeFront)
 local StationOffer = require(Shared.SurvivalStationOffer)
 local RackOffer = require(Shared.SurvivalRackOffer)
 local RackSign = require(Shared.SurvivalRackSign)
+local Muster = require(Shared.SurvivalMusterPlan)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
@@ -647,13 +648,13 @@ local function createStations()
 	createStation({
 		kind="AID", name="Survival aid station", prompt="AidStation", label="POSTE DE SOINS / AID STATION",
 		action="Soins / Heal", code="01  +", plate="SOINS / AID", accent=Color3.fromRGB(132,232,177),
-		color=Color3.fromRGB(72,108,90), position=Vector3.new(7,1.5,142),
+		color=Color3.fromRGB(72,108,90), position=Vector3.new(Muster.AID.x,1.5,Muster.AID.z),
 		grant=function(_,hum) hum.Health=math.min(hum.MaxHealth,hum.Health+Plan.AID_HEAL) end,
 	})
 	createStation({
 		kind="ARMOR", name="Survival armor station", prompt="ArmorStation", label="PROTECTION / ARMOR",
 		action="Protection / Armor", code="02  ◆", plate="ARMURE / ARMOR", accent=Color3.fromRGB(147,196,255),
-		color=Color3.fromRGB(64,88,133), position=Vector3.new(-7,1.5,142),
+		color=Color3.fromRGB(64,88,133), position=Vector3.new(Muster.ARMOR.x,1.5,Muster.ARMOR.z),
 		grant=function(player) player:SetAttribute("IYSurvivalArmor",Plan.ARMOR_CAPACITY) end,
 	})
 end
@@ -666,13 +667,14 @@ local function createKitRacks()
 			kit=id, name="Survival equipment "..id, prompt="EquipmentRack", label=RackOffer.name(id),
 			action="Débloquer / Unlock", price=item.price,
 			code=("CASIER / RACK %02d"):format(index), plate=string.upper(RackOffer.name(id)), accent=Color3.fromRGB(239,190,115),
-			color=Color3.fromRGB(105,86,57), position=Vector3.new((index-3)*9,1.5,118),
+			color=Color3.fromRGB(105,86,57), position=Vector3.new((index-3)*Muster.KIT.spacing,1.5,Muster.KIT.z),
 		})
 	end
 end
 
 local function createRelays()
-	for i, pos in ipairs({Vector3.new(-51,2,35),Vector3.new(51,2,-39)}) do
+	for i, point in ipairs(Muster.RELAYS) do
+		local pos=Vector3.new(point.x,2,point.z)
 		local index = i
 		local relay = Instance.new("Part")
 		relay.Name,relay.Size,relay.Position = "Survival relay "..index,Vector3.new(2.4,4,1.5),pos
@@ -781,7 +783,7 @@ local function createEvacuation()
 	evacPad.Shape, evacPad.Material = Enum.PartType.Cylinder,Enum.Material.Neon
 	evacPad.Color = Color3.fromRGB(102,224,193)
 	evacPad.Size = Vector3.new(.12,Plan.EVACUATION_RADIUS*2,Plan.EVACUATION_RADIUS*2)
-	evacPad.CFrame = CFrame.new(0,.08,149) * CFrame.Angles(0,0,math.pi/2)
+	evacPad.CFrame = CFrame.new(Muster.BEACON.x,.08,Muster.BEACON.z) * CFrame.Angles(0,0,math.pi/2)
 	evacPad.Anchored,evacPad.CanCollide,evacPad.CanTouch,evacPad.CanQuery = true,false,false,false
 	evacPad.Transparency,evacPad.CastShadow = 1,false
 	local setMarkers = Wayfinding.extraction(evacPad,Plan.EVACUATION_RADIUS)

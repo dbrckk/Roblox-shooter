@@ -5,6 +5,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SurvivalPlan = require(Shared:WaitForChild("SurvivalPlan"))
+local Muster = require(Shared:WaitForChild("SurvivalMusterPlan"))
 local CatwalkDeckPlan = require(Shared:WaitForChild("CatwalkDeckPlan"))
 local LoadingDeckPlan = require(Shared:WaitForChild("LoadingDeckPlan"))
 local ArenaArt = require(script.Parent:WaitForChild("ArenaArt"))
@@ -233,7 +234,7 @@ local function buildArena(folder)
     spawn.Name = "IRON YARD | Player Spawn"
     spawn.Anchored = true
     spawn.Size = Vector3.new(18, 1, 18)
-    spawn.Position = Vector3.new(0, 0.5, 130)
+    spawn.Position = Vector3.new(Muster.MUSTER.x, 0.5, Muster.MUSTER.z)
     spawn.Neutral = true
     spawn.AllowTeamChangeOnTouch = false
     spawn.Duration = 0 -- server-side shield logic is used instead
@@ -245,6 +246,12 @@ local function buildArena(folder)
 
     local briefing = part(folder, "BRIEFING / rules sign",
         Vector3.new(28, 13, 1), Vector3.new(0, 7, 160), P.dark, Enum.Material.Metal)
+    if SurvivalPlan.ENABLED then
+        local art=require(script.Parent.SurvivalMusterArt)
+        art.board(briefing,SurvivalPlan.TITLE)
+        art.forward(folder)
+        return
+    end
     local signGui = Instance.new("SurfaceGui")
     signGui.Face = Enum.NormalId.Front
     signGui.CanvasSize = Vector2.new(920, 340)
@@ -255,9 +262,7 @@ local function buildArena(folder)
     signText.Font = Enum.Font.GothamBold
     signText.TextScaled = true
     signText.TextWrapped = true
-    signText.Text = workspace:GetAttribute("IronYardMatchMode") == "SURVIVAL"
-        and (SurvivalPlan.TITLE .. "\nSURVIE / SURVIVAL\nRÉSISTEZ AUX INFECTÉS / HOLD THE TERMINAL")
-        or "IRON YARD\nFREIGHT TERMINAL\nFIRST TO 15 ELIMINATIONS"
+    signText.Text = "IRON YARD\nFREIGHT TERMINAL\nFIRST TO 15 ELIMINATIONS"
     signText.TextColor3 = P.pale
     signText.Parent = signGui
 end

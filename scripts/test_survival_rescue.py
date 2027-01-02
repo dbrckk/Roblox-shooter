@@ -1909,6 +1909,74 @@ do
 end
 print("PASS: bounded lane network avoids the gate opening and skips a blocked segment, raised floor or wrong collider")
 '''
+muster_src=(root / "src/server/SurvivalMusterArt.luau").read_text(encoding="utf-8")
+muster_art=muster_src[muster_src.index("local Art={}"):].replace("return Art", "return Art")
+program += r'''
+do
+    local Plan=require("../src/shared/SurvivalMusterPlan")
+    local Gate=require("../src/shared/SurvivalGatePlan")
+    local function raw(...) return {...} end
+    local function enum() return setmetatable({}, {__index=function(_,k) return k end}) end
+    local Enum={NormalId=enum(),Font=enum(),TextXAlignment=enum(),Material=enum()}
+    local Color3,Vector2,Vector3,UDim2={fromRGB=raw},{new=raw},{new=raw},{fromOffset=raw}
+    local CFrame={lookAt=raw}
+    local nodes={}
+    local Instance={new=function(class)
+        local n={class=class}
+        table.insert(nodes,n)
+        return n
+    end}
+    local attrs,listeners,disconnects={},{},0
+    local workspace={
+        GetAttribute=function(_,k) return attrs[k] end,
+        GetAttributeChangedSignal=function(_,k)
+            return {Connect=function(_,f)
+                listeners[k]=f
+                return {Disconnect=function() disconnects+=1 end}
+            end}
+        end,
+    }
+    local disposed
+    local plate={Destroying={Connect=function(_,f) disposed=f end}}
+    local Art=(function()
+''' + muster_art + r'''
+    end)()
+    Art.board(plate,"TERMINAL ZÉRO")
+    local status,spawn
+    for _,n in ipairs(nodes) do
+        if n.Text=="HALL PAR LES CÔTÉS / HALL VIA SIDE LANES" then status=n end
+        if n.Text=="VOUS / YOU" then spawn=n end
+    end
+    assert(status and spawn and #nodes<100)
+    attrs.IYSurvivalGatePresent=true
+    listeners.IYSurvivalGatePresent()
+    assert(status.Text=="RACCOURCI : 2 RELAIS / SHORTCUT: 2 RELAYS")
+    attrs.IYSurvivalGateOpen=true
+    listeners.IYSurvivalGateOpen()
+    assert(status.Text=="RACCOURCI OUVERT / SHORTCUT OPEN")
+    disposed()
+    assert(disconnects==2)
+    local arena={}
+    Art.forward(arena)
+    for _,n in ipairs(nodes) do
+        if n.class=="Part" then
+            assert(n.Parent==arena and n.Anchored and not n.CanCollide and not n.CanQuery and not n.CanTouch and not n.CastShadow)
+        end
+    end
+    assert(Plan.MUSTER.z>Plan.KIT.z and Plan.MUSTER.z<Plan.AID.z and Plan.AID.z<Plan.BEACON.z)
+    assert(Plan.AID.x>0 and Plan.ARMOR.x<0 and Plan.RELAYS[1].x<0 and Plan.RELAYS[2].x>0)
+    for _,route in ipairs(Plan.ROUTES) do
+        for i=2,#route do
+            local a,b=route[i-1],route[i]
+            if (a.z-Gate.Z)*(b.z-Gate.Z)<0 then
+                local x=a.x+(b.x-a.x)*(Gate.Z-a.z)/(b.z-a.z)
+                assert(math.abs(x)>Gate.WALL_WIDTH/2)
+            end
+        end
+    end
+end
+print("PASS: muster diagram shares live objective coordinates, truthful gate label and non-physical forward sign")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")
