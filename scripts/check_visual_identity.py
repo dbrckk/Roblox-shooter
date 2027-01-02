@@ -290,9 +290,9 @@ def main():
     zone_art = source("src/server/YardWayfindingArt.luau")
     zone_plan = source("src/shared/YardWayfindingPlan.luau")
     for needle in ('local YardWayfindingArt = require(script.Parent:WaitForChild("YardWayfindingArt"))',
-                   "YardWayfindingArt.decorate(decor)"):
+                   "YardWayfindingArt.decorate(decor,SurvivalPlan.ENABLED)"):
         check(needle in art, "Missing freight sector wayfinding integration: " + needle)
-    for needle in ('function Art.decorate(folder)', 'Plan.zones()',
+    for needle in ('function Art.decorate(folder, useSurvivalSectors)', 'if not useSurvivalSectors then', 'Plan.zones()',
                    'part.CanCollide = false', 'part.CanQuery = false',
                    'part.CanTouch = false', 'part.CastShadow = false',
                    'part:SetAttribute("NeonArtTier", "Core")',
@@ -306,6 +306,15 @@ def main():
     check('Instance.new("SpotLight")' not in zone_art
           and 'Instance.new("PointLight")' not in zone_art,
           "Wayfinding must not add runtime illumination")
+
+    routes = source("src/server/SurvivalRouteArt.luau")
+    check('require(script.Parent.SurvivalRouteArt).build(folder)' in map_source,
+          "Survival lane markers must mount in the native arena builder")
+    for needle in ('p.Anchored,p.CanCollide,p.CanQuery,p.CanTouch,p.CastShadow=true,false,false,false,false',
+                   'hit.Instance.Name~="TERMINAL / floor"', 'Plan.MAX_MARKS', 'Plan.MAX_GUIDES'):
+        check(needle in routes, "Survival wayfinding must be bounded and nonphysical: " + needle)
+    check('Instance.new("SpotLight")' not in routes and 'Instance.new("PointLight")' not in routes,
+          "Survival wayfinding must not add runtime illumination")
 
     # High-visibility native 3D upgrades are an honest playable fallback
     # while the real PBR asset registry is still unpopulated.
