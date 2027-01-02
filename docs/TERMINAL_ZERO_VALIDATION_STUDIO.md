@@ -81,3 +81,9 @@ Avec `IYStudioScenario=EXTRACTION`, contrôler en solo qu’un vote suffit, puis
 À partir de la vague 2, les 6e et 14e éliminations peuvent laisser une trousse ou une plaque sur un sol accessible. Le boss laisse le type dont l’équipe manque le plus : **trousse (+24 PV maximum)** ou **plaque (+18 armure maximum)**. Il reste au plus deux caisses visibles, pendant 19 secondes maximum ou jusqu’au démarrage de la prochaine vague. La préparation et la fenêtre d’extraction laissent le temps de récupérer la dernière caisse.
 
 Tester avec deux joueurs : le bouton **Partager** bénéficie aux survivants à portée qui en ont besoin, mais pas à un joueur à terre, hors de portée ou derrière un mur. Une caisse n’est pas dépensée si personne ne peut en profiter, ne peut pas être prise deux fois, et disparaît à la fin de la manche. Vérifier la lisibilité de la croix de soins et du losange d’armure sur téléphone.
+
+### Guide d’escouade
+
+Le guide n’affiche qu’un objectif à la fois. Une extraction en cours reste prioritaire. En combat, un secours encore faisable affiche le nom de l’allié, les secondes restantes et sa distance. Le guide indique si la cible est à un autre niveau ou derrière un obstacle ; il ne prétend pas calculer l’itinéraire.
+
+À défaut de secours, vérifier le repère des trousses et plaques gratuites lorsqu’elles sont utiles, proches, à peu près au même niveau et visibles. Il doit disparaître si la caisse expire, est partagée ou si le joueur n’en a plus besoin. Les stations payantes et les relais restent des solutions de repli. Essayer à deux, avec un allié en hauteur, puis avec deux alliés à terre et des échéances différentes. Vérifier la lisibilité sur un petit écran.

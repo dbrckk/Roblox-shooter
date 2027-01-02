@@ -142,6 +142,7 @@ function Plan.reward(kind)
 end
 Plan.BLEEDOUT = 18
 Plan.RESCUE_REACH = 8.5
+Plan.RESCUE_HOLD = 1.2
 Plan.RESCUE_AWARD = 75
 Plan.RESCUE_NOTICE = 3
 function Plan.withinRescueWindow(now, deadline, distance)
@@ -242,14 +243,25 @@ function Plan.kitAvailable(weaponId, unlocked)
 	return weaponId=="AssaultRifle" or weaponId=="Pistol" or weaponId=="Knife"
 		or (STOCK[weaponId] ~= nil and unlocked == true)
 end
-function Plan.routeGoal(stage, rescue, relay, aid, armor)
+function Plan.routeGoal(stage, rescue, relay, aid, armor, fieldAid, fieldArmor)
 	if stage == "EXTRACT" then return "EXTRACT" end
 	if stage ~= "PREPARE" and stage ~= "WAVE" then return nil end
 	if stage == "WAVE" and rescue then return "RESCUE" end
+	if fieldAid then return "FIELD_AID" end
 	if aid then return "AID" end
+	if fieldArmor then return "FIELD_ARMOR" end
 	if relay then return "RELAY" end
 	if armor then return "ARMOR" end
 	return nil
+end
+
+-- Heuristic hint, not a path: allow time for moving and holding the prompt.
+function Plan.rescueGuideScore(distance,remaining,walkSpeed,blocked)
+	local travel=math.max(0,distance-Plan.RESCUE_REACH)/math.max(4,walkSpeed)
+	local setup=Plan.RESCUE_HOLD+.28+(blocked and 1 or 0)
+	if remaining<=travel+setup then return nil end
+	-- Give urgent but reachable allies a small priority over a much less urgent one.
+	return travel+(blocked and 1 or 0)+math.min(remaining,12)*.15
 end
 
 function Plan.routeSector(right, forward)

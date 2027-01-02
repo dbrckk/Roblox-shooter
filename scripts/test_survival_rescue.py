@@ -98,6 +98,21 @@ assert(Plan.routeGoal("WAVE",true,true,true,true)=="RESCUE")
 assert(Plan.routeGoal("WAVE",false,true,true,true)=="AID")
 assert(Plan.routeGoal("PREPARE",false,true,false,true)=="RELAY")
 assert(Plan.routeGoal("PREPARE",false,false,false,true)=="ARMOR")
+assert(Plan.routeGoal("EXTRACT",true,true,true,true,true,true)=="EXTRACT")
+assert(Plan.routeGoal("WAVE",true,true,true,true,true,true)=="RESCUE")
+assert(Plan.routeGoal("WAVE",false,true,true,true,true,true)=="FIELD_AID")
+assert(Plan.routeGoal("WAVE",false,true,true,true,false,true)=="AID")
+assert(Plan.routeGoal("WAVE",false,true,false,true,false,true)=="FIELD_ARMOR")
+assert(Plan.rescueGuideScore(40,2,16,false)==nil)
+assert(Plan.rescueGuideScore(8,2,16,false) and not Plan.rescueGuideScore(8,2,16,true))
+assert(Plan.rescueGuideScore(15,4,16,false)<Plan.rescueGuideScore(15,10,16,false))
+assert(Supply.guideCandidate("AID",20,0,110,100,16,40,100,0,60))
+assert(not Supply.guideCandidate("AID",20,0,110,100,16,100,100,0,60))
+assert(not Supply.guideCandidate("ARMOR",49,0,110,100,16,100,100,0,60))
+assert(not Supply.guideCandidate("ARMOR",15,7,110,100,16,100,100,0,60))
+assert(not Supply.guideCandidate("ARMOR",35,0,101,100,16,100,100,0,60))
+assert(Supply.guideCandidate("ARMOR",15,0,110,100,16,100,100,10,60))
+print("PASS: emergency guidance prioritizes reachable rescues and usable nearby supplies")
 assert(Plan.routeSector(0,1)==1 and Plan.routeSector(1,1)==2)
 assert(Plan.routeSector(1,0)==3 and Plan.routeSector(0,-1)==5 and Plan.routeSector(-1,0)==7)
 assert(Plan.relayActive(1,1) and not Plan.relayActive(1,2) and Plan.relayActive(3,2))
@@ -237,7 +252,8 @@ do
     local RaycastParams={new=function() return {} end}
     local prompts,expiry={},{}
     local Instance={new=function(class)
-        local e={Destroy=function(self) self.Parent=nil;self.destroyed=true end}
+        local e={Destroy=function(self) self.Parent=nil;self.destroyed=true end,
+            SetAttribute=function(self,k,value) self[k]=value end}
         if class=="ProximityPrompt" then
             table.insert(prompts,e)
             e.Triggered={Connect=function(_,fn) e.click=fn end}

@@ -1,9 +1,13 @@
--- Compact survivor navigation. Only allied status and static objectives are shown.
+-- At most one actionable hint; no damage, collection or revive from this HUD.
 local Players = game:GetService("Players")
-local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalPlan)
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Plan = require(Shared.SurvivalPlan)
+local Supply = require(Shared.SurvivalFieldSupply)
 
-local FR = {EXTRACT="Extraction",RESCUE="Allié à relever",RELAY="Relais",AID="Soins",ARMOR="Armure"}
-local EN = {EXTRACT="Extraction",RESCUE="Revive teammate",RELAY="Relay",AID="Aid",ARMOR="Armor"}
+local FR = {EXTRACT="Extraction",RESCUE="Allié à relever",RELAY="Relais",AID="Soins",ARMOR="Armure",
+	FIELD_AID="Trousse gratuite",FIELD_ARMOR="Plaque gratuite"}
+local EN = {EXTRACT="Extraction",RESCUE="Revive teammate",RELAY="Relay",AID="Aid",ARMOR="Armor",
+	FIELD_AID="Free medkit",FIELD_ARMOR="Free plate"}
 local SECTORS_FR = {"devant","av. droite","droite","arr. droite","derrière","arr. gauche","gauche","av. gauche"}
 local SECTORS_EN = {"ahead","front right","right","back right","behind","back left","left","front left"}
 local STATIONS = {EXTRACT="Survival extraction zone",AID="Survival aid station",ARMOR="Survival armor station"}
@@ -13,19 +17,65 @@ local function part(name)
 	return item and item:IsA("BasePart") and item or nil
 end
 
-local function nearestTeammate(player, origin, now)
-	local nearest,best,expires = nil,math.huge,nil
-	for _, other in ipairs(Players:GetPlayers()) do
-		local untilTime = other:GetAttribute("IYSurvivalDownUntil")
-		local ch = other.Character
-		local root = ch and ch:FindFirstChild("HumanoidRootPart")
-		if other ~= player and other:GetAttribute("IYSurvivalMember") == true
-			and root and type(untilTime) == "number" and untilTime > now then
-			local distance=(root.Position-origin).Magnitude
-			if distance < best then nearest,best,expires=root,distance,untilTime end
+local function sightParams(arena)
+	if not arena then return nil end
+	local ray=RaycastParams.new()
+	ray.FilterType,ray.FilterDescendantsInstances=Enum.RaycastFilterType.Include,{arena}
+	ray.RespectCanCollide,ray.IgnoreWater=true,true
+	return ray
+end
+
+local function blocked(origin,delta,ray)
+	return ray~=nil and delta.Magnitude>.01 and workspace:Raycast(origin,delta,ray)~=nil
+end
+
+local function nearestTeammate(player,origin,human,now,ray)
+	local best,score=nil,math.huge
+	for _,other in ipairs(Players:GetPlayers()) do
+		local deadline=other:GetAttribute("IYSurvivalDownUntil")
+		local ch=other.Character
+		local root=ch and ch:FindFirstChild("HumanoidRootPart")
+		if other~=player and other:GetAttribute("IYSurvivalMember")==true and root and root:IsA("BasePart")
+			and ch:GetAttribute("IYSurvivalDowned")==true and type(deadline)=="number" and deadline>now then
+			local delta=root.Position-origin
+			local distance,remaining=delta.Magnitude,deadline-now
+			if Plan.rescueGuideScore(distance,remaining,human.WalkSpeed,false) then
+				local occluded=blocked(origin,delta,ray)
+				local rank=Plan.rescueGuideScore(distance,remaining,human.WalkSpeed,occluded)
+				if rank and rank<score then
+					best,score={target=root,expires=deadline,name=other.DisplayName,blocked=occluded},rank
+				end
+			end
 		end
 	end
-	return nearest,expires
+	return best
+end
+
+local function nearestSupplies(root,human,armor,now,ray)
+	local folder=workspace:FindFirstChild(Supply.FOLDER)
+	if not folder or not ray then return nil,nil end
+	local best={}
+	for _,item in ipairs(folder:GetChildren()) do
+		local target=item:IsA("Model") and item.PrimaryPart
+		local kind=item:GetAttribute("TZFieldKind")
+		local expires=item:GetAttribute("TZFieldExpiresAt")
+		if target and (kind=="AID" or kind=="ARMOR") then
+			local delta=target.Position-root.Position
+			local current=best[kind]
+			if (not current or delta.Magnitude<current.distance)
+				and Supply.guideCandidate(kind,delta.Magnitude,delta.Y,expires,now,human.WalkSpeed,
+					human.Health,human.MaxHealth,armor,Plan.ARMOR_CAPACITY)
+				and not blocked(root.Position,delta,ray) then
+				best[kind]={target=target,expires=expires,distance=delta.Magnitude}
+			end
+		end
+	end
+	return best.AID,best.ARMOR
+end
+
+local function shortName(name)
+	local limit=utf8.offset(name,13)
+	return limit and (string.sub(name,1,limit-1).."…") or name
 end
 
 local function nearestRelay(origin, mask)
@@ -77,24 +127,28 @@ return function(parent,player)
 			local hum = character and character:FindFirstChildOfClass("Humanoid")
 			local camera = workspace.CurrentCamera
 			local active = stage == "EXTRACT" or stage == "PREPARE" or stage == "WAVE"
-			local target,goal,index,rescueExpires
+			local target,goal,index,rescue,field
 			local now = workspace:GetServerTimeNow()
-			if active and root and hum and hum.Health > 0 and not character:GetAttribute("IYSurvivalDowned") and camera then
-				local mask = workspace:GetAttribute("IYSurvivalRelayMask") or 0
-				local points = player:GetAttribute("IYSurvivalPoints") or 0
-				local armor = player:GetAttribute("IYSurvivalArmor") or 0
-				local rescue,relay
-				if stage == "WAVE" then
-					rescue,rescueExpires = nearestTeammate(player,root.Position,now)
+			if active and root and hum and hum.Health>0 and player:GetAttribute("IYSurvivalMember")==true
+				and not character:GetAttribute("IYSurvivalDowned") and camera then
+				local mask=workspace:GetAttribute("IYSurvivalRelayMask") or 0
+				local points=player:GetAttribute("IYSurvivalPoints") or 0
+				local armor=player:GetAttribute("IYSurvivalArmor") or 0
+				local relay,fieldAid,fieldArmor
+				if stage~="EXTRACT" then
+					local ray=sightParams(workspace:FindFirstChild("NeonStrikeArena"))
+					if stage=="WAVE" then rescue=nearestTeammate(player,root.Position,hum,now,ray) end
+					if not rescue then
+						relay,index=nearestRelay(root.Position,mask)
+						fieldAid,fieldArmor=nearestSupplies(root,hum,armor,now,ray)
+					end
 				end
-				if stage ~= "EXTRACT" and not rescue then
-					relay,index = nearestRelay(root.Position,mask)
-				end
-				goal = Plan.routeGoal(stage,rescue ~= nil,relay ~= nil,
-					hum.Health <= hum.MaxHealth*.50 and points >= Plan.supplyPrice("AID",mask),
-					armor <= 10 and points >= Plan.supplyPrice("ARMOR",mask))
-				target = goal == "RESCUE" and rescue or goal == "RELAY" and relay
-					or (goal and STATIONS[goal] and part(STATIONS[goal]))
+				goal=Plan.routeGoal(stage,rescue~=nil,relay~=nil,
+					hum.Health<=hum.MaxHealth*.50 and points>=Plan.supplyPrice("AID",mask),
+					armor<=10 and points>=Plan.supplyPrice("ARMOR",mask),fieldAid~=nil,fieldArmor~=nil)
+				field=goal=="FIELD_AID" and fieldAid or goal=="FIELD_ARMOR" and fieldArmor
+				target=goal=="RESCUE" and rescue.target or goal=="RELAY" and relay
+					or (field and field.target) or (goal and STATIONS[goal] and part(STATIONS[goal]))
 			end
 			card.Visible = target ~= nil
 			if target and goal then
@@ -108,11 +162,21 @@ return function(parent,player)
 				local name = labels[goal]
 				if goal == "RELAY" then name ..= index == 1 and " A" or " B" end
 				local direction = studs < 4 and (fr and "ici" or "here") or sectors[sector]
-				if goal == "RESCUE" then
-					caption.Text = (fr and "Allié à relever · %ds\n%s · %d st" or "Revive teammate · %ds\n%s · %d st")
-						:format(math.max(0,math.ceil(rescueExpires-now)),direction,studs)
+				if math.abs(delta.Y)>=7 then
+					direction=delta.Y>0 and (fr and "au-dessus" or "above") or (fr and "en dessous" or "below")
+				end
+				arrow.TextColor3=goal=="RESCUE" and Color3.fromRGB(255,154,135)
+					or field and Color3.fromRGB(144,230,195) or Color3.fromRGB(255,209,127)
+				if rescue and goal=="RESCUE" then
+					if rescue.blocked and math.abs(delta.Y)<7 then
+						direction=fr and "contourner" or "go around"
+					end
+					caption.Text=(fr and "Relever %s · %ds\n%s · %d st" or "Revive %s · %ds\n%s · %d st")
+						:format(shortName(rescue.name),math.ceil(rescue.expires-now),direction,studs)
+				elseif field then
+					caption.Text=("%s · %ds\n%s · %d st"):format(name,math.ceil(field.expires-now),direction,studs)
 				else
-					caption.Text = ("%s · %s · %d st"):format(name,direction,studs)
+					caption.Text=("%s · %s · %d st"):format(name,direction,studs)
 				end
 			end
 			task.wait(.18)

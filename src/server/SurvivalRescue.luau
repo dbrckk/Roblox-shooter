@@ -109,7 +109,7 @@ function Rescue:hit(target, amount, now)
 	prompt.ObjectText = player.DisplayName
 	prompt.ActionText = "Relever / Revive"
 	prompt.MaxActivationDistance = Plan.RESCUE_REACH
-	prompt.HoldDuration = 1.2
+	prompt.HoldDuration = Plan.RESCUE_HOLD
 	prompt.RequiresLineOfSight = true
 	local e = {character=char,humanoid=hum,root=root,prompt=prompt,deadline=now+Plan.BLEEDOUT,
 		wasAnchored=root.Anchored,wasAutoRotate=hum.AutoRotate}

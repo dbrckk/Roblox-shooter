@@ -66,7 +66,7 @@ function Drops.spawn(pos,kind,boss,now,living)
 	end
 	if not registry then
 		registry=Instance.new("Folder")
-		registry.Name="Terminal Zero field supplies"
+		registry.Name=Supply.FOLDER
 		registry.Parent=workspace
 	end
 	local arena=workspace:FindFirstChild("NeonStrikeArena")
@@ -100,6 +100,9 @@ function Drops.spawn(pos,kind,boss,now,living)
 	prompt.HoldDuration,prompt.MaxActivationDistance,prompt.RequiresLineOfSight=.30,Supply.PICKUP_RADIUS,true
 	prompt.Parent=base
 	local entry={model=group,expires=now+Supply.TTL,boss=boss}
+	group.PrimaryPart=base
+	group:SetAttribute("TZFieldKind",kind)
+	group:SetAttribute("TZFieldExpiresAt",entry.expires)
 	local used=false
 	local walls=RaycastParams.new()
 	walls.FilterType,walls.RespectCanCollide,walls.IgnoreWater=Enum.RaycastFilterType.Include,true,true
