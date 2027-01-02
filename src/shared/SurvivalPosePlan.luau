@@ -35,8 +35,16 @@ function P.pose(kind,phase,pace,now,windup,start,swing,special,release,reduced)
 			return -.78*fraction,-1.31*fraction,.47*fraction+.10,-.24*fraction-.08,
 				-.10*fraction,.11*fraction,"FRACTURE"
 		elseif ability and kind=="BREAKER" then
-			return -1.13*fraction,-1.13*fraction,.37*fraction+.12,-.37*fraction-.12,
-				.09*fraction,-.09*fraction,"SHOCK"
+			-- The clenched guard then wide split are distinct silhouettes.
+			-- Reach the warning pose early and keep it through server release.
+			local clock=math.clamp((now-start)/(windup-start),0,1)
+			local brace=ease(clock/.36)
+			local open=ease((clock-.36)/.42)
+			if reduced then brace,open=1,1 end
+			local pitch=-.57*brace-.56*open
+			local spread=.18+.06*brace-1.23*open
+			local plant=.10*open
+			return pitch,pitch,spread,-spread,plant,-plant,"SHOCK"
 		end
 		local leftLead=kind=="PHASER" or kind=="SPRINTER"
 		return -(leftLead and .97 or .56)*fraction,-(leftLead and .56 or .97)*fraction,
@@ -54,8 +62,13 @@ function P.pose(kind,phase,pace,now,windup,start,swing,special,release,reduced)
 				return .49*(1-t),.76*(1-t),b+.21*(1-t),-b-.19*(1-t),
 					-.12*(1-t),.16*(1-t),"RECOVERY"
 			elseif ability and kind=="BREAKER" then
-				return .77*(1-t),.77*(1-t),b+.14*(1-t),-b-.14*(1-t),
-					.16*(1-t),-.16*(1-t),"RECOVERY"
+				-- The impact opens at the exact authoritative wave timestamp.
+				-- One short follow-through, then settle without root motion.
+				local settle=ease((age-.11)/(length-.11))
+				local strikes=ease(age/.11)
+				local pitch=-1.13*(1-strikes)+.66*strikes*(1-settle)
+				local spread=-.99+1.00*strikes+.17*settle
+				return pitch,pitch,spread,-spread,.10*(1-settle),-.10*(1-settle),"RECOVERY"
 			else
 				return .65*(1-t),.55*(1-t),b,-b,0,0,"RECOVERY"
 			end

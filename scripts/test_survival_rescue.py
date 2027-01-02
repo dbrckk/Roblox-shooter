@@ -28,6 +28,16 @@ do
     assert(ordinary[7]=="WINDUP")
     local breaker={Pose.pose("BREAKER",0,0,11.01,11.35,10,nil,10,nil,false)}
     assert(breaker[7]=="SHOCK" and breaker[1]==breaker[2])
+    local brace={Pose.pose("BREAKER",0,0,10.48,11.35,10,nil,10,nil,false)}
+    local spread={Pose.pose("BREAKER",0,0,11.20,11.35,10,nil,10,nil,false)}
+    local stillBreaker={Pose.pose("BREAKER",0,0,10.03,11.35,10,nil,10,nil,true)}
+    assert(brace[3]>.23 and spread[3]<-.97 and spread[1]< -1.10)
+    assert(stillBreaker[1]==spread[1] and stillBreaker[3]==spread[3])
+    local strike={Pose.pose("BREAKER",0,0,11.35,nil,10,11.35,10,11.35,false)}
+    assert(strike[7]=="RECOVERY" and math.abs(strike[1]-spread[1])<.0001)
+    local follow={Pose.pose("BREAKER",0,0,11.47,nil,10,11.35,10,11.35,false)}
+    assert(follow[1]>.6 and follow[1]==follow[2])
+    assert(({Pose.pose("BREAKER",0,0,12.01,nil,10,11.35,10,11.35,false)})[7]=="IDLE")
     local hold={Pose.pose("PHASER",0,0,12.08,11.95,10,nil,10,nil,false)}
     assert(hold[7]=="FRACTURE")
     local recovery={Pose.pose("PHASER",0,0,12.08,nil,10,12.07,10,12.07,false)}

@@ -28,6 +28,25 @@ jobs:
           python3 tools/blender/validate_terminal_hangar.py assets/blender/terminal-zero
       - name: Install Blender
         run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
+      - name: Bake the Dockbreaker rig from the gameplay pose solver
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/luau-ubuntu.zip" \
+            https://github.com/luau-lang/luau/releases/download/0.744/luau-ubuntu.zip
+          unzip -q "$RUNNER_TEMP/luau-ubuntu.zip" -d "$RUNNER_TEMP/rig-luau"
+          chmod +x "$RUNNER_TEMP/rig-luau/luau"
+          blender -b --factory-startup --threads 2 --python-exit-code 1 \
+            --python tools/blender/rig_terminal_breaker.py -- --no-render \
+            --out "$RUNNER_TEMP/terminal-dockbreaker" --luau "$RUNNER_TEMP/rig-luau/luau"
+          git rev-parse HEAD > "$RUNNER_TEMP/terminal-dockbreaker/REVISION.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terminal-zero-dockbreaker-rig
+          path: ${{ runner.temp }}/terminal-dockbreaker
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Generate six GLBs
         run: blender -b --factory-startup --python-use-system-env --python-exit-code 1 --python tools/blender/generate_textured_pack_v3.py -- --output-dir "$RUNNER_TEMP/iy-v3"
       - name: Validate GLB package

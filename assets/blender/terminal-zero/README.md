@@ -171,3 +171,15 @@ blender -b -t 6 --python-exit-code 1 --python tools/blender/rig_terminal_phaser.
 ```
 
 Le GLB calibré d’import reste volontairement rigide : en jeu, les quatre articulations visuelles sont animées autour des Motor6D existants. Les clips Blender sont éditables et servent de référence ; aucun identifiant d’animation Roblox n’est requis. Le serveur fixe toujours l’anticipation et la résolution de l’attaque. Les volumes touchables du tronc et de la tête restent inchangés.
+
+
+### Rig et actions du Brise-quai
+
+Six os sur les vrais pivots R6, un maître, quatre actions **Veille**, **Marche**, **Frappe** et **Onde**. Le script échantillonne les rotations du jeu à 60 images/s ; la tête et le torse restent fixes. L’onde se lit en trois silhouettes : garde serrée, bras ouverts avant impact, puis retombée. L’image 82 désigne le délai nominal de **1,35 s** ; en partie, la fin de la pose reste synchronisée sur la confirmation serveur.
+
+```sh
+blender -b -t 6 --python-exit-code 1 --python tools/blender/rig_terminal_breaker.py -- \
+  --out /tmp/terminal-breaker-rig --luau luau
+```
+
+Le workflow Blender livre le fichier éditable et son rapport dans `terminal-zero-dockbreaker-rig`. Les poses Roblox utilisent leurs Motor6D locaux ; aucun upload d’animation ni changement des impacts ou collisions. Vérifier le rendu réel dans le scénario Studio `ASSAULT`.
