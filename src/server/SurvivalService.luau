@@ -310,6 +310,19 @@ local function updateEnemy(enemy, team, now)
 	local speed = Modules.slowedSpeed(spec.speed,now,enemy.model:GetAttribute("IYFrostUntil"))
 	speed=Defense.speed(spec,enemy.root.Position,now,speed)
 	if enemy.humanoid.WalkSpeed~=speed then enemy.humanoid.WalkSpeed=speed end
+	local distraction=Defense.distraction(spec,enemy.root.Position,now,enemy.windupUntil)
+	if distraction then
+		if not enemy.distracted then resetRoute(enemy) end
+		enemy.distracted=true
+		noteProgress(enemy,now,math.huge)
+		enemy.humanoid:MoveTo(distraction)
+		return
+	elseif enemy.distracted then
+		enemy.distracted=nil
+		resetRoute(enemy)
+		noteProgress(enemy,now,math.huge)
+		enemy.humanoid:MoveTo(enemy.root.Position)
+	end
 	local best, distance, locked, current, currentDistance = nil, math.huge, nil, nil, math.huge
 	for _, t in ipairs(team) do
 		if not rescue:isDown(t.player) and t.humanoid.Health > 0 then

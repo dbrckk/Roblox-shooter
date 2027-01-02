@@ -2379,7 +2379,11 @@ do
     end
     local Instance={new=new}
     local RaycastParams,OverlapParams={new=function() return {} end},{new=function() return {} end}
-    local workspace={Raycast=function() return {Position=vector(0,0,0),Instance={Name="TERMINAL / floor"}} end,
+    local obstruction
+    local workspace={Raycast=function(_,from,direction)
+            if direction.Y==-2 then return {Position=vector(0,0,0),Instance={Name="TERMINAL / floor"}} end
+            return obstruction and from.Y<=obstruction and {Instance={Name="barrier"}} or nil
+        end,
         GetPartBoundsInBox=function(_,c) return c.Position.X==-59 and {true} or {} end,
         GetServerTimeNow=function() return now end}
     local Signs={plate=function()
@@ -2392,7 +2396,8 @@ do
     end)()
     local player={}
     Defense.build({},function(p) return p==player end)
-    assert(#prompts==2 and #parts==32)
+    assert(#prompts==3 and #parts==43)
+    assert(prompts[3].Name=="LureDefense" and not prompts[3].Enabled)
     assert(prompts[1].Parent.CFrame.Position.X==-57 and not prompts[1].Enabled)
     for _,p in ipairs(parts) do
         assert(p.Anchored and not p.CanCollide and not p.CanTouch and not p.CanQuery and not p.CastShadow)
@@ -2421,8 +2426,42 @@ do
     now=21
     prompts[2].fire(player)
     assert(#timers==2,"no charge used at deadline")
+    now=30
+    Defense.phase(true,60)
+    local lure=prompts[3]
+    local approach=vector(-23,3,-92)
+    local near=vector(-23,3,-83)
+    assert(not Defense.distraction(enemy,approach,30))
+    lure.fire({})
+    assert(lure.Enabled)
+    lure.fire(player); lure.fire(player)
+    assert(#timers==3 and not lure.Enabled and labels[3]:find("LEURRE ACTIF"))
+    local dest=Defense.distraction(enemy,approach,30)
+    assert(dest and dest.Z==-81 and dest.Y==3)
+    assert(Defense.distraction(enemy,near,30)==near)
+    assert(Defense.speed(enemy,near,30,10)==10, "lure must not apply frost")
+    assert(not Defense.distraction(enemy,approach,30,31), "never cancel a windup")
+    assert(not Defense.distraction({shockwave=true},approach,30))
+    assert(not Defense.distraction({fracture=true},approach,30))
+    assert(not Defense.distraction(enemy,vector(-23,3,-98),30))
+    assert(not Defense.distraction(enemy,vector(-23,10,-92),30))
+    obstruction=1
+    assert(not Defense.distraction(enemy,approach,30), "low cover blocks lure")
+    obstruction=4
+    assert(not Defense.distraction(enemy,approach,30), "wall blocks lure")
+    obstruction=nil
+    assert(not Defense.distraction(enemy,approach,35), "lure expires at 5s")
+    timers[3]()
+    assert(labels[3]:find("RECHARGE"))
+    Defense.phase(false)
+    assert(not Defense.distraction(enemy,approach,31))
+    now=70
+    Defense.phase(true,72)
+    lure.fire(player); timers[3]()
+    assert(labels[3]:find("LEURRE ACTIF") and not Defense.distraction(enemy,approach,72))
+
 end
-print("PASS: cryo defenses skip occupied terrain, validate player, enforce one use, bound slow and expire at wave end")
+print("PASS: cryo defenses skip occupied terrain, validate player, enforce one use, bound slow and expire at wave end; lure is blocked by cover and preserves bosses and windups")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"

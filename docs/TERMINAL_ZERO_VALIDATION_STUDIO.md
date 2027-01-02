@@ -252,3 +252,11 @@ jusqu’à la fin de la fenêtre.
 - Traverser la limite du cercle, essayer en hauteur et activer à deux en même
   temps. Vérifier la réactivation dès la vague suivante et l’arrêt à la fin
   de la vague, même si les 7 s ne sont pas écoulées.
+
+
+### Leurre du parvis (L-01)
+
+- Vérifier `TZLureStations=1` dans le dossier des défenses. Le socle ambre à quatre repères doit rester identifiable sans se fier à sa couleur. Vérifier l'accès au bouton sur mobile et l'absence de collision.
+- En vague active, maintenir « Activer » près du socle. Le leurre gratuit ne peut servir qu'une fois par vague pour toute l'équipe. Il attire pendant 5 s les infectés ordinaires à moins de 16 studs, au même niveau et sans obstacle, puis ils reprennent la poursuite.
+- Vérifier qu'un muret bloque l'effet. Un boss ou un infecté dont l'attaque a déjà été annoncée ne doit pas changer de cible à cause du leurre. Aucun dégât, point ou élimination ne doit être attribué au dispositif.
+- Activer juste avant la fin d'une vague : l'effet doit cesser à la transition et la charge revenir au prochain assaut. Vérifier en solo, puis à deux joueurs activant le socle presque simultanément.
