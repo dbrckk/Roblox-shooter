@@ -36,6 +36,8 @@ end
 local function buildPassage(group,p,zone)
 	local model=Instance.new("Folder")
 	model.Name="Yard passage "..zone.code
+	model:SetAttribute("TZCrossingX",p.x)
+	model:SetAttribute("TZCrossingZ",p.z)
 	model.Parent=group
 	local tint=Color3.fromRGB(table.unpack(zone.rgb))
 	for _,b in ipairs(Plan.blocks()) do

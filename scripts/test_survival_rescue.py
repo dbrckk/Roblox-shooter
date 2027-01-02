@@ -2118,6 +2118,83 @@ do
 end
 print("PASS: yard passages reserve both flanks, leave physical openings and mount nothing over occupied or wrong terrain")
 '''
+program += r'''
+do
+    local Nav=require("../src/shared/SurvivalYardNavPlan")
+    local room={x=65,z=-108}
+    local a,b={x=68,y=3,z=-126},{x=61,y=3,z=-91}
+    local beams={}
+    for _,part in ipairs(require("../src/shared/SurvivalYardPassages").blocks()) do
+        if part.label~="roof" then table.insert(beams,part) end
+    end
+    local function clear(start,finish,r,blockedCenter)
+        for i=0,120 do
+            local x=start.x+(finish.x-start.x)*i/120-room.x
+            local z=start.z+(finish.z-start.z)*i/120-room.z
+            for _,beam in ipairs(beams) do
+                if math.abs(x-beam.x)<beam.w/2+r and math.abs(z)<beam.d/2+r then return false end
+            end
+            if blockedCenter and math.abs(x)<4 and math.abs(z)<3 then return false end
+        end
+        return true
+    end
+    local through=Nav.find(room,a,b,1.8,clear)
+    assert(through and through[1].x==room.x and through[2].x==room.x and through[1].z<through[2].z)
+    local reverse=Nav.find(room,b,a,1.8,clear)
+    assert(reverse and reverse[1].x==room.x and reverse[1].z>reverse[2].z)
+    local blockedA,blockedB={x=65,y=3,z=-129},{x=65,y=3,z=-89}
+    local flank=Nav.find(room,blockedA,blockedB,1.8,function(p,q,r) return clear(p,q,r,true) end)
+    assert(flank and math.abs(flank[1].x-room.x)>8 and flank[1].x==flank[2].x)
+    assert(not Nav.find(room,a,b,1.8,function() return false end))
+    assert(not Nav.find(room,a,{x=61,y=13,z=-91},1.8,clear))
+    assert(Nav.arrived(1,2.1,.5) and not Nav.arrived(1,8,.5) and not Nav.arrived(3.9,0,0))
+end
+print("PASS: yard routing picks a real through lane or clear flank and never consumes height-separated waypoints")
+'''
+nav_src=(root / "src/server/SurvivalYardNav.luau").read_text(encoding="utf-8")
+nav_body=nav_src[nav_src.index("local Nav={}"):].rstrip()
+program += r'''
+do
+    local Policy=require("../src/shared/SurvivalYardNavPlan")
+    local Passages=require("../src/shared/SurvivalYardPassages")
+    local function v(x,y,z) return {X=x,Y=y,Z=z} end
+    local Vector3={new=v}
+    local Enum={RaycastFilterType={Include="Include"}}
+    local RaycastParams={new=function() return {} end}
+    local beam={IsA=function() return true end,CanCollide=true}
+    local arena,group,model={},{},{}
+    group.Parent,model.Parent=arena,group
+    function arena:FindFirstChild(name) assert(name=="TERMINAL ZÉRO / yard crossings"); return group end
+    function group:GetChildren() return {model} end
+    function model:IsA(class) return class=="Folder" end
+    function model:GetChildren() return {beam,beam,beam} end
+    function model:GetAttribute(k) return k=="TZCrossingX" and 65 or -108 end
+    local blocked=false
+    local casts=0
+    local workspace={FindFirstChild=function() return arena end,
+        Raycast=function() casts+=1; return blocked and {} or nil end}
+    local Nav=(function()
+''' + nav_body + r'''
+    end)()
+    local a={root={Position=v(68,3,-126)},spec={scale=1.2}}
+    local b={root={Position=v(68,3,-126)},spec={scale=1}}
+    local player={root={Position=v(61,3,-91)}}
+    assert(not Nav.advance(a,player,100,true) and casts==0)
+    local p,progress=Nav.advance(a,player,100,false)
+    assert(p and p.X==65 and p.Z<-108 and not progress and casts>0)
+    local previous=casts
+    assert(not Nav.advance(b,player,100,false) and casts==previous,"one local plan per server tick")
+    a.root.Position=p
+    local next,advanced=Nav.advance(a,player,100.3,true)
+    assert(next and next.Z>-108 and advanced,"keep the vetted turn even if the player briefly comes into sight")
+    blocked=true
+    assert(not Nav.advance(a,player,101,false) and a.yardRoute==nil)
+    Nav.clear(a)
+    model.Parent=nil
+    assert(not Nav.advance(a,player,102,false),"ignore a passage removed during play")
+end
+print("PASS: live yard mover bounds queries, keeps its turn, rechecks new obstructions and ignores removed passages")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")

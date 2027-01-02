@@ -11,6 +11,8 @@ local GridView = require(Shared.SurvivalGridView)
 local WatchPlan = require(Shared.SurvivalWatchPlan)
 local Debrief = require(Shared.SurvivalDebriefPlan)
 local Mission = require(Shared.SurvivalMission)
+local YardNav = require(script.Parent.SurvivalYardNav)
+local YardPolicy = require(Shared.SurvivalYardNavPlan)
 local HordeFront = require(Shared.SurvivalHordeFront)
 local StationOffer = require(Shared.SurvivalStationOffer)
 local RackOffer = require(Shared.SurvivalRackOffer)
@@ -258,14 +260,11 @@ end
 local function resetRoute(enemy)
 	enemy.routeVersion = (enemy.routeVersion or 0)+1
 	enemy.pathAt,enemy.waypoints,enemy.step = 0,nil,nil
+	YardNav.clear(enemy)
 end
 
 local function recoverMovement(enemy, best, distance, team, now)
-	if enemy.followed ~= best.character then
-		enemy.followed = best.character
-		resetRoute(enemy)
-		noteProgress(enemy,now,distance)
-	elseif distance < enemy.bestDistance-2.5 then
+	if distance < enemy.bestDistance-2.5 then
 		noteProgress(enemy,now,distance)
 	end
 	local lastHit = enemy.model:GetAttribute("IronYardLastHitTime") or -math.huge
@@ -348,16 +347,33 @@ local function updateEnemy(enemy, team, now)
 		end
 		return
 	end
-	if not best or recoverMovement(enemy,best,distance,team,now) then return end
-	if direct then
+	if not best then return end
+	if enemy.followed~=best.character then
+		enemy.followed=best.character
+		resetRoute(enemy)
+		noteProgress(enemy,now,distance)
+	end
+	local movementDirect=direct and math.abs(enemy.root.Position.Y-best.root.Position.Y)<4
+		and now-enemy.lastProgress<2.1
+	local detour,passedPoint=YardNav.advance(enemy,best,now,movementDirect)
+	if passedPoint then noteProgress(enemy,now,math.min(distance,enemy.bestDistance)) end
+	if recoverMovement(enemy,best,distance,team,now) then return end
+	if detour and enemy.yardRoute then
+		enemy.waypoints=nil
+		enemy.humanoid:MoveTo(detour)
+	elseif movementDirect then
 		enemy.waypoints = nil
 		enemy.humanoid:MoveTo(best.root.Position)
 	else
 		planRoute(enemy,best.root.Position,now)
 		local point = enemy.waypoints and enemy.waypoints[enemy.step]
-		if point and (point.Position - enemy.root.Position).Magnitude < 4 then
-			enemy.step += 1
-			point = enemy.waypoints[enemy.step]
+		if point then
+			local delta=point.Position-enemy.root.Position
+			if YardPolicy.arrived(delta.X,delta.Y,delta.Z) then
+				enemy.step += 1
+				noteProgress(enemy,now,math.min(distance,enemy.bestDistance))
+				point = enemy.waypoints[enemy.step]
+			end
 		end
 		if point then
 			if point.Action == Enum.PathWaypointAction.Jump then enemy.humanoid.Jump = true end
@@ -522,8 +538,7 @@ local function refreshPower()
 	if Gate.setPowered(count==2) then
 		-- Let active enemies recalculate instead of following a stale detour.
 		for _, enemy in ipairs(enemies) do
-			enemy.routeVersion = (enemy.routeVersion or 0)+1
-			enemy.waypoints,enemy.pathAt = nil,0
+			resetRoute(enemy)
 		end
 	end
 	for index, relay in ipairs(relays) do
