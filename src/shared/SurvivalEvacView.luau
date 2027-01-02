@@ -66,6 +66,19 @@ function View.state(stage,armed,hold,confirmed,now)
 	return "OFF"
 end
 
+function View.board(state,present,total)
+	if state=="OPEN" then return "ACTIVEZ LA BALISE / ARM THE BEACON","GO" end
+	if state=="LATE" then return "TEMPS INSUFFISANT / TOO LATE TO ARM","WAIT" end
+	if state=="HOLD" then return "RESTEZ DANS LE CERCLE / STAY IN THE RING","GO" end
+	if state=="ARMED" then
+		if type(total)=="number" and total>=1 and type(present)=="number" then
+			return ("REGROUPEZ-VOUS / GROUP UP · %d/%d"):format(present,total),"WAIT"
+		end
+		return "BALISE ARMÉE / BEACON ARMED","WAIT"
+	end
+	return "FENÊTRE FERMÉE / WINDOW CLOSED","OFF"
+end
+
 function View.segments(state,ready,total,untilTime,now,holdSeconds,reduced)
 	if state=="CONFIRMED" then return View.STEPS end
 	if state=="HOLD" then

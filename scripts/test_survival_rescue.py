@@ -760,14 +760,20 @@ do
         return advance
     end
     local function showEvacMarkers(state) table.insert(markerStates,state) end
+    local boardStates={}
+    local function showEvacBoard(state,present,total)
+        local text=EvacView.board(state,present,total)
+        if boardStates[#boardStates]~=text then table.insert(boardStates,text) end
+    end
     local pa,pb={UserId=-1},{UserId=-2}
     local members={[pa]=true,[pb]=true}
     local mission,previousMission={goal=5,cleared=5,crew=table.clone(members)},nil
     local a={root={Position=pos(0)},player=pa,character="a1"}
     local b={root={Position=pos(0)},player=pb,character="b1"}
-    local chooseStay=false
+    local chooseStay,chooseWait,chooseOutside=false,false,false
     local task={wait=function(dt)
         now += dt
+        if chooseWait then return end
         if not chooseStay then
             evacArmed = true
         elseif now<101 then
@@ -776,6 +782,10 @@ do
         end
     end}
     local function living()
+        if chooseOutside then
+            b.root.Position=pos(now>=100.6 and now<101.4 and 17 or 0)
+            return {a,b}
+        end
         if now < 101 then return {a,b} end
         return {a}
     end
@@ -810,7 +820,10 @@ do
     assert(#holdEvents==2 and holdEvents[1]<holdEvents[2] and now>=holdEvents[2])
     assert(attrs.IYSurvivalEvacHoldUntil==nil and not evacPrompt.Enabled and evacPad.Transparency==1)
     assert(table.concat(markerStates,",")=="OPEN,HOLD,HOLD,OFF")
+    assert(boardStates[1]==EvacView.board("OPEN") and boardStates[2]==EvacView.board("HOLD"))
+    assert(boardStates[#boardStates]==EvacView.board("OFF"))
     table.clear(markerStates)
+    table.clear(boardStates)
     chooseStay=true
     now=100
     assert(not offerEvacuation(5) and now>102.5 and now<103.5)
@@ -824,6 +837,21 @@ do
     assert(EvacView.stayLabel(false,true,2,2,101.5,100,10,false)=="CONTINUE IN 1.5s · UNDO")
     assert(attrs.TZStayToken==nil and attrs.TZEvacConfirmedAt==nil and not evacPrompt.Enabled and evacPad.Transparency==1)
     assert(table.concat(markerStates,",")=="OPEN,OFF")
+    chooseWait=true
+    table.clear(boardStates)
+    now=100
+    assert(not offerEvacuation(5) and now>=120)
+    assert(#boardStates==3 and boardStates[1]==EvacView.board("OPEN")
+        and boardStates[2]==EvacView.board("LATE") and boardStates[3]==EvacView.board("OFF"))
+    chooseStay,chooseWait,chooseOutside=false,false,true
+    table.clear(boardStates)
+    now=100
+    frozen=offerEvacuation(5)
+    assert(frozen[pa] and frozen[pb])
+    assert(#boardStates==5 and boardStates[1]==EvacView.board("OPEN")
+        and boardStates[2]==EvacView.board("HOLD")
+        and boardStates[3]==EvacView.board("ARMED",1,2) and boardStates[3]:find("1/2",1,true)
+        and boardStates[4]==EvacView.board("HOLD") and boardStates[5]==EvacView.board("OFF"))
 end
 print("PASS: extraction hold resets on departure; unanimous stay advances early without extracting")
 do

@@ -221,3 +221,15 @@ Partir du point de ralliement : les chevrons bleus « 03 » longent les deux cô
   le volet se ferme seulement une fois la zone vide.
 - Faire le parcours avec puis sans les habillages du hangar. Les indicateurs
   se trouvent en dehors de l’ouverture et ne modifient pas les collisions.
+
+### Portique E-01 et consignes d’évacuation
+
+- Repérer E-01 depuis l’arrivée et lire la consigne à pied puis sur mobile.
+  Le portique reste derrière le cercle, visible hors fenêtre sans suggérer
+  que la balise est disponible. Les deux faces affichent le même état.
+- Activer la balise à deux joueurs, avec un joueur hors cercle : vérifier
+  le compte réel 1/2. Entrer puis ressortir pendant le maintien : la consigne
+  « RESTEZ DANS LE CERCLE » doit redevenir « REGROUPEZ-VOUS ».
+- Sur une autre fenêtre, attendre la désactivation du bouton d’armement :
+  le portique doit annoncer « TEMPS INSUFFISANT », puis « FENÊTRE FERMÉE ».
+  Vérifier la lisibilité avec et sans le modèle de balise importé.

@@ -31,6 +31,7 @@ local Drops = require(script.Parent.SurvivalFieldDrops)
 local Rig = require(script.Parent.SurvivalRig)
 local CrewArt = require(script.Parent.SurvivalCrewArt)
 local Wayfinding = require(script.Parent.SurvivalWayfinding)
+local EvacBoard = require(script.Parent.SurvivalEvacBoard)
 local ObjectiveArt = require(script.Parent.SurvivalObjectiveArt)
 local RelayLandmark = require(script.Parent.SurvivalRelayLandmark)
 local Rescue = require(script.Parent.SurvivalRescue)
@@ -41,7 +42,7 @@ local folder, started, rescue
 local scenarioRun
 local mission,previousMission
 local lastEvacOutcome,lastEvacWave="NONE",0
-local evacPad, evacPrompt, evacDeadline, evacArmed, showEvacMarkers
+local evacPad, evacPrompt, evacDeadline, evacArmed, showEvacMarkers, showEvacBoard
 local staying,staySerial
 local stayingPlayers={}
 local relayMask, relays, stationPrompts = 0,{},{}
@@ -812,6 +813,8 @@ local function createEvacuation()
 		if setBeacon then setBeacon(state) end
 	end
 	showEvacMarkers("OFF")
+	showEvacBoard = EvacBoard.mount(evacPad,Plan.EVACUATION_RADIUS)
+	showEvacBoard("OFF")
 	evacPrompt = Instance.new("ProximityPrompt")
 	evacPrompt.Name,evacPrompt.ObjectText = "ArmExtraction","BALISE / EXTRACTION BEACON"
 	evacPrompt.ActionText,evacPrompt.HoldDuration = "Extraire / Extract",EvacView.ARM_HOLD
@@ -832,6 +835,7 @@ local function createEvacuation()
 				evacPrompt.Enabled = false
 				evacPad.Transparency = .36
 				showEvacMarkers("ARMED")
+				showEvacBoard("ARMED")
 				workspace:SetAttribute("IYSurvivalEvacArmed",true)
 				workspace:SetAttribute("TZExtractArmedAt",now)
 				return
@@ -855,6 +859,7 @@ local function offerEvacuation(wave)
 	evacDeadline,evacArmed = deadline,false
 	evacPad.Transparency,evacPrompt.Enabled = .58,true
 	showEvacMarkers("OPEN")
+	showEvacBoard("OPEN")
 	workspace:SetAttribute("IYSurvivalEvacArmed",false)
 	workspace:SetAttribute("IYSurvivalEvacReady",0)
 	workspace:SetAttribute("IYSurvivalEvacTotal",#teamAtStart)
@@ -912,6 +917,9 @@ local function offerEvacuation(wave)
 			evacPad.Transparency = holdUntil and .22 or .36
 			showEvacMarkers(holdUntil and "HOLD" or "ARMED")
 		end
+		local boardState=evacArmed and (holdUntil and "HOLD" or "ARMED")
+			or (evacPrompt.Enabled and "OPEN" or "LATE")
+		showEvacBoard(boardState,present,#team)
 		if evacuated then extracted=inZone; break end
 		task.wait(.20)
 	end
@@ -921,6 +929,7 @@ local function offerEvacuation(wave)
 	evacDeadline,evacArmed = nil,false
 	evacPad.Transparency,evacPrompt.Enabled = 1,false
 	showEvacMarkers("OFF")
+	showEvacBoard("OFF")
 	workspace:SetAttribute("IYSurvivalEvacArmed",false)
 	workspace:SetAttribute("IYSurvivalEvacReady",0)
 	workspace:SetAttribute("IYSurvivalEvacTotal",0)
