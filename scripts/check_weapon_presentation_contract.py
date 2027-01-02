@@ -535,7 +535,7 @@ for needle in (
     'function WeaponVisuals:_getImportedWeapon(weaponId, lod)',
     "function WeaponVisuals:_refreshImportedWeaponIfSafe(now)",
     "self.nextWeaponMeshCheck = now + 1.2",
-    "WeaponMeshRefresh.shouldRefresh(self.currentWeaponImported,",
+    "WeaponMeshRefresh.shouldRefresh(not crewChanged and self.currentWeaponImported,",
     "pendingFlash = self.pendingLocalFlashAt ~= nil",
     "stepBlend = self.stepBlend",
     "swayMagnitude = self.sway.Magnitude",
@@ -549,6 +549,12 @@ for needle in (
 audio_sweep = visuals.split(
     "function WeaponVisuals:_refreshImportedWeaponIfSafe(now)", 1)[1]
 audio_sweep = audio_sweep.split("function WeaponVisuals:setSprinting", 1)[0]
+assert audio_sweep.index("if not safe then return end") < audio_sweep.index("if crewChanged or (origin"), (
+    "Late crew art must use the existing idle-only pose-safe rebuild"
+)
+assert "retained.crewView == wantedCrewView" in switch_body, (
+    "A cached viewmodel must not restore stale or unapproved crew art"
+)
 assert 'WeaponAudio.pruneEndedEmitters(self.remoteSoundEmitters)' in audio_sweep, (
     "Idle remote-shot audio references must be cleaned without new shots"
 )
