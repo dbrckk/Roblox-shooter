@@ -738,7 +738,8 @@ do
         assert(extracted==true and wave==5)
         noted[player]=true
     end,flushRound=function() end}
-    local RunStats={finish=function(_,extracted) report=extracted end,rescues=function() return 1,1 end}
+    local RunStats={finish=function(_,extracted) report=extracted end,rescues=function() return 1,1 end,
+        teamProgress=function() return 18,5,1,0 end}
     local Replay={open=function() return 130 end,waitForNext=function() end}
     local workspace={GetServerTimeNow=function() return now end,SetAttribute=function(_,key,value)
         attrs[key]=value
@@ -1275,7 +1276,13 @@ do
     local x=operator(1)
     local y=operator(2)
     local spectator=operator(3)
-    RunStats.note(x,"kills",10)
+    for _=1,8 do RunStats.confirmKill(x,"WALKER") end
+    RunStats.confirmKill(x,"BREAKER")
+    RunStats.confirmKill(x,"PHASER")
+    RunStats.waveCleared()
+    RunStats.waveCleared()
+    local kills,cleared,breakers,phasers=RunStats.teamProgress()
+    assert(kills==10 and cleared==2 and breakers==1 and phasers==1)
     RunStats.note(x,"downs")
     RunStats.note(x,"relays",1)
     RunStats.note(y,"revives",2)
@@ -1294,6 +1301,10 @@ do
     RunStats.finish({[x]=true},nil)
     a=Summary.decode(x:GetAttribute(Summary.ATTRIBUTE))
     assert(a.kills==0 and a.relays==0 and not a.extracted and not Summary.feature(a))
+    assert(RunStats.teamProgress()==10,"resetting or replacing one crew member must not erase team history")
+    RunStats.resetTeam()
+    kills,cleared,breakers,phasers=RunStats.teamProgress()
+    assert(kills==0 and cleared==0 and breakers==0 and phasers==0)
     assert(not Summary.decode("0,1,2") and not Summary.decode("1,2,-3,4,0,0,0,0"))
 end
 print("PASS: run report is isolated, honest about extraction, and reset per run")
@@ -1317,6 +1328,18 @@ do
     assert(Debrief.evacMiss(nil,false,true,1,2)=="SPLIT")
     assert(Debrief.evacMiss(nil,false,true,2,2)=="HOLD")
     assert(Debrief.evacMiss(nil,true,false,0,2)=="STAY")
+    local facts=Debrief.decode(Debrief.encode("TEAM_DOWN",10,2,3,"PHASER","STAY",5,0,4,2,51,9,1,0))
+    assert(facts.kills==51 and facts.cleared==9 and facts.breakers==1 and facts.phasers==0)
+    local first,second=Debrief.teamLines(facts,true)
+    assert(first=="Équipe · 9 vagues · 51 élim. · 2/2 relais" and second=="2 secours réussis · Brise-quai ×1")
+    assert(Debrief.lastWindow(facts,true)=="Vague 5 : Équipe restée par choix")
+    facts.evac="SPLIT"
+    assert(Debrief.lastWindow(facts,false)=="Wave 5: Squad not together")
+    facts.outcome="EXTRACTED"
+    assert(not Debrief.lastWindow(facts,true))
+    assert(not Debrief.decode("2,TEAM_DOWN,8,2,1,BREAKER,NONE,0,1,0,0,0,7,1,0"))
+    local legacy=Debrief.decode("1,TEAM_DOWN,8,2,1,NONE,NONE,0,1,0,0")
+    assert(legacy and not legacy.kills and Debrief.teamLines(legacy,true)=="")
 end
 print("PASS: factual outcome, verified boss, no missed-extraction advice after a stay vote")
 '''

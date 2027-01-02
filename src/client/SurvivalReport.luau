@@ -39,12 +39,12 @@ return function(parent,player)
 	local fr = string.sub(string.lower(player.LocaleId),1,2)=="fr"
 	local frame = Instance.new("Frame")
 	frame.Name = "SurvivalReport"
-	frame.Position,frame.AnchorPoint = UDim2.new(.5,0,0,96),Vector2.new(.5,0)
-	frame.Size = UDim2.new(.88,0,0,202)
+	frame.Position,frame.AnchorPoint = UDim2.new(.5,0,0,82),Vector2.new(.5,0)
+	frame.Size = UDim2.new(.88,0,0,231)
 	frame.BackgroundColor3,frame.BackgroundTransparency = Color3.fromRGB(20,29,34),.07
 	frame.ZIndex,frame.Visible = 16,false
 	local clamp = Instance.new("UISizeConstraint")
-	clamp.MaxSize = Vector2.new(386,202)
+	clamp.MaxSize = Vector2.new(386,231)
 	clamp.Parent = frame
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0,8)
@@ -65,13 +65,15 @@ return function(parent,player)
 	local paper = Color3.fromRGB(247,237,211)
 	local mint = Color3.fromRGB(155,235,209)
 	local title = label(7,21,mint,16,true)
-	local context = label(28,30,paper,14,true)
-	local numbers = label(58,21,paper,14,true)
-	local modules = label(79,20,paper,13,false)
-	local action = label(101,38,mint,14,false)
+	local context = label(28,32,paper,14,true)
+	local teamLine = label(61,20,mint,13,true)
+	local teamExtra = label(81,18,mint,12,false)
+	local numbers = label(101,18,paper,13,true)
+	local modules = label(120,18,paper,12,false)
+	local action = label(140,32,mint,13,false)
 	local replay = Instance.new("TextButton")
 	replay.Name = "ReplayReady"
-	replay.Position,replay.Size = UDim2.fromOffset(10,148),UDim2.new(1,-20,0,46)
+	replay.Position,replay.Size = UDim2.fromOffset(10,177),UDim2.new(1,-20,0,46)
 	replay.BackgroundColor3,replay.TextColor3 = Color3.fromRGB(39,81,75),paper
 	replay.Font,replay.TextSize,replay.ZIndex = Enum.Font.GothamBold,15,17
 	local buttonCorner = Instance.new("UICorner")
@@ -132,6 +134,10 @@ return function(parent,player)
 		else
 			context.Text=(fr and "Plus de survivant actif · %d infectés restants" or "No active survivors · %d infected left"):format(result.left)
 		end
+		local window=result and Debrief.lastWindow(result,fr)
+		if window then context.Text..="\n"..window end
+		if result then teamLine.Text,teamExtra.Text=Debrief.teamLines(result,fr)
+		else teamLine.Text,teamExtra.Text="","" end
 		local loadout = {}
 		for _, attribute in ipairs({"IYSurvivalModule","IYSurvivalModuleSecondary"}) do
 			local module = Modules.CARDS[player:GetAttribute(attribute)]
@@ -141,7 +147,7 @@ return function(parent,player)
 		local build=pair and Modules.BUILDS[pair]
 		modules.Text = build and (fr and build.fr or build.en)
 			or (#loadout>0 and table.concat(loadout," + ") or (fr and "Aucun module" or "No modules"))
-		numbers.Text = (fr and "%d élim. · %d secours · %d relais" or "%d kills · %d revives · %d relays")
+		numbers.Text = (fr and "Toi · %d élim. · %d secours · %d relais" or "You · %d kills · %d revives · %d relays")
 			:format(data.kills,data.revives,data.relays)
 		local key,amount = Summary.feature(data)
 		local tip=result and Debrief.tip(result,data)

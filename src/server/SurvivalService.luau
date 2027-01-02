@@ -898,8 +898,10 @@ end
 
 local function publishDebrief(reason,wave,left,boss,crew)
 	local downs,revives=RunStats.rescues()
+	local kills,cleared,breakers,phasers=RunStats.teamProgress()
 	workspace:SetAttribute(Debrief.ATTRIBUTE,
-		Debrief.encode(reason,wave,left,relayMask,boss,lastEvacOutcome,lastEvacWave,crew,downs,revives))
+		Debrief.encode(reason,wave,left,relayMask,boss,lastEvacOutcome,lastEvacWave,crew,downs,revives,
+			kills,cleared,breakers,phasers))
 end
 
 local function finishExtraction(wave,extracted)
@@ -1023,6 +1025,7 @@ function Service.start()
 				end
 				if ok then
 					rescue:finish(true)
+					RunStats.waveCleared()
 					rewardWave(wave)
 					local extracted=Plan.isEvacuationWave(wave) and offerEvacuation(wave)
 					if extracted then

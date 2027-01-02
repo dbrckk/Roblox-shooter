@@ -253,8 +253,9 @@ local function canUseSurvivalKit(player, weaponId)
 end
 
 local function awardSurvival(player, target)
-    SurvivalRunStats.note(player,"kills")
-    local points = SurvivalPlan.reward(target:GetAttribute("IYSurvivalKind"))
+    local kind = target:GetAttribute("IYSurvivalKind")
+    SurvivalRunStats.confirmKill(player,kind)
+    local points = SurvivalPlan.reward(kind)
     player:SetAttribute("IYSurvivalPoints", (player:GetAttribute("IYSurvivalPoints") or 0) + points)
 end
 
