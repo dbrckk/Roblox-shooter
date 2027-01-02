@@ -1,6 +1,7 @@
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan=require(Shared.SurvivalYardPassages)
 local WorldPbr=require(script.Parent.WorldPbrMaterials)
+local Skin=require(script.Parent.SurvivalYardSkin)
 local Art={}
 local STEEL=Color3.fromRGB(54,73,80)
 local INK=Color3.fromRGB(24,36,41)
@@ -40,10 +41,12 @@ local function buildPassage(group,p,zone)
 	model:SetAttribute("TZCrossingZ",p.z)
 	model.Parent=group
 	local tint=Color3.fromRGB(table.unpack(zone.rgb))
+	local native={}
 	for _,b in ipairs(Plan.blocks()) do
 		local beam=piece(model,zone.code.." "..b.label,Vector3.new(b.w,b.h,b.d),
 			Vector3.new(p.x+b.x,b.y,p.z),STEEL,true,Enum.Material.Metal)
 		WorldPbr.apply(beam,"freight_steel")
+		table.insert(native,beam)
 	end
 	for _,s in ipairs({-1,1}) do
 		local endZ=p.z+s*(Plan.DEPTH/2+.13)
@@ -63,6 +66,11 @@ local function buildPassage(group,p,zone)
 	for _,x in ipairs({-1,1}) do
 		piece(model,"Passage inlay "..x,Vector3.new(.15,.021,Plan.DEPTH+3),
 			Vector3.new(p.x+x*(Plan.CLEAR_WIDTH/2-.55),.038,p.z),tint,false,Enum.Material.SmoothPlastic)
+	end
+	local mounted=Skin.mount(model,zone,CFrame.new(p.x,0,p.z))
+	model:SetAttribute("TZVisualState",mounted and "MOUNTED" or "NATIVE_FALLBACK")
+	if mounted then
+		for _,body in ipairs(native) do body.Transparency=1 end
 	end
 	return model
 end

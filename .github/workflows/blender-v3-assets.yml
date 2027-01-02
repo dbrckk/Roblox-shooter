@@ -26,6 +26,7 @@ jobs:
           python3 tools/blender/validate_terminal_starter.py assets/blender/terminal-zero
           python3 tools/blender/validate_terminal_racks.py assets/blender/terminal-zero
           python3 tools/blender/validate_terminal_hangar.py assets/blender/terminal-zero
+          python3 tools/blender/validate_terminal_crossings.py assets/blender/terminal-zero
       - name: Install Blender
         run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
       - name: Bake the Dockbreaker rig from the gameplay pose solver

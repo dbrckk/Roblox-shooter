@@ -2090,6 +2090,8 @@ do
     }
     local nodes,painted={},0
     local WorldPbr={apply=function(_,kind) assert(kind=="freight_steel"); painted+=1 end}
+    local useSkin=false
+    local Skin={mount=function() return useSkin end}
     local Instance={new=function(class)
         local n={class=class}
         function n:SetAttribute(k,val) self[k]=val end
@@ -2109,6 +2111,16 @@ do
         end
     end
     assert(physics==6 and visual==40)
+    table.clear(nodes); useSkin=true
+    Art.build({})
+    local hidden=0
+    for _,n in ipairs(nodes) do
+        if n.class=="Part" and n.CanCollide then
+            assert(n.CanQuery and n.Transparency==1)
+            hidden+=1
+        end
+    end
+    assert(hidden==6,"mounting both meshes changes the body render, not physics")
     table.clear(nodes); probes=0; obstruction=true
     Art.build({})
     assert(#nodes==1 and nodes[1].TZPhysicalCrossings==0 and probes==0)

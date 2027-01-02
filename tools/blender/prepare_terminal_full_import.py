@@ -7,12 +7,15 @@ from pathlib import Path
 from prepare_terminal_enemy_import import NAMES, OBJECTIVES, PARTS, STATIONS, prepare
 from validate_terminal_hangar import LIMITS
 from validate_terminal_racks import SLOTS
+from validate_terminal_crossings import PARTS as CROSSINGS
 
 BASE_GROUPS={
     **{kind:(filename,"enemy",PARTS) for kind,filename in NAMES.items()},
     **{kind:(filename,"objective",{"BODY","LENS"}) for kind,filename in (OBJECTIVES|STATIONS).items()},
 }
 NEW_GROUPS={
+    **{f"CROSSING_{part.upper().replace('-','_')}":(f"TZ-crossing-{part}-v1.glb",{"MESH"})
+       for part in CROSSINGS},
     **{f"HANGAR_{part.upper().replace('-','_')}":(f"TZ-hangar-{part}-v1.glb",{"MESH"})
        for part in LIMITS},
     "OPERATOR":("TZ-operator-v1.glb",PARTS),

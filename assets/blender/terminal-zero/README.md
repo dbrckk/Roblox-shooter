@@ -195,3 +195,9 @@ blender -b -t 6 --python-exit-code 1 --python tools/blender/rig_terminal_infecte
 ```
 
 Le workflow Blender livre les trois sources et le rapport dans `terminal-zero-infected-rigs`. Vérifier en partie les trois démarches, la pose d’attaque et l’arrêt à proximité d’un joueur ; aucun upload d’animation Roblox, aucune modification de vitesse ou de dégâts.
+
+## Traverses des cours v1
+
+Quatre GLB originaux : portique et insert de la traverse fret Ouest, portique et insert de la traverse relais Est. Les deux ensembles ont les mêmes cotes de jeu (ouverture libre **10 × 8,2 studs**), mais deux traitements de métal et d’accent distincts. Un atlas embarqué de 128 px, une primitive par pièce. Le contrôle parcourt tous les triangles de chaque GLB. Les pièces ne remplacent que l’habillage, par paire ; les colliders et le balisage restent natifs.
+
+Régénération : `blender -b --python tools/blender/generate_terminal_crossings.py -- --out DEST --no-render`. Contrôle : `python3 tools/blender/validate_terminal_crossings.py DEST`. Le `.blend` éditable est produit dans le même dossier.

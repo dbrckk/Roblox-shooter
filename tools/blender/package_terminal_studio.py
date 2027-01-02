@@ -53,12 +53,12 @@ def studio(args):
         files["Modeles/"+dest]=calibrated
         rows.append(dict(kind=kind,installer=installer,file=dest,original=name,
                          source_sha256=sha(source),studio_sha256=sha(calibrated)))
-    if len(rows)!=42:
+    if len(rows)!=46:
         raise ValueError("Unexpected count of installable Terminal Zero models")
     rbxlx=args.place.read_bytes()
     if b"<roblox" not in rbxlx[:1024] or any(b">"+name+b"</string>" not in rbxlx for name in
           (b"SurvivalBatchInstall",b"SurvivalVisualInstaller",b"SurvivalStructureArt",
-           b"SurvivalEnemyArtInstaller",b"SurvivalObjectiveInstaller",b"SurvivalFittedArt")):
+           b"SurvivalEnemyArtInstaller",b"SurvivalObjectiveInstaller",b"SurvivalFittedArt",b"SurvivalYardSkin")):
         raise ValueError("Studio place lacks required importers")
     files["Terminal-Zero-Studio.rbxlx"]=rbxlx
     project=Path(__file__).resolve().parents[2]

@@ -7,6 +7,8 @@ local EnemyPlan=require(Shared.SurvivalEnemyArtPlan)
 local Installer={}
 
 local ARCHITECTURE={
+	CROSSING_WEST_FRAME=Vector3.new(14.72,9.98,15.395), CROSSING_EAST_FRAME=Vector3.new(14.72,9.98,15.395),
+	CROSSING_WEST_INSET=Vector3.new(11.03,8.43,14.56), CROSSING_EAST_INSET=Vector3.new(11.03,8.43,14.56),
 	HANGAR_PORTAL=Vector3.new(64,16,5.1), HANGAR_SHUTTER=Vector3.new(10.96,11,3.3),
 	HANGAR_WALL_BAY=Vector3.new(12,16,3.6), HANGAR_ROOF_BAY=Vector3.new(12,1.8,7.1),
 	HANGAR_DECK_TRIM=Vector3.new(64.6,2.7,52.4), HANGAR_RAMP_TRIM=Vector3.new(10.5,.72,33.75),
