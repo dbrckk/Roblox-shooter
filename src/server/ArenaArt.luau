@@ -703,7 +703,7 @@ function ArenaArt.build(arena)
     industrialLightFixtures(decor)
     groundWear(decor)
     FreightSurfaceArt.decorate(decor)
-    YardWayfindingArt.decorate(decor)
+    YardWayfindingArt.decorate(decor,SurvivalPlan.ENABLED)
     PerimeterWallArt.decorate(decor, arena)
     silhouettes(decor)
 

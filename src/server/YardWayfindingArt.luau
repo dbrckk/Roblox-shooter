@@ -170,9 +170,11 @@ local function wayfindingPanel(folder, sign)
     label.Parent = surface
 end
 
-function Art.decorate(folder)
-    for _, info in ipairs(Plan.zones()) do
-        stamp(folder, info)
+function Art.decorate(folder, useSurvivalSectors)
+    if not useSurvivalSectors then
+        for _, info in ipairs(Plan.zones()) do
+            stamp(folder, info)
+        end
     end
     for _, route in ipairs(Plan.transferRoutes()) do
         transferRoute(folder, route)

@@ -1861,6 +1861,54 @@ do
 end
 print("PASS: optional squad goals advance on real extracts, preserve early extracts and reset for a changed crew")
 '''
+route_src=(root / "src/server/SurvivalRouteArt.luau").read_text(encoding="utf-8")
+route_body=route_src[route_src.index("local Art={}"):].replace("return Art", "return Art,clear")
+program += r'''
+do
+    local Plan=require("../src/shared/SurvivalMapRoutes")
+    local seen,kinds,guides={}, {}, 0
+    local list=Plan.markers()
+    for _,m in ipairs(list) do
+        assert(Plan.safeShape(m))
+        local key=m.x..","..m.z
+        assert(not seen[key],"two signs at the same coordinate")
+        seen[key]=true
+        kinds[m.kind]=(kinds[m.kind] or 0)+1
+        if m.guide then guides+=1 end
+    end
+    assert(#list<=Plan.MAX_MARKS and guides<=Plan.MAX_GUIDES and guides==7)
+    assert(kinds.HALL>=28 and kinds.RELAY>=4 and kinds.DOCK>=6 and kinds.EXIT>=7)
+    assert(not Plan.safeShape({kind="HALL",x=0,z=61,dx=0,dz=1}))
+    assert(Plan.TYPES.RELAY.notches==1 and Plan.TYPES.HALL.notches==2
+        and Plan.TYPES.DOCK.notches==3 and Plan.TYPES.EXIT.notches==4)
+    local function v(x,y,z)
+        return setmetatable({X=x,Y=y,Z=z},{
+            __add=function(a,b) return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end,
+            __mul=function(a,n) return v(a.X*n,a.Y*n,a.Z*n) end,
+        })
+    end
+    local Vector3={new=v}
+    local Color3={fromRGB=function(...) return {...} end}
+    local floor,blocked,raised={Name="TERMINAL / floor"},false,false
+    local calls=0
+    local workspace={Raycast=function(_,at,delta)
+        calls+=1
+        if delta.Y<0 then return {Instance=floor,Normal=v(0,1,0),Position=v(at.X,raised and 3 or 0,at.Z)} end
+        return blocked and {} or nil
+    end}
+    local _,clear=(function()
+''' + route_body + r'''
+    end)()
+    assert(clear(list[1],{},5.5) and calls==7)
+    calls=0; blocked=true
+    assert(not clear(list[1],{},5.5) and calls==5)
+    calls=0; blocked=false; raised=true
+    assert(not clear(list[1],{},5.5) and calls==1)
+    calls=0; raised=false; floor.Name="container"
+    assert(not clear(list[1],{},5.5) and calls==1)
+end
+print("PASS: bounded lane network avoids the gate opening and skips a blocked segment, raised floor or wrong collider")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")
