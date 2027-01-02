@@ -6,9 +6,12 @@ local Structure = require(script.Parent.SurvivalStructureArt)
 local WorldPbr = require(script.Parent.WorldPbrMaterials)
 local Gate = {}
 local shutter, signal, setPlate, setShutterArt
+local relayMask, indicators = 0,{}
 local open,wanted,polling = false,false,false
 local AMBER = Color3.fromRGB(246,164,72)
 local CYAN = Color3.fromRGB(100,233,206)
+local UNPOWERED = Color3.fromRGB(76,88,91)
+local CIRCUITS = {Color3.fromRGB(225,167,111),Color3.fromRGB(130,192,232)}
 
 local function piece(parent,name,size,pos,material,color,solid)
 	local p = Instance.new("Part")
@@ -20,6 +23,16 @@ local function piece(parent,name,size,pos,material,color,solid)
 	return p
 end
 
+local function refreshDisplay()
+	local steadyOpen=open and wanted
+	signal.Color=steadyOpen and CYAN or AMBER
+	setPlate(Layout.status(relayMask,open,wanted))
+	for _,entry in ipairs(indicators) do
+		local lit=relayMask==entry.circuit or relayMask==3
+		entry.part.Color=lit and CIRCUITS[entry.circuit] or UNPOWERED
+	end
+end
+
 local function setOpen(value)
 	if not shutter or open==value then return false end
 	if value then
@@ -29,9 +42,8 @@ local function setOpen(value)
 	end
 	shutter.Transparency,shutter.CastShadow = (setShutterArt or value) and 1 or 0,not (setShutterArt or value)
 	if setShutterArt then setShutterArt(value) end
-	signal.Color = value and CYAN or AMBER
-	setPlate(value and "PASSAGE OUVERT / OPEN" or "2 RELAIS REQUIS / 2 RELAYS")
 	open = value
+	refreshDisplay()
 	workspace:SetAttribute("IYSurvivalGateOpen",value)
 	return true
 end
@@ -48,10 +60,11 @@ local function isOccupied()
 	return false
 end
 
-function Gate.setPowered(value)
-	wanted = value
+function Gate.setPowered(value,mask)
+	wanted,relayMask = value,mask or 0
 	if not shutter then return false end
 	local changed = setOpen(Layout.nextOpen(value,open,not value and open and isOccupied()))
+	if not changed then refreshDisplay() end
 	if not wanted and open and not polling then
 		polling = true
 		task.spawn(function()
@@ -72,7 +85,7 @@ function Gate.build(arena)
 		warn("[TERMINAL ZÉRO] Bulkhead changed; leaving the original route intact")
 		return
 	end
-	open,wanted,setShutterArt = false,false,nil
+	open,wanted,setShutterArt,relayMask,indicators = false,false,nil,0,{}
 	local geometry = Instance.new("Folder")
 	geometry.Name = "Survival powered warehouse passage"
 	geometry.Parent = arena
@@ -92,16 +105,18 @@ function Gate.build(arena)
 		for _,p in ipairs(bulkhead) do p.Transparency,p.CastShadow=1,false end
 		shutter.Transparency,shutter.CastShadow=1,false
 	end
-	for _, side in ipairs({-1,1}) do
-		piece(geometry,"Jamb safety strip",Vector3.new(.23,Layout.HEIGHT,.2),
-			Vector3.new(Layout.X+side*(Layout.WIDTH/2+.24),Layout.HEIGHT/2,Layout.Z-Layout.THICKNESS/2-.15),
-			Enum.Material.SmoothPlastic,AMBER,false)
+	for _,mark in ipairs(Layout.markers(setShutterArt~=nil)) do
+		local strip=piece(geometry,"Circuit indicator "..mark.circuit,Vector3.new(.23,Layout.HEIGHT-.75,.16),
+			Vector3.new(Layout.X+mark.x,Layout.HEIGHT/2,Layout.Z+mark.z),
+			Enum.Material.SmoothPlastic,UNPOWERED,false)
+		indicators[#indicators+1]={part=strip,circuit=mark.circuit}
 	end
 	signal = piece(geometry,"Power bar",Vector3.new(Layout.WIDTH,.25,Layout.THICKNESS+(setShutterArt and 1.68 or .3)),
 		Vector3.new(Layout.X,Layout.HEIGHT+.22,Layout.Z),Enum.Material.Neon,AMBER,false)
 	local plate = piece(geometry,"Powered passage sign",Vector3.new(Layout.WIDTH,2.4,Layout.THICKNESS+(setShutterArt and 1.68 or .28)),
 		Vector3.new(Layout.X,Layout.HEIGHT+1.75,Layout.Z),Enum.Material.Metal,Color3.fromRGB(34,44,47),false)
 	setPlate = Art.plate(plate,"N-01","PASSAGE NORD / NORTH GATE","2 RELAIS REQUIS / 2 RELAYS",CYAN)
+	refreshDisplay()
 	wall:Destroy()
 	workspace:SetAttribute("IYSurvivalGateOpen",false)
 	workspace:SetAttribute("IYSurvivalGatePresent",true)

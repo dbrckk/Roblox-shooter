@@ -1091,7 +1091,7 @@ end
 print("PASS: three module pairs; solo/co-op cold surge, capacitor and cryo gates, exact caps, wave renewal and reset")
 '''
 gate_src = (root / "src/server/SurvivalGate.luau").read_text(encoding="utf-8")
-gate_state = gate_src[gate_src.index("local function setOpen("):gate_src.index("function Gate.build(")]
+gate_state = gate_src[gate_src.index("local function refreshDisplay("):gate_src.index("function Gate.build(")]
 program += r'''
 do
     local Layout=require("../src/shared/SurvivalGatePlan")
@@ -1110,6 +1110,8 @@ do
     local shadow=shutter
     local signal,Gate,amber,cyan={},{},1,2
     local AMBER,CYAN=amber,cyan
+    local CIRCUITS,UNPOWERED={3,4},5
+    local relayMask,indicators=0,{{part={},circuit=1},{part={},circuit=2}}
     local open,wanted,polling,occupied=false,false,false,true
     local queued
     local task={spawn=function(fn) queued=fn end,wait=function() occupied=false end}
@@ -1121,19 +1123,38 @@ do
     local function setPlate(value) plate=value end
     local workspace={SetAttribute=function(_,_,value) attr=value end}
 ''' + gate_state + r'''
-    assert(Gate.setPowered(true) and attr and not shutter.CanCollide and not shutter.CanQuery)
+    for _,mounted in ipairs({false,true}) do
+        local marks=Layout.markers(mounted)
+        assert(#marks==4)
+        local pairsByFace={}
+        for _,mark in ipairs(marks) do
+            assert(math.abs(mark.x)-.115>Layout.WIDTH/2)
+            assert(math.abs(mark.z)-.08>Layout.THICKNESS/2)
+            local face=mark.z>0 and 1 or -1
+            pairsByFace[face]=(pairsByFace[face] or 0)+mark.circuit
+            assert((mark.x*face<0)==(mark.circuit==1))
+        end
+        assert(pairsByFace[-1]==3 and pairsByFace[1]==3)
+    end
+    assert(not Gate.setPowered(false,1) and plate=="RELAIS B REQUIS / RELAY B NEEDED")
+    assert(indicators[1].part.Color==3 and indicators[2].part.Color==5)
+    assert(not Gate.setPowered(false,2) and plate=="RELAIS A REQUIS / RELAY A NEEDED")
+    assert(indicators[1].part.Color==5 and indicators[2].part.Color==4)
+    assert(Gate.setPowered(true,3) and attr and not shutter.CanCollide and not shutter.CanQuery)
     assert(shutter.Transparency==1 and not shadow.CastShadow and signal.Color==cyan)
-    assert(not Gate.setPowered(false) and attr and queued and plate=="PASSAGE OUVERT / OPEN")
+    assert(plate=="PASSAGE OUVERT / OPEN")
+    assert(not Gate.setPowered(false,0) and attr and queued and plate=="DÉGAGEZ / KEEP CLEAR")
+    assert(signal.Color==amber and not shutter.CanCollide and not shutter.CanQuery)
     queued()
     assert(not attr and shutter.CanCollide and shutter.CanQuery and shutter.Transparency==0)
     assert(shadow.CastShadow and signal.Color==amber and plate=="2 RELAIS REQUIS / 2 RELAYS")
     setShutterArt=function(value) artState=value end
-    assert(Gate.setPowered(true) and artState==true)
+    assert(Gate.setPowered(true,3) and artState==true)
     assert(not shutter.CanCollide and not shutter.CanQuery and shutter.Transparency==1)
-    assert(Gate.setPowered(false) and artState==false)
+    assert(Gate.setPowered(false,0) and artState==false)
     assert(shutter.CanCollide and shutter.CanQuery and shutter.Transparency==1 and not shutter.CastShadow)
 end
-print("PASS: warehouse gate keeps collision and synchronizes its mounted shutter or native fallback")
+print("PASS: warehouse gate shows the missing relay, stays passable while occupied and syncs both shutter variants")
 '''
 fracture_src=(root / "src/server/SurvivalFracture.luau").read_text(encoding="utf-8")
 fracture_body=fracture_src[fracture_src.index("local function floorPoint("):]

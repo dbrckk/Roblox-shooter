@@ -209,3 +209,15 @@ Partir du point de ralliement : les chevrons bleus « 03 » longent les deux cô
 - Avec et sans les GLB d’objectifs, vérifier la silhouette, le prompt tactile
   à courte portée et la lisibilité à la distance d’approche. La couronne
   native ne crée ni collision, ni lumière supplémentaire, ni déclencheur.
+
+### Passage nord : état et dégagement
+
+- De chaque côté de N-01, le panneau indique les deux relais requis, ou
+  nomme le relais manquant lorsqu’un seul est actif. Les bandes des circuits
+  gardent les couleurs d’identité des couronnes A/cuivre et B/bleu.
+- Vérifier les deux ordres A→B et B→A : « OUVERT » ne doit apparaître
+  qu’une fois le volet réellement ouvert. Lors d’une perte de courant avec
+  l’ouverture occupée, « DÉGAGEZ » remplace l’indication d’ouverture ;
+  le volet se ferme seulement une fois la zone vide.
+- Faire le parcours avec puis sans les habillages du hangar. Les indicateurs
+  se trouvent en dehors de l’ouverture et ne modifient pas les collisions.

@@ -536,7 +536,7 @@ local function refreshPower()
 	local count = Plan.relayCount(relayMask)
 	workspace:SetAttribute("IYSurvivalPowerCount",count)
 	workspace:SetAttribute("IYSurvivalRelayMask",relayMask)
-	if Gate.setPowered(count==2) then
+	if Gate.setPowered(count==2,relayMask) then
 		-- Let active enemies recalculate instead of following a stale detour.
 		for _, enemy in ipairs(enemies) do
 			resetRoute(enemy)
