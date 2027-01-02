@@ -1,6 +1,23 @@
 -- Survivor HUD; uses the same server clock as the wave director.
 local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalPlan)
 
+local Players=game:GetService("Players")
+local EvacView=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalEvacView)
+
+local function missingName(roster,ownId)
+	local ids=EvacView.missing(roster,ownId)
+	for _, id in ipairs(ids) do
+		local teammate=Players:GetPlayerByUserId(id)
+		if teammate then
+			local name=teammate.DisplayName:gsub("%c","")
+			local offset=utf8.offset(name,15)
+			if offset then name=name:sub(1,offset-1).."…" end
+			return name,#ids
+		end
+	end
+	return nil,0
+end
+
 local Modules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalModules)
 
 return function(parent, localPlayer, cycleKit)
@@ -225,9 +242,15 @@ return function(parent, localPlayer, cycleKit)
 					instruction = fr and "ENTREZ DANS LE CERCLE" or "STEP INTO THE ZONE"
 				elseif ready < alive then
 					instruction = fr and "RESTEZ ICI · ÉQUIPE EN ROUTE" or "STAY HERE · WAITING FOR TEAM"
+					local name,count=missingName(workspace:GetAttribute("TZEvacRoster"),localPlayer.UserId)
+					if name then
+						instruction=(fr and "EN ATTENTE : " or "WAITING FOR: ")..name
+							..(count>1 and (" +%d"):format(count-1) or "")
+					end
 				elseif type(hold) == "number" then
-					instruction = (fr and "DÉPART DANS %.1fs" or "DEPARTING IN %.1fs")
-						:format(math.max(0,math.ceil((hold-now)*10)/10))
+					instruction = hold>now and (fr and "DÉPART DANS %.1fs" or "DEPARTING IN %.1fs")
+						:format(math.ceil((hold-now)*10)/10)
+						or (fr and "CONFIRMATION EN COURS" or "AWAITING CONFIRMATION")
 				else
 					instruction = fr and "RESTEZ DANS LE CERCLE" or "HOLD IN THE ZONE"
 				end

@@ -6,6 +6,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalPlan)
 local StudioScenario = require(Shared.SurvivalStudioScenario)
 local StayVote = require(Shared.SurvivalStayVote)
+local EvacView = require(Shared.SurvivalEvacView)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
@@ -715,6 +716,8 @@ local function createEvacuation()
 end
 
 local function offerEvacuation(wave)
+	workspace:SetAttribute("TZEvacConfirmedAt",nil)
+	workspace:SetAttribute("TZEvacRoster",nil)
 	local teamAtStart = living()
 	local farthest = 0
 	for _, member in ipairs(teamAtStart) do
@@ -734,14 +737,23 @@ local function offerEvacuation(wave)
 	staying=StayVote.new(staySerial,deadline)
 	workspace:SetAttribute("TZStayToken",staySerial)
 	workspace:SetAttribute("TZStayReady",0)
-	local since,evacuated
+	local since,evacuated,extracted
+	local lastRoster
 	local holdingTeam,holdingCount,publishedHold = {},0,nil
 	while workspace:GetServerTimeNow() < deadline do
 		local team = living()
 		if #team == 0 then break end
-		local present = 0
+		local present=0
+		local inZone,statuses={},{}
 		for _, t in ipairs(team) do
-			if inEvacuation(t.root) then present += 1 end
+			local inside=inEvacuation(t.root)
+			statuses[t.player.UserId]=inside
+			if inside then present+=1; inZone[t.player]=true end
+		end
+		local roster=EvacView.encode(statuses)
+		if lastRoster~=roster then
+			lastRoster=roster
+			workspace:SetAttribute("TZEvacRoster",roster)
 		end
 		workspace:SetAttribute("IYSurvivalEvacReady",present)
 		workspace:SetAttribute("IYSurvivalEvacTotal",#team)
@@ -762,7 +774,7 @@ local function offerEvacuation(wave)
 			evacPad.Transparency = holdUntil and .22 or .36
 			showEvacMarkers(holdUntil and "HOLD" or "ARMED")
 		end
-		if evacuated then break end
+		if evacuated then extracted=inZone; break end
 		task.wait(.20)
 	end
 	closeStayVote()
@@ -773,18 +785,18 @@ local function offerEvacuation(wave)
 	workspace:SetAttribute("IYSurvivalEvacReady",0)
 	workspace:SetAttribute("IYSurvivalEvacTotal",0)
 	workspace:SetAttribute("IYSurvivalEvacHoldUntil",nil)
-	return evacuated == true
+	workspace:SetAttribute("TZEvacRoster",nil)
+	return extracted
 end
 
-local function finishExtraction(wave)
+local function finishExtraction(wave,extracted)
 	Drops.clear()
-	local extracted = {}
-	for _, t in ipairs(living()) do
-		if inEvacuation(t.root) then
-			extracted[t.player] = true
-			if not scenarioRun then Records.note(t.player,wave,true) end
-		end
+	-- Freeze the cohort at the authoritative hold tick. Never re-sample
+	-- positions when preparing the report or writing records.
+	for player in pairs(extracted) do
+		if not scenarioRun then Records.note(player,wave,true) end
 	end
+	workspace:SetAttribute("TZEvacConfirmedAt",workspace:GetServerTimeNow())
 	RunStats.finish(members,extracted)
 	if not scenarioRun then Records.flushRound() end
 	status("RESULTS","EXTRACTED",wave,0,Replay.open(members,Plan.RESTART))
@@ -856,7 +868,8 @@ function Service.start()
 						workspace:SetAttribute("IYStudioScenarioActive",scenarioRun.name)
 						for _, t in ipairs(living()) do StudioScenario.seed(t.player,scenarioRun) end
 						if scenarioRun.extract then
-							if offerEvacuation(wave) then finishExtraction(wave); wave = 1
+							local extracted=offerEvacuation(wave)
+							if extracted then finishExtraction(wave,extracted); wave = 1
 							else wave += 1 end
 							continue
 						end
@@ -886,8 +899,9 @@ function Service.start()
 				if ok then
 					rescue:finish(true)
 					rewardWave(wave)
-					if Plan.isEvacuationWave(wave) and offerEvacuation(wave) then
-						finishExtraction(wave)
+					local extracted=Plan.isEvacuationWave(wave) and offerEvacuation(wave)
+					if extracted then
+						finishExtraction(wave,extracted)
 						wave = 1
 					else
 						wave += 1

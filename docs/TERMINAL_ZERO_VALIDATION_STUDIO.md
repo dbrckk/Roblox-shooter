@@ -114,3 +114,9 @@ Comparer Marcheur, Sprinteur et Cogneur dans une vraie vague : identifier la jam
 Le marqueur proche alterne **À TERRE** (temps restant) et **SECOURS EN COURS** (barre pendant le maintien accepté). Vérifier que le maintien annulé remet immédiatement le secours à disposition, sans crédit ni soins. Répéter en s’éloignant, derrière un obstacle, puis à l’expiration. Le guide de l’escouade n’envoie pas un deuxième joueur sur un secours déjà engagé.
 
 Comparer un avatar qui attend de l’aide et un avatar qui tend les bras pour relever. Ces gestes des équipiers utilisent seulement la nuque et les épaules côté client ; ils ne changent ni la caméra du joueur concerné ni sa position. En mouvement réduit, le texte reste visible, la barre animée est masquée et les gestes passent directement à leur pose. Tester les rigs R6 et R15, la sortie du champ et le retour, puis la relance de manche. Le scénario local ne modifie aucun record et n’est jamais actif dans une partie publique.
+
+### Balise et confirmation d’extraction
+
+Vérifier quatre états distincts dans le scénario `EXTRACTION` : **balise à activer**, **balise armée** avec compteur, **restez dans le cercle** avec anneau en progression, puis **départ confirmé**. L’anneau ne se ferme qu’après la confirmation du serveur ; en mouvement réduit, l’état reste lisible sans animation progressive. Les segments sont purement visuels et ne changent pas le rayon de 9 studs, la hauteur permise ni le maintien de 2,5 s.
+
+À deux, armer et laisser un équipier dehors : le HUD nomme la personne attendue. La faire entrer puis sortir avant la fin : l’anneau revient au regroupement, sans confirmation. Entrer à nouveau, attendre le départ, puis comparer les résultats individuels au groupe présent à l’instant validé. Refaire en choisissant **Rester** ou en laissant expirer la fenêtre : aucun signal de départ ni crédit d’extraction. Confirmer l’absence de repère résiduel à la manche suivante.

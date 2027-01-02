@@ -552,10 +552,21 @@ print("PASS: structured wave variants, cadence and replacement preserve one boss
 evacuation = director[director.index("local function offerEvacuation("):director.index("function Service.start()")]
 program += r'''
 do
-    local attrs,holdEvents,markerStates={},{},{}
+    local attrs,holdEvents,markerStates,rosterEvents={},{},{},{}
+    local EvacView=require("../src/shared/SurvivalEvacView")
+    local noted,report={},nil
+    local scenarioRun
+    local Drops={clear=function() end}
+    local Records={note=function(player,wave,extracted)
+        assert(extracted==true and wave==5)
+        noted[player]=true
+    end,flushRound=function() end}
+    local RunStats={finish=function(_,extracted) report=extracted end}
+    local Replay={open=function() return 130 end,waitForNext=function() end}
     local workspace={GetServerTimeNow=function() return now end,SetAttribute=function(_,key,value)
         attrs[key]=value
         if key=="IYSurvivalEvacHoldUntil" and value then table.insert(holdEvents,value) end
+        if key=="TZEvacRoster" and value then table.insert(rosterEvents,value) end
     end}
     local evacPad={Position=pos(0)}
     local evacPrompt={}
@@ -570,29 +581,45 @@ do
         return advance
     end
     local function showEvacMarkers(state) table.insert(markerStates,state) end
-    local a={root={Position=pos(0)},player="A",character="a1"}
-    local b={root={Position=pos(0)},player="B",character="b1"}
+    local pa,pb={UserId=-1},{UserId=-2}
+    local a={root={Position=pos(0)},player=pa,character="a1"}
+    local b={root={Position=pos(0)},player=pb,character="b1"}
     local chooseStay=false
     local task={wait=function(dt)
         now += dt
         if not chooseStay then
             evacArmed = true
         elseif now<101 then
-            StayVote.toggle(staying,{a,b},"A",staying.token,true,now,false)
-            StayVote.toggle(staying,{a,b},"B",staying.token,true,now,false)
+            StayVote.toggle(staying,{a,b},pa,staying.token,true,now,false)
+            StayVote.toggle(staying,{a,b},pb,staying.token,true,now,false)
         end
     end}
     local function living()
         if now < 101 then return {a,b} end
         return {a}
     end
-    local function inEvacuation() return true end
+    local function inEvacuation(root) return root.Position.Magnitude<=9 end
     local function status(_,stage,_,_,deadline)
-        assert(stage=="EXTRACT" and deadline==120)
+        assert((stage=="EXTRACT" and deadline==120) or (stage=="EXTRACTED" and deadline==130))
     end
 ''' + evacuation + r'''
     now=100
-    assert(offerEvacuation(5))
+    local frozen=offerEvacuation(5)
+    assert(frozen[pa] and not frozen[pb])
+    assert(rosterEvents[1]=="-2+,-1+" and rosterEvents[2]=="-1+" and attrs.TZEvacRoster==nil)
+    a.root.Position=pos(17)
+    finishExtraction(5,frozen)
+    assert(noted[pa] and not noted[pb] and report==frozen and attrs.TZEvacConfirmedAt==now)
+    a.root.Position=pos(0)
+    local missing=EvacView.missing(EvacView.encode({[-12]=false,[37]=true,[74]=false}),74)
+    assert(#missing==1 and missing[1]==-12)
+    assert(EvacView.state("EXTRACT",false,nil,nil,10)=="OPEN")
+    assert(EvacView.state("EXTRACT",true,nil,nil,10)=="ARMED")
+    assert(EvacView.state("EXTRACT",true,10,nil,10.1)=="HOLD")
+    assert(EvacView.segments("HOLD",2,2,10,10.1,2.5,false)==11)
+    assert(EvacView.segments("ARMED",1,2,nil,10,2.5,false)==6)
+    assert(EvacView.state("EXTRACTED",false,nil,10,10.1)=="CONFIRMED")
+    assert(EvacView.state("EXTRACTED",false,nil,10,12)=="OFF")
     assert(#holdEvents==2 and holdEvents[1]<holdEvents[2] and now>=holdEvents[2])
     assert(attrs.IYSurvivalEvacHoldUntil==nil and not evacPrompt.Enabled and evacPad.Transparency==1)
     assert(table.concat(markerStates,",")=="OPEN,HOLD,HOLD,OFF")
@@ -600,7 +627,7 @@ do
     chooseStay=true
     now=100
     assert(not offerEvacuation(5) and now>102.5 and now<103.5)
-    assert(attrs.TZStayToken==nil and not evacPrompt.Enabled and evacPad.Transparency==1)
+    assert(attrs.TZStayToken==nil and attrs.TZEvacConfirmedAt==nil and not evacPrompt.Enabled and evacPad.Transparency==1)
     assert(table.concat(markerStates,",")=="OPEN,OFF")
 end
 print("PASS: extraction hold resets on departure; unanimous stay advances early without extracting")

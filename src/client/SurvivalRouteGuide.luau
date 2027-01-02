@@ -152,6 +152,10 @@ return function(parent,player)
 				field=goal=="FIELD_AID" and fieldAid or goal=="FIELD_ARMOR" and fieldArmor
 				target=goal=="RESCUE" and rescue.target or goal=="RELAY" and relay
 					or (field and field.target) or (goal and STATIONS[goal] and part(STATIONS[goal]))
+				if goal=="EXTRACT" and target and workspace:GetAttribute("IYSurvivalEvacArmed")==true then
+					local delta=root.Position-target.Position
+					if Plan.evacuationContains(delta.X,delta.Y,delta.Z) then target=nil end
+				end
 			end
 			card.Visible = target ~= nil
 			if target and goal then
