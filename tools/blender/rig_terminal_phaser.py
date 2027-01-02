@@ -28,6 +28,15 @@ POSES={
 }
 
 
+# Mesh origins stay canonical for the static importer. Animation pivots
+# follow SurvivalRig's shoulder/hip joints, not the centres of the pieces.
+JOINTS={
+    **phaser.PIVOTS,
+    "LEFT_ARM":(-1.0,0,3.5),"RIGHT_ARM":(1.0,0,3.5),
+    "LEFT_LEG":(-.5,0,2.0),"RIGHT_LEG":(.5,0,2.0),
+}
+
+
 def armature(objects):
     data=bpy.data.armatures.new("Phaser R6 master")
     rig=bpy.data.objects.new("TZ_PHASER_R6",data)
@@ -41,7 +50,7 @@ def armature(objects):
     parent=data.edit_bones.new("MASTER")
     parent.head,parent.tail=(0,0,0),(0,0,.72)
     parent.use_deform=False
-    for part,at in phaser.PIVOTS.items():
+    for part,at in JOINTS.items():
         bone=data.edit_bones.new(part)
         bone.head=at
         length=.85 if part in ("TORSO","HEAD") else -.82
@@ -180,7 +189,7 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=str(args.out/"TZ-Dephaseur-Rig-v1.blend"))
     (args.out/"TZ-Dephaseur-Rig-v1.validation.json").write_text(json.dumps({
         "deforming_bones":6,"master_controls":1,"rigid_piece_count":len(objects),
-        "clips":samples,"studio_validated":False},indent=2,ensure_ascii=False)+"\n")
+        "joint_pivots_blender":JOINTS,"clips":samples,"studio_validated":False},indent=2,ensure_ascii=False)+"\n")
     if not args.no_render:
         review(args.out)
 
