@@ -55,6 +55,55 @@ function Art.stationPlate(station,code,title,detail,accent)
 	return Art.plate(mount,code,title,detail,accent)
 end
 
+function Art.rack(station,design,code,title,detail)
+	local accent=Color3.fromRGB(table.unpack(design.color))
+	local cf=station.CFrame
+	local steel=Color3.fromRGB(71,82,86)
+	local lit=Enum.Material.Neon
+	local metal=Enum.Material.Metal
+	-- All pieces stay inside the station footprint; only the sign rises above it.
+	piece(station,"Rack footing",Vector3.new(4.44,.28,1.96),cf*CFrame.new(0,-1.36,0),INK,metal)
+	piece(station,"Rack chassis",Vector3.new(4.28,2.38,1.48),cf*CFrame.new(0,-.17,0),steel,metal)
+	piece(station,"Rack lintel",Vector3.new(4.42,.25,1.84),cf*CFrame.new(0,1.09,0),INK,metal)
+	piece(station,"Rack floor strip",Vector3.new(4.1,.07,1.99),cf*CFrame.new(0,-1.19,0),accent,lit)
+	for _, side in ipairs({-1,1}) do
+		piece(station,"Rack upright",Vector3.new(.23,2.62,1.88),cf*CFrame.new(side*2.02,-.08,0),INK,metal)
+		piece(station,"Rack color stripe",Vector3.new(.10,1.47,1.93),cf*CFrame.new(side*1.76,.05,0),accent,lit)
+	end
+	piece(station,"Rack sign post",Vector3.new(.70,.40,.48),cf*CFrame.new(0,1.35,0),steel,metal)
+	local sign=piece(station,"Rack identity sign",Vector3.new(4.40,1.46,.24),
+		cf*CFrame.new(0,2.24,0),INK,metal)
+	for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
+		local gui=Instance.new("SurfaceGui")
+		gui.Name,gui.Face,gui.CanvasSize="EquipmentPlate",face,Vector2.new(360,120)
+		gui.AlwaysOnTop,gui.LightInfluence,gui.MaxDistance=false,.1,65
+		gui.Parent=sign
+		local panel=Instance.new("Frame")
+		panel.Size,panel.BackgroundColor3,panel.BorderSizePixel=UDim2.fromScale(1,1),INK,0
+		panel.Parent=gui
+		local badge=Instance.new("Frame")
+		badge.Position,badge.Size=UDim2.fromOffset(13,16),UDim2.fromOffset(88,88)
+		badge.BackgroundColor3,badge.BorderSizePixel=Color3.fromRGB(36,48,53),0
+		badge.Parent=panel
+		for _,mark in ipairs(design.marks) do
+			local bar=Instance.new("Frame")
+			bar.AnchorPoint=Vector2.new(.5,.5)
+			bar.Position=UDim2.fromScale(mark[1]/64,mark[2]/64)
+			bar.Size=UDim2.fromScale(mark[3]/64,mark[4]/64)
+			bar.Rotation,bar.BorderSizePixel=mark[5],0
+			bar.BackgroundColor3=(mark[6]==true) and INK or accent
+			bar.Parent=badge
+		end
+		local copy=Instance.new("Frame")
+		copy.Position,copy.Size=UDim2.fromOffset(108,0),UDim2.new(1,-115,1,0)
+		copy.BackgroundTransparency=1
+		copy.Parent=panel
+		label(copy,code,accent,.20,.06,21,Enum.Font.GothamBold)
+		label(copy,title,CREAM,.38,.28,39,Enum.Font.GothamBold)
+		label(copy,detail,CREAM,.24,.70,25,Enum.Font.GothamMedium)
+	end
+end
+
 function Art.extraction(pad,radius)
 	local folder = Instance.new("Folder")
 	folder.Name = "Extraction markers"

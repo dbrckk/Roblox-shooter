@@ -1556,6 +1556,7 @@ do
     local Theme=require("../src/shared/SurvivalObjectivePlan")
     local StationOffer=require("../src/shared/SurvivalStationOffer")
     local RackOffer=require("../src/shared/SurvivalRackOffer")
+    local RackSign=require("../src/shared/SurvivalRackSign")
     assert(Theme.validPiece("AID","BODY",4.34,3,1.995,0,1.5,0))
     assert(Theme.validPiece("ARMOR","BODY",4.35,3,2.068,0,1.5,0))
     assert(Theme.validPiece("SUPPLY","BODY",4.36,3,2.068,0,1.5,0))
@@ -1590,7 +1591,10 @@ do
         lastPrice=price
         return function(nextPrice) lastPrice=nextPrice end
     end
-    local Wayfinding={plate=plate,stationPlate=plate}
+    local rackSign, rackPrice
+    local Wayfinding={plate=plate,stationPlate=plate,rack=function(_,design,_,_,price)
+        rackSign,rackPrice=design,price
+    end}
     local hum={Health=30,MaxHealth=100}
     local valid=true
     local function validInteraction() return valid and hum or nil end
@@ -1649,8 +1653,12 @@ do
     canMount=false
     createStation({kit="VectorSMG",price=360,name="Rack",prompt="Rack",label="Mistral",action="Unlock",code="Rack",
         plate="MISTRAL",accent={},color={},position=v(0,1.5,0)})
-    assert(lastKind=="SUPPLY" and lastPrice=="360 PTS" and created[3].attrs.TZVisualState=="NATIVE_FALLBACK")
-    assert(created[3].Transparency==nil and plates==2 and created[4].MaxActivationDistance==9)
+    assert(lastKind=="AID" and rackSign==RackSign.get("VectorSMG") and rackPrice=="360 PTS")
+    assert(created[3].attrs.TZVisualState=="RACK_ORIGINAL" and created[3].Transparency==1 and plates==1)
+    assert(created[4].MaxActivationDistance==9 and created[4].RequiresLineOfSight)
+    createStation({kind="ARMOR",name="F",prompt="Armor",label="Armor",action="Armor",code="02",
+        plate="ARMOR",accent={},color={},position=v(0,1.5,0),grant=function() end})
+    assert(lastKind=="ARMOR" and created[5].attrs.TZVisualState=="NATIVE_FALLBACK" and plates==2)
     assert(created[3].attrs.TZRackOfferId=="VectorSMG" and not created[3].attrs.TZStationOfferKind)
     assert(RackOffer.caption(RackOffer.get("VectorSMG",false,320),true)=="Mistral · Manque 40 pts")
     assert(RackOffer.caption(RackOffer.get("VectorSMG",false,360),false)=="Mistral · Rapid fire")
@@ -1682,6 +1690,61 @@ do
     end
 end
 print("PASS: stations and racks show exact offers, reject invalid holds and never charge twice")
+'''
+wayfinding = (root / "src/server/SurvivalWayfinding.luau").read_text(encoding="utf-8")
+art = wayfinding[wayfinding.index("local Art ="):wayfinding.index("function Art.extraction")]
+program += r'''
+do
+    local Sign=require("../src/shared/SurvivalRackSign")
+    local function coordinates(x,y,z) return {X=x,Y=y,Z=z} end
+    local function cf(x,y,z)
+        return setmetatable(coordinates(x,y,z),{__mul=function(a,b) return cf(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end})
+    end
+    local args=function(...) return {...} end
+    local CFrame={new=cf}
+    local Vector3={new=coordinates}
+    local Vector2={new=args}
+    local Color3={fromRGB=args}
+    local UDim2={new=args,fromScale=args,fromOffset=args}
+    local Enum={NormalId={Front="front",Back="back"},Material={Metal="metal",Neon="neon"},
+        Font={GothamBold="bold",GothamMedium="medium"}}
+    local objects={}
+    local Instance={new=function(class)
+        local o={ClassName=class}
+        table.insert(objects,o)
+        return o
+    end}
+''' + art + r'''
+    local seen={}
+    for index,id in ipairs(Sign.order()) do
+        table.clear(objects)
+        local style=Sign.get(id)
+        local sku=Plan.stock(id)
+        assert(style and sku and not seen[style])
+        seen[style]=true
+        local station={CFrame=cf((index-3)*9,1.5,118)}
+        Art.rack(station,style,"CASIER "..index,id,sku.price.." PTS")
+        local faces,parts,prices,names={},{},0,0
+        for _,o in ipairs(objects) do
+            if o.ClassName=="Part" then
+                table.insert(parts,o)
+                assert(o.Anchored and not o.CanCollide and not o.CanTouch and not o.CanQuery and not o.CastShadow)
+                assert(math.abs(o.CFrame.X-station.CFrame.X)+o.Size.X/2<=2.25)
+                assert(math.abs(o.CFrame.Z-118)+o.Size.Z/2<=1)
+                assert(o.CFrame.Y-o.Size.Y/2>=-.001 and o.CFrame.Y+o.Size.Y/2<=4.5)
+            elseif o.ClassName=="SurfaceGui" then
+                assert(not faces[o.Face] and not o.AlwaysOnTop and o.MaxDistance==65)
+                faces[o.Face]=true
+            elseif o.ClassName=="TextLabel" then
+                if o.Text==sku.price.." PTS" then prices+=1 end
+                if o.Text==id then names+=1 end
+            end
+        end
+        assert(#parts==10 and faces.front and faces.back and prices==2 and names==2)
+    end
+    assert(#Sign.order()==5 and not Sign.get("Unknown"))
+end
+print("PASS: five double-sided equipment signs, bounded collision-free geometry and exact prices")
 '''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"

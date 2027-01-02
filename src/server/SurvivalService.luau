@@ -13,6 +13,7 @@ local Debrief = require(Shared.SurvivalDebriefPlan)
 local HordeFront = require(Shared.SurvivalHordeFront)
 local StationOffer = require(Shared.SurvivalStationOffer)
 local RackOffer = require(Shared.SurvivalRackOffer)
+local RackSign = require(Shared.SurvivalRackSign)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
@@ -545,18 +546,25 @@ local function createStation(config)
 	station.Material, station.Color = Enum.Material.Metal, config.color
 	station.Size, station.Position = Vector3.new(4.5,3,2), config.position
 	local price = config.price or Plan.supplyPrice(config.kind,relayMask)
-	local assetKind = config.kind or "SUPPLY"
-	local apply = ObjectiveArt.mount(assetKind,station,CFrame.new(station.Position-Vector3.new(0,station.Size.Y/2,0)))
+	local rackDesign=config.kit and RackSign.get(config.kit)
 	local setPlate
-	if apply then
+	if rackDesign then
 		station.Transparency,station.CastShadow=1,false
-		-- Shared lamp colors identify service type, not a particular player's balance.
-		apply(assetKind=="SUPPLY" and "OPEN" or "ARMED")
-		setPlate = Wayfinding.stationPlate(station,config.code,config.plate,price .. " PTS",config.accent)
+		Wayfinding.rack(station,rackDesign,config.code,config.plate,price .. " PTS")
+		station:SetAttribute("TZVisualState","RACK_ORIGINAL")
 	else
-		setPlate = Wayfinding.plate(station,config.code,config.plate,price .. " PTS",config.accent)
+		local assetKind = config.kind or "SUPPLY"
+		local apply = ObjectiveArt.mount(assetKind,station,CFrame.new(station.Position-Vector3.new(0,station.Size.Y/2,0)))
+		if apply then
+			station.Transparency,station.CastShadow=1,false
+			-- Shared lamp colors identify service type, not a particular player's balance.
+			apply(assetKind=="SUPPLY" and "OPEN" or "ARMED")
+			setPlate = Wayfinding.stationPlate(station,config.code,config.plate,price .. " PTS",config.accent)
+		else
+			setPlate = Wayfinding.plate(station,config.code,config.plate,price .. " PTS",config.accent)
+		end
+		station:SetAttribute("TZVisualState",apply and "MOUNTED" or "NATIVE_FALLBACK")
 	end
-	station:SetAttribute("TZVisualState",apply and "MOUNTED" or "NATIVE_FALLBACK")
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name, prompt.ObjectText = config.prompt, config.label
 	prompt.MaxActivationDistance, prompt.HoldDuration, prompt.RequiresLineOfSight = 9,StationOffer.HOLD,true
@@ -649,7 +657,7 @@ local function createStations()
 end
 
 local function createKitRacks()
-	local racks = {"Revolver","VectorSMG","Shotgun","Marksman","Sniper"}
+	local racks = RackSign.order()
 	for index, id in ipairs(racks) do
 		local item = Plan.stock(id)
 		createStation({
