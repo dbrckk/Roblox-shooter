@@ -658,6 +658,8 @@ program += r'''
 do
     local attrs,holdEvents,markerStates,rosterEvents={},{},{},{}
     local EvacView=require("../src/shared/SurvivalEvacView")
+    local Debrief=require("../src/shared/SurvivalDebriefPlan")
+    local relayMask,lastEvacOutcome,lastEvacWave=3,"NONE",0
     local noted,report={},nil
     local scenarioRun
     local Drops={clear=function() end}
@@ -665,7 +667,7 @@ do
         assert(extracted==true and wave==5)
         noted[player]=true
     end,flushRound=function() end}
-    local RunStats={finish=function(_,extracted) report=extracted end}
+    local RunStats={finish=function(_,extracted) report=extracted end,rescues=function() return 1,1 end}
     local Replay={open=function() return 130 end,waitForNext=function() end}
     local workspace={GetServerTimeNow=function() return now end,SetAttribute=function(_,key,value)
         attrs[key]=value
@@ -714,6 +716,10 @@ do
     a.root.Position=pos(17)
     finishExtraction(5,frozen)
     assert(noted[pa] and not noted[pb] and report==frozen and attrs.TZEvacConfirmedAt==now)
+    local debrief=Debrief.decode(attrs[Debrief.ATTRIBUTE])
+    assert(debrief.outcome=="EXTRACTED" and debrief.crew==1 and debrief.left==0 and debrief.mask==3)
+    assert(debrief.evac=="NONE" and debrief.downs==1 and debrief.revives==1)
+    assert(Debrief.tip(debrief,{extracted=true})=="BUILD" and Debrief.tip(debrief,{extracted=false})=="REGROUP")
     a.root.Position=pos(0)
     local missing=EvacView.missing(EvacView.encode({[-12]=false,[37]=true,[74]=false}),74)
     assert(#missing==1 and missing[1]==-12)
@@ -731,6 +737,7 @@ do
     chooseStay=true
     now=100
     assert(not offerEvacuation(5) and now>102.5 and now<103.5)
+    assert(lastEvacOutcome=="STAY" and lastEvacWave==5)
     assert(attrs.TZStayToken==nil and attrs.TZEvacConfirmedAt==nil and not evacPrompt.Enabled and evacPad.Transparency==1)
     assert(table.concat(markerStates,",")=="OPEN,OFF")
 end
@@ -1191,12 +1198,18 @@ print("PASS: one wave-five breaker, fixed telegraph, cover and range, expiry and
 '''
 program += r'''
 do
+    RunStats.resetTeam()
+    local d,r=RunStats.rescues()
+    assert(d==0 and r==0)
     local x=operator(1)
     local y=operator(2)
     local spectator=operator(3)
     RunStats.note(x,"kills",10)
+    RunStats.note(x,"downs")
     RunStats.note(x,"relays",1)
     RunStats.note(y,"revives",2)
+    d,r=RunStats.rescues()
+    assert(d==1 and r==1,"one confirmation event; personal tally still has amount")
     RunStats.note(y,"combos",1)
     assert(x:GetAttribute(Summary.ATTRIBUTE)==nil)
     RunStats.finish({[x]=true,[y]=true},{[y]=true})
@@ -1213,6 +1226,28 @@ do
     assert(not Summary.decode("0,1,2") and not Summary.decode("1,2,-3,4,0,0,0,0"))
 end
 print("PASS: run report is isolated, honest about extraction, and reset per run")
+'''
+program += r'''
+do
+    local Debrief=require("../src/shared/SurvivalDebriefPlan")
+    local function case(reason,boss,evac,evacWave,crew,downs,revives,mask)
+        return Debrief.decode(Debrief.encode(reason,8,7,mask,boss,evac,evacWave,crew,downs,revives))
+    end
+    local late=case("TIMEOUT",nil,"NONE",0,2,0,0,3)
+    assert(late.left==7 and late.outcome=="TIMEOUT" and Debrief.tip(late,{})=="CLOCK")
+    assert(Debrief.tip(case("TEAM_DOWN","BREAKER","SPLIT",5,2,3,1,1),{})=="BREAKER")
+    assert(Debrief.tip(case("TEAM_DOWN","PHASER","STAY",5,2,3,1,1),{})=="PHASER")
+    assert(Debrief.tip(case("TEAM_DOWN",nil,"SPLIT",5,2,3,1,1),{})=="REGROUP")
+    assert(Debrief.tip(case("TEAM_DOWN",nil,"STAY",5,2,3,1,1),{})=="RESCUE")
+    assert(Debrief.tip(case("TEAM_DOWN",nil,"STAY",5,1,0,0,1),{})=="GRID")
+    assert(not Debrief.decode("0,TEAM_DOWN,8,0,1,NONE,NONE,0,1,0,0"))
+    assert(not Debrief.decode("1,EXTRACTED,8,2,1,NONE,NONE,0,1,0,0"))
+    assert(Debrief.evacMiss(nil,false,false,0,2)=="UNARMED")
+    assert(Debrief.evacMiss(nil,false,true,1,2)=="SPLIT")
+    assert(Debrief.evacMiss(nil,false,true,2,2)=="HOLD")
+    assert(Debrief.evacMiss(nil,true,false,0,2)=="STAY")
+end
+print("PASS: factual outcome, verified boss, no missed-extraction advice after a stay vote")
 '''
 replay_src = (root / "src/server/SurvivalReplay.luau").read_text(encoding="utf-8")
 replay_body = replay_src[replay_src.index("local Replay = {}"):]
@@ -1231,17 +1266,17 @@ do
 ''' + replay_body + r'''
     end)()
     now=100
-    assert(Replay.open({[a]=true},10)==110)
+    assert(Replay.open({[a]=true},10)==110 and attrs.TZReplayNextAt==110)
     local first=attrs.IYSurvivalReplayToken
     assert(not Replay.vote(spectator,first) and Replay.vote(a,first) and not Replay.vote(a,first))
-    assert(attrs.IYSurvivalReplayTotal==1 and attrs.IYSurvivalReplayReady==1)
+    assert(attrs.IYSurvivalReplayTotal==1 and attrs.IYSurvivalReplayReady==1 and attrs.TZReplayNextAt==103)
     Replay.waitForNext()
-    assert(now>=103 and now<103.21 and attrs.IYSurvivalReplayToken==nil)
+    assert(now>=103 and now<103.21 and attrs.IYSurvivalReplayToken==nil and attrs.TZReplayNextAt==nil)
     assert(not Replay.vote(a,first))
     now=200
     Replay.open({[a]=true,[b]=true},10)
     local second=attrs.IYSurvivalReplayToken
-    assert(second~=first and not Replay.vote(a,first) and Replay.vote(a,second))
+    assert(second~=first and not Replay.vote(a,first) and Replay.vote(a,second) and attrs.TZReplayNextAt==210)
     Replay.waitForNext()
     assert(now>=210 and now<210.21)
 

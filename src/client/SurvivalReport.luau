@@ -2,6 +2,29 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Summary = require(Shared.SurvivalRunSummary)
 local Modules = require(Shared.SurvivalModules)
+local Debrief = require(Shared.SurvivalDebriefPlan)
+
+local TIPS={
+	BUILD={"À la prochaine manche, associe deux modules pour une synergie.",
+		"Next run, pair two modules for a synergy."},
+	REGROUP={"À la balise, restez tous dans le cercle jusqu’au départ.",
+		"At the beacon, keep everyone in the zone until departure."},
+	BREAKER={"Brise-quai : quand il écarte les bras, sors de l’anneau.",
+		"Dockbreaker: when its arms spread, leave the ring."},
+	PHASER={"Déphaseur : quitte la croix au sol avant la fissure.",
+		"Phaser: leave the marked cross before it ruptures."},
+	CLOCK={"Garde un œil sur le chrono : la vague doit être terminée à temps.",
+		"Watch the clock: the wave must be cleared in time."},
+	ARM={"À la prochaine fenêtre, activez la balise avant le regroupement.",
+		"Next extraction window, arm the beacon before grouping up."},
+	RESCUE={"Restez assez proches pour pouvoir relever un équipier.",
+		"Stay close enough to revive a teammate."},
+	GRID={"Rétablis les deux relais pour payer moins cher soins et armure.",
+		"Restore both relays to lower aid and armor prices."},
+	SUPPLY={"Entre deux vagues, vérifie tes PV et repère les postes de soins.",
+		"Between waves, check your health and locate the aid stations."},
+}
+
 
 local FEATURES = {
 	combos={"%d synergie(s) déclenchée(s)","%d synergies triggered"},
@@ -17,11 +40,11 @@ return function(parent,player)
 	local frame = Instance.new("Frame")
 	frame.Name = "SurvivalReport"
 	frame.Position,frame.AnchorPoint = UDim2.new(.5,0,0,96),Vector2.new(.5,0)
-	frame.Size = UDim2.new(.88,0,0,188)
+	frame.Size = UDim2.new(.88,0,0,202)
 	frame.BackgroundColor3,frame.BackgroundTransparency = Color3.fromRGB(20,29,34),.07
 	frame.ZIndex,frame.Visible = 16,false
 	local clamp = Instance.new("UISizeConstraint")
-	clamp.MaxSize = Vector2.new(386,188)
+	clamp.MaxSize = Vector2.new(386,202)
 	clamp.Parent = frame
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0,8)
@@ -41,13 +64,14 @@ return function(parent,player)
 	end
 	local paper = Color3.fromRGB(247,237,211)
 	local mint = Color3.fromRGB(155,235,209)
-	local title = label(7,24,mint,16,true)
-	local modules = label(33,22,paper,14,false)
-	local numbers = label(57,30,paper,14,true)
-	local action = label(89,32,mint,15,false)
+	local title = label(7,21,mint,16,true)
+	local context = label(28,30,paper,14,true)
+	local numbers = label(58,21,paper,14,true)
+	local modules = label(79,20,paper,13,false)
+	local action = label(101,38,mint,14,false)
 	local replay = Instance.new("TextButton")
 	replay.Name = "ReplayReady"
-	replay.Position,replay.Size = UDim2.fromOffset(10,130),UDim2.new(1,-20,0,46)
+	replay.Position,replay.Size = UDim2.fromOffset(10,148),UDim2.new(1,-20,0,46)
 	replay.BackgroundColor3,replay.TextColor3 = Color3.fromRGB(39,81,75),paper
 	replay.Font,replay.TextSize,replay.ZIndex = Enum.Font.GothamBold,15,17
 	local buttonCorner = Instance.new("UICorner")
@@ -62,14 +86,52 @@ return function(parent,player)
 	end)
 	frame.Parent = parent
 
+	local function replayCaption(voted,ready,total,now)
+		local format=voted and (fr and "PRÊT · %d/%d" or "READY · %d/%d")
+			or (fr and "REJOUER · %d/%d" or "PLAY AGAIN · %d/%d")
+		local endAt=workspace:GetAttribute("TZReplayNextAt")
+		local labelText=format:format(ready,total)
+		if type(endAt)=="number" and endAt>now then
+			labelText..=(" · %ds"):format(math.ceil(endAt-now))
+		end
+		if replay.Text~=labelText then replay.Text=labelText end
+	end
+
+	local ticking=false
+	local function tickWhileVisible()
+		if ticking or not replay.Visible then return end
+		ticking=true
+		task.spawn(function()
+			while frame.Parent and frame.Visible and replay.Visible do
+				local token=workspace:GetAttribute("IYSurvivalReplayToken")
+				local ready=workspace:GetAttribute("IYSurvivalReplayReady") or 0
+				local total=workspace:GetAttribute("IYSurvivalReplayTotal") or 0
+				replayCaption(token~=nil and player:GetAttribute("IYSurvivalReplayVote")==token,ready,total,workspace:GetServerTimeNow())
+				task.wait(.24)
+			end
+			ticking=false
+		end)
+	end
+
 	local function update()
 		local stage = workspace:GetAttribute("IYSurvivalStage")
 		local data = Summary.decode(player:GetAttribute(Summary.ATTRIBUTE))
 		frame.Visible = data~=nil and (stage=="DEFEAT" or stage=="EXTRACTED")
 		if not frame.Visible then return end
+		local wave=workspace:GetAttribute("IYSurvivalWave")
+		local result=Debrief.decode(workspace:GetAttribute(Debrief.ATTRIBUTE))
+		if result and (result.wave~=wave or (stage=="EXTRACTED")~=(result.outcome=="EXTRACTED")) then result=nil end
 		title.Text = stage=="EXTRACTED" and (data.extracted and (fr and "TU AS ÉTÉ EXTRAIT" or "YOU EXTRACTED")
 			or (fr and "ÉQUIPE EXTRAITE SANS TOI" or "TEAM EXTRACTED WITHOUT YOU"))
-			or (fr and "TA MANCHE" or "YOUR RUN")
+			or (fr and "BILAN · VAGUE %d" or "DEBRIEF · WAVE %d"):format(wave or 0)
+		if not result then context.Text=""
+		elseif result.outcome=="EXTRACTED" then
+			context.Text=(fr and "Départ confirmé · %d dans le cercle" or "Departure confirmed · %d in the zone"):format(result.crew)
+		elseif result.outcome=="TIMEOUT" then
+			context.Text=(fr and "Temps écoulé · %d infectés restants" or "Time up · %d infected left"):format(result.left)
+		else
+			context.Text=(fr and "Plus de survivant actif · %d infectés restants" or "No active survivors · %d infected left"):format(result.left)
+		end
 		local loadout = {}
 		for _, attribute in ipairs({"IYSurvivalModule","IYSurvivalModuleSecondary"}) do
 			local module = Modules.CARDS[player:GetAttribute(attribute)]
@@ -82,7 +144,12 @@ return function(parent,player)
 		numbers.Text = (fr and "%d élim. · %d secours · %d relais" or "%d kills · %d revives · %d relays")
 			:format(data.kills,data.revives,data.relays)
 		local key,amount = Summary.feature(data)
-		action.Text = key and FEATURES[key][fr and 1 or 2]:format(amount) or ""
+		local tip=result and Debrief.tip(result,data)
+		action.Text = tip and TIPS[tip][fr and 1 or 2] or (key and FEATURES[key][fr and 1 or 2]:format(amount) or "")
+		if tip and key then
+			local highlight=FEATURES[key][fr and 1 or 2]:format(amount)
+			if #highlight<38 then modules.Text..=" · "..highlight end
+		end
 		local token = workspace:GetAttribute("IYSurvivalReplayToken")
 		local ready = workspace:GetAttribute("IYSurvivalReplayReady") or 0
 		local total = workspace:GetAttribute("IYSurvivalReplayTotal") or 0
@@ -90,16 +157,14 @@ return function(parent,player)
 		local voted = canVote and player:GetAttribute("IYSurvivalReplayVote")==token
 		replay.Visible,replay.Active,replay.Selectable = canVote,canVote and not voted,canVote and not voted
 		replay.AutoButtonColor = replay.Active
-		if voted then
-			replay.Text = (fr and "PRÊT · %d/%d" or "READY · %d/%d"):format(ready,total)
-		else
-			replay.Text = (fr and "REJOUER · %d/%d" or "PLAY AGAIN · %d/%d"):format(ready,total)
-		end
+		replayCaption(voted,ready,total,workspace:GetServerTimeNow())
+		tickWhileVisible()
 	end
-	for _, attr in ipairs({"IYSurvivalStage","IYSurvivalReplayToken","IYSurvivalReplayReady","IYSurvivalReplayTotal"}) do
+	for _, attr in ipairs({"IYSurvivalStage","IYSurvivalWave",Debrief.ATTRIBUTE,"IYSurvivalReplayToken","IYSurvivalReplayReady","IYSurvivalReplayTotal","TZReplayNextAt"}) do
 		workspace:GetAttributeChangedSignal(attr):Connect(update)
 	end
 	player:GetAttributeChangedSignal(Summary.ATTRIBUTE):Connect(update)
 	player:GetAttributeChangedSignal("IYSurvivalReplayVote"):Connect(update)
+
 	update()
 end

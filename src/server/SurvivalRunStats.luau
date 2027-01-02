@@ -2,6 +2,16 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Summary = require(Shared.SurvivalRunSummary)
 local Stats = {}
 local tallies = setmetatable({}, {__mode="k"})
+local downs,revives=0,0
+
+function Stats.resetTeam()
+	downs,revives=0,0
+end
+
+function Stats.rescues()
+	return downs,revives
+end
+
 
 function Stats.reset(player)
 	tallies[player] = nil
@@ -9,6 +19,8 @@ function Stats.reset(player)
 end
 
 function Stats.note(player,key,count)
+	if key=="downs" then downs+=1; return end
+	if key=="revives" then revives+=1 end
 	local tally = tallies[player]
 	if not tally then tally={}; tallies[player]=tally end
 	tally[key] = (tally[key] or 0)+(count or 1)

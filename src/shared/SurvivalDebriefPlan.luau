@@ -1,0 +1,53 @@
+-- Authoritative team facts, separate from personal tallies and career saves.
+local Plan={}
+Plan.ATTRIBUTE="TZSurvivalDebrief"
+local OUTCOMES={EXTRACTED=true,TIMEOUT=true,TEAM_DOWN=true}
+local BOSSES={NONE=true,BREAKER=true,PHASER=true}
+local EVAC={NONE=true,STAY=true,UNARMED=true,SPLIT=true,HOLD=true}
+
+local function number(n,max)
+	return type(n)=="number" and n==n and math.clamp(math.floor(n),0,max) or 0
+end
+
+function Plan.encode(outcome,wave,left,mask,boss,evac,evacWave,crew,downs,revives)
+	if not OUTCOMES[outcome] then return nil end
+	return table.concat({"1",outcome,number(wave,9999),number(left,42),number(mask,3),
+		BOSSES[boss] and boss or "NONE",EVAC[evac] and evac or "NONE",
+		number(evacWave,9999),number(crew,8),number(downs,9999),number(revives,9999)},",")
+end
+
+function Plan.decode(raw)
+	if type(raw)~="string" or #raw>88 then return nil end
+	local f=string.split(raw,",")
+	if #f~=11 or f[1]~="1" or not OUTCOMES[f[2]] or not BOSSES[f[6]] or not EVAC[f[7]] then return nil end
+	local limits={[3]=9999,[4]=42,[5]=3,[8]=9999,[9]=8,[10]=9999,[11]=9999}
+	for i,limit in pairs(limits) do
+		local value=tonumber(f[i])
+		if not f[i]:match("^%d+$") or not value or value>limit then return nil end
+		f[i]=value
+	end
+	if f[3]<1 or (f[2]=="EXTRACTED" and (f[4]~=0 or f[9]==0)) then return nil end
+	return {outcome=f[2],wave=f[3],left=f[4],mask=f[5],boss=f[6],evac=f[7],
+		evacWave=f[8],crew=f[9],downs=f[10],revives=f[11]}
+end
+
+function Plan.evacMiss(extracted,stayed,armed,present,total)
+	if extracted or total<1 then return "NONE" end
+	if stayed then return "STAY" end
+	if not armed then return "UNARMED" end
+	return present<total and "SPLIT" or "HOLD"
+end
+
+function Plan.tip(report,personal)
+	if report.outcome=="EXTRACTED" then return personal.extracted and "BUILD" or "REGROUP" end
+	if report.boss~="NONE" then return report.boss end
+	if report.outcome=="TIMEOUT" then return "CLOCK" end
+	if report.evacWave>0 and report.wave-report.evacWave>=0 and report.wave-report.evacWave<=5 then
+		if report.evac=="UNARMED" then return "ARM" end
+		if report.evac=="SPLIT" or report.evac=="HOLD" then return "REGROUP" end
+	end
+	if report.crew>1 and report.downs>report.revives then return "RESCUE" end
+	if report.mask<3 and report.wave>=2 then return "GRID" end
+	return "SUPPLY"
+end
+return Plan

@@ -9,6 +9,7 @@ local StayVote = require(Shared.SurvivalStayVote)
 local EvacView = require(Shared.SurvivalEvacView)
 local GridView = require(Shared.SurvivalGridView)
 local WatchPlan = require(Shared.SurvivalWatchPlan)
+local Debrief = require(Shared.SurvivalDebriefPlan)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
@@ -29,6 +30,7 @@ local Service = {}
 
 local folder, started, rescue
 local scenarioRun
+local lastEvacOutcome,lastEvacWave="NONE",0
 local evacPad, evacPrompt, evacDeadline, evacArmed, showEvacMarkers
 local staying,staySerial
 local stayingPlayers={}
@@ -408,10 +410,17 @@ local function runWave(wave, spec)
 		local failure = Plan.waveFailure(#team,now,deadline)
 		if failure then
 			local left = spec.enemies-spawned+#remount
+			local boss
 			for _, enemy in ipairs(enemies) do
-				if enemy.humanoid.Health > 0 then left += 1 end
+				if enemy.humanoid.Health > 0 then
+					left+=1
+					if enemy.model.Parent==folder and enemy.root.Position.Y>=-20 then
+						if enemy.spec.fracture then boss="PHASER"
+						elseif enemy.spec.shockwave then boss="BREAKER" end
+					end
+				end
 			end
-			return false,failure,left
+			return false,failure,left,boss
 		end
 		for i = #enemies,1,-1 do
 			local e = enemies[i]
@@ -753,12 +762,13 @@ local function offerEvacuation(wave)
 	staying=StayVote.new(staySerial,deadline)
 	workspace:SetAttribute("TZStayToken",staySerial)
 	workspace:SetAttribute("TZStayReady",0)
-	local since,evacuated,extracted
+	local since,evacuated,extracted,stayed
+	local lastPresent,lastTotal=0,0
 	local lastRoster
 	local holdingTeam,holdingCount,publishedHold = {},0,nil
 	while workspace:GetServerTimeNow() < deadline do
 		local team = living()
-		if #team == 0 then break end
+		if #team == 0 then lastTotal=0; break end
 		local present=0
 		local inZone,statuses={},{}
 		for _, t in ipairs(team) do
@@ -771,9 +781,10 @@ local function offerEvacuation(wave)
 			lastRoster=roster
 			workspace:SetAttribute("TZEvacRoster",roster)
 		end
+		lastPresent,lastTotal=present,#team
 		workspace:SetAttribute("IYSurvivalEvacReady",present)
 		workspace:SetAttribute("IYSurvivalEvacTotal",#team)
-		if not evacArmed and updateStayVote(team,workspace:GetServerTimeNow()) then break end
+		if not evacArmed and updateStayVote(team,workspace:GetServerTimeNow()) then stayed=true; break end
 		if since and not Plan.sameEvacuationTeam(team,holdingTeam,holdingCount) then since = nil end
 		local previous = since
 		since,evacuated = Plan.evacuationStep(evacArmed,present,#team,
@@ -793,6 +804,8 @@ local function offerEvacuation(wave)
 		if evacuated then extracted=inZone; break end
 		task.wait(.20)
 	end
+	lastEvacOutcome=Debrief.evacMiss(extracted,stayed,evacArmed,lastPresent,lastTotal)
+	lastEvacWave=wave
 	closeStayVote()
 	evacDeadline,evacArmed = nil,false
 	evacPad.Transparency,evacPrompt.Enabled = 1,false
@@ -805,13 +818,22 @@ local function offerEvacuation(wave)
 	return extracted
 end
 
+local function publishDebrief(reason,wave,left,boss,crew)
+	local downs,revives=RunStats.rescues()
+	workspace:SetAttribute(Debrief.ATTRIBUTE,
+		Debrief.encode(reason,wave,left,relayMask,boss,lastEvacOutcome,lastEvacWave,crew,downs,revives))
+end
+
 local function finishExtraction(wave,extracted)
 	Drops.clear()
 	-- Freeze the cohort at the authoritative hold tick. Never re-sample
 	-- positions when preparing the report or writing records.
+	local crew=0
 	for player in pairs(extracted) do
+		crew+=1
 		if not scenarioRun then Records.note(player,wave,true) end
 	end
+	publishDebrief("EXTRACTED",wave,0,nil,crew)
 	workspace:SetAttribute("TZEvacConfirmedAt",workspace:GetServerTimeNow())
 	RunStats.finish(members,extracted)
 	if not scenarioRun then Records.flushRound() end
@@ -877,6 +899,9 @@ function Service.start()
 						continue
 					end
 					relayMask = 0
+					RunStats.resetTeam()
+					lastEvacOutcome,lastEvacWave="NONE",0
+					workspace:SetAttribute(Debrief.ATTRIBUTE,nil)
 					workspace:SetAttribute("TZGridPulse",nil)
 					refreshPower()
 					if not deployFirstWave(preset and preset.minimum) then
@@ -912,9 +937,9 @@ function Service.start()
 					task.wait(1)
 					continue
 				end
-				local ok, failure, left
+				local ok, failure, left, boss
 				if #team > 0 then
-					ok,failure,left = runWave(wave,Plan.forWave(wave,#team))
+					ok,failure,left,boss = runWave(wave,Plan.forWave(wave,#team))
 				else
 					failure = "TEAM_DOWN"
 				end
@@ -931,6 +956,7 @@ function Service.start()
 				else
 					rescue:finish(false)
 					RunStats.finish(members,nil)
+					publishDebrief(failure,wave,left,boss,#team)
 					if not scenarioRun then Records.flushRound() end
 					clearEnemies()
 					Drops.clear()

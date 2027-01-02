@@ -142,6 +142,7 @@ function Rescue:hit(target, amount, now)
 	local e = {character=char,humanoid=hum,root=root,prompt=prompt,deadline=now+Plan.BLEEDOUT,
 		wasAnchored=root.Anchored,wasAutoRotate=hum.AutoRotate}
 	self.pending[player] = e
+	RunStats.note(player,"downs")
 	hum.Health, hum.AutoRotate, root.Anchored = 1,false,true
 	char:SetAttribute("IYSurvivalDowned",true)
 	player:SetAttribute("IYSurvivalDownUntil",e.deadline)

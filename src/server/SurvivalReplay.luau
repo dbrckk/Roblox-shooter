@@ -19,6 +19,11 @@ local function refresh(current)
 		workspace:SetAttribute("IYSurvivalReplayTotal",total)
 		workspace:SetAttribute("IYSurvivalReplayReady",ready)
 	end
+	local nextAt=total>0 and ready==total and math.min(current.earliest,current.deadline) or current.deadline
+	if current.nextAt~=nextAt then
+		current.nextAt=nextAt
+		workspace:SetAttribute("TZReplayNextAt",nextAt)
+	end
 	return total,ready
 end
 
@@ -61,6 +66,7 @@ function Replay.waitForNext()
 	if round==current then
 		round = nil
 		workspace:SetAttribute("IYSurvivalReplayToken",nil)
+		workspace:SetAttribute("TZReplayNextAt",nil)
 	end
 end
 
