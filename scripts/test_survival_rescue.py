@@ -478,6 +478,65 @@ end
 print("PASS: supply runtime rejects blocked, expired and duplicate pickup, shares only in range, prioritizes boss drops")
 '''
 director = (root / "src/server/SurvivalService.luau").read_text(encoding="utf-8")
+admission = director[director.index("local function registerJoin("):director.index("local function deployFirstWave(")]
+program += r'''
+do
+    local WatchPlan=require("../src/shared/SurvivalWatchPlan")
+    local members,loading,joined={}, {}, {}
+    local joinSerial=0
+    local Players={}
+    local list,pending={},{}
+    local touched={}
+    local attrs={}
+    local workspace={SetAttribute=function(_,k,v) attrs[k]=v end}
+    local task={spawn=function(fn) table.insert(pending,fn) end}
+    local CrewArt={mount=function(char) touched[char]=true end}
+    local function person(id)
+        local p={UserId=id,Parent=Players,attrs={}}
+        function p:GetAttribute(k) return self.attrs[k] end
+        function p:SetAttribute(k,v) self.attrs[k]=v end
+        function p:LoadCharacter() error("simulate failed spawn") end
+        return p
+    end
+    function Players:GetPlayers() return table.clone(list) end
+''' + admission + r'''
+    local incumbents={}
+    for i=1,7 do
+        incumbents[i]=person(999+i)
+        local p=incumbents[i]
+        p.Character={FindFirstChildOfClass=function() return {Health=100} end}
+        members[p]=true
+        joined[p]=i
+        table.insert(list,p)
+    end
+    joinSerial=7
+    local first,second=person(800),person(400)
+    table.insert(list,second); table.insert(list,first)
+    registerJoin(first); registerJoin(second); registerJoin(first)
+    assert(joined[first]<joined[second] and first:GetAttribute("IYSurvivalMember")==false)
+    preparePlayers(false)
+    assert(attrs.IYSurvivalTeamSize==8 and first:GetAttribute("IYSurvivalMember")==true)
+    assert(first:GetAttribute("IYSurvivalDeploying")==true and not second:GetAttribute("IYSurvivalMember"))
+    assert(#pending==1 and touched[incumbents[1].Character])
+    pending[1]()
+    assert(first:GetAttribute("IYSurvivalDeploying")==nil and loading[first]==nil)
+    local candidates={{id=11},{id=9},{id=10}}
+    assert(WatchPlan.choose(candidates,nil,false).id==9)
+    assert(WatchPlan.choose(candidates,10,false).id==10)
+    assert(WatchPlan.choose(candidates,10,true).id==11)
+    assert(WatchPlan.choose(candidates,11,true).id==9)
+    assert(WatchPlan.choose({{id=9},{id=11}},10,false).id==9)
+    assert(WatchPlan.choose({},9,false)==nil)
+    assert(WatchPlan.status("WAVE",false,false,false,8,8)=="FULL")
+    assert(WatchPlan.status("PREPARE",false,true,true,8,8)=="LOADING")
+    assert(WatchPlan.status("WAVE",false,false,false,6,8)=="JOIN")
+    assert(WatchPlan.status("WAVE",false,true,false,8,8)=="RETURN")
+    assert(WatchPlan.status("EXTRACT",false,false,false,6,8)=="EXTRACT")
+    assert(WatchPlan.status("WAVE",true,true,false,8,8)==nil)
+    assert(not WatchPlan.watching("DEFEAT",false) and not WatchPlan.watching("WAVE",true))
+end
+print("PASS: reserved survivors first, FIFO late joiners, bounded spectator selection and loading cleanup")
+'''
 deployment = director[director.index("local function deployFirstWave("):director.index("local spawnOverlap")]
 program += r'''
 do

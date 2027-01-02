@@ -8,6 +8,7 @@ local StudioScenario = require(Shared.SurvivalStudioScenario)
 local StayVote = require(Shared.SurvivalStayVote)
 local EvacView = require(Shared.SurvivalEvacView)
 local GridView = require(Shared.SurvivalGridView)
+local WatchPlan = require(Shared.SurvivalWatchPlan)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
@@ -33,6 +34,7 @@ local staying,staySerial
 local stayingPlayers={}
 local relayMask, relays, stationPrompts = 0,{},{}
 local members, enemies, loading = {}, {}, {}
+local joined,joinSerial={},0
 local pathJobs, serial, cursor = 0, 0, 0
 local waveReentries, nextReentryAt = 0, 0
 local pads = {}
@@ -73,13 +75,22 @@ local function living()
 	return result
 end
 
+local function registerJoin(player)
+	if joined[player] then return end
+	joinSerial+=1
+	joined[player]=joinSerial
+	player:SetAttribute("IYSurvivalMember",false)
+end
+
+local function publishTeamSize()
+	local count=0
+	for player in pairs(members) do if player.Parent==Players then count+=1 end end
+	workspace:SetAttribute("IYSurvivalTeamSize",count)
+end
+
 local function preparePlayers(reset)
 	local nextMembers, count = {}, 0
-	local list = Players:GetPlayers()
-	table.sort(list,function(a,b)
-		if (members[a] == true) ~= (members[b] == true) then return members[a] == true end
-		return a.UserId < b.UserId
-	end)
+	local list=WatchPlan.sortQueue(Players:GetPlayers(),members,joined)
 	for _, player in ipairs(list) do
 		if count >= Plan.MAX_PLAYERS then break end
 		count += 1
@@ -105,6 +116,7 @@ local function preparePlayers(reset)
 		if not loading[player] and (reset or not hum or hum.Health <= 0) then
 			player:SetAttribute("IYSurvivalArmor",0)
 			loading[player] = true
+			player:SetAttribute("IYSurvivalDeploying",true)
 			task.spawn(function()
 				pcall(function()
 					if player.Parent == Players then
@@ -116,12 +128,14 @@ local function preparePlayers(reset)
 					end
 				end)
 				loading[player] = nil
+				if player.Parent==Players then player:SetAttribute("IYSurvivalDeploying",nil) end
 			end)
 		elseif not loading[player] and hum and hum.Health>0 then
 			CrewArt.mount(player.Character)
 		end
 	end
 	members = nextMembers
+	publishTeamSize()
 end
 
 local function deployFirstWave(minimum)
@@ -833,10 +847,15 @@ function Service.start()
 	createRelays()
 	refreshPower()
 	createEvacuation()
-	Players.PlayerAdded:Connect(function(player) player:SetAttribute("IYSurvivalMember",false) end)
+	Players.PlayerAdded:Connect(registerJoin)
+	local initial=Players:GetPlayers()
+	table.sort(initial,function(a,b) return a.UserId<b.UserId end)
+	for _,player in ipairs(initial) do registerJoin(player) end
+	publishTeamSize()
 	Players.PlayerRemoving:Connect(function(player)
 		rescue:resolve(player,"leave")
-		members[player],loading[player] = nil,nil
+		members[player],loading[player],joined[player] = nil,nil,nil
+		publishTeamSize()
 	end)
 	task.spawn(function()
 		local wave = 1

@@ -4,7 +4,17 @@ local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Players=game:GetService("Players")
 local EvacView=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalEvacView)
 local FirstRun=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalFirstRunHints)
+local WatchPlan=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalWatchPlan)
 local UserInputService=game:GetService("UserInputService")
+
+local WAIT={
+	LOADING={"VOTRE OPÉRATEUR ARRIVE","DEPLOYING YOUR OPERATOR"},
+	FULL={"ESCOUADE COMPLÈTE · EN ATTENTE","SQUAD FULL · QUEUED"},
+	EXTRACT={"DÉPLOIEMENT APRÈS LA DÉCISION","DEPLOY AFTER THE EXTRACTION DECISION"},
+	CHECKPOINT={"EN ATTENTE DU PROCHAIN DÉPLOIEMENT","WAITING FOR THE NEXT DEPLOYMENT"},
+	RETURN={"RETOUR SI L’ÉQUIPE TIENT","RETURN IF THE TEAM HOLDS"},
+	JOIN={"ENTRÉE À LA PROCHAINE VAGUE SI L’ÉQUIPE TIENT","JOIN NEXT WAVE IF THE TEAM HOLDS"},
+}
 
 local function missingName(roster,ownId)
 	local ids=EvacView.missing(roster,ownId)
@@ -98,7 +108,15 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 			local surge = workspace:GetAttribute("IYSurvivalSurge") == true
 			local pattern=Plan.WAVE_PATTERNS[Plan.wavePattern(wave)]
 			local points = localPlayer:GetAttribute("IYSurvivalPoints") or 0
-			loadout.Visible = localPlayer.Character ~= nil and (stage == "WAVE" or stage == "PREPARE")
+			local current=localPlayer.Character
+			local health=current and current:FindFirstChildOfClass("Humanoid")
+			local alive=health~=nil and health.Health>0
+			local member=localPlayer:GetAttribute("IYSurvivalMember")==true
+			local waitStatus=WatchPlan.status(stage,alive,member,localPlayer:GetAttribute("IYSurvivalDeploying")==true,
+				workspace:GetAttribute("IYSurvivalTeamSize"),Plan.MAX_PLAYERS)
+			local waitLine=waitStatus and WAIT[waitStatus][fr and 1 or 2]
+			loadout.Visible = alive and member and not current:GetAttribute("IYSurvivalDowned")
+				and (stage == "WAVE" or stage == "PREPARE")
 			local armor = localPlayer:GetAttribute("IYSurvivalArmor") or 0
 			local waveAward = localPlayer:GetAttribute("IYSurvivalLastWaveAward") or 0
 			local power = workspace:GetAttribute("IYSurvivalPowerCount") or 0
@@ -148,6 +166,7 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 			if stage == "DEPLOY" then
 				label.Text = fr and "DÉPLOIEMENT DU GROUPE\nEn attente du premier survivant"
 					or "DEPLOYING SQUAD\nWaiting for the first survivor"
+				if waitStatus=="LOADING" or waitStatus=="FULL" then label.Text=waitLine end
 			elseif stage == "PREPARE" then
 				if surge then
 					label.Text = (fr and "ASSAUT %d DANS %ds" or "SURGE %d IN %ds"):format(wave,time)
@@ -156,7 +175,9 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 				else
 					label.Text = (fr and "VAGUE %d DANS %ds" or "WAVE %d IN %ds"):format(wave,time)
 				end
-				if cueText then
+				if waitLine then
+					label.Text ..= "\n"..waitLine
+				elseif cueText then
 					label.Text ..= "\n"..cueText
 				elseif supplyNotice then
 					label.Text ..= "\n" .. supplyNotice
@@ -176,7 +197,7 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 					label.Text = (fr and "À TERRE  ·  SECOURS %ds" or "DOWNED  ·  RESCUE %ds"):format(left)
 						.. ("\n%d %s · %s"):format(remaining,fr and "INFECTÉS" or "INFECTED",clock)
 				elseif localPlayer:GetAttribute("IYSurvivalMember") ~= true or not h or h.Health <= 0 then
-					label.Text = (fr and "RETOUR SI L’ÉQUIPE TIENT" or "RETURN IF THE TEAM HOLDS")
+					label.Text = waitLine or WAIT.RETURN[fr and 1 or 2]
 						.. ("\n%d %s · %s"):format(remaining,fr and "INFECTÉS" or "INFECTED",clock)
 				else
 					local title = surge and (fr and "ASSAUT" or "SURGE")
@@ -260,7 +281,7 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 				end
 				local instruction
 				if not resident then
-					instruction = fr and "EXTRACTION DES SURVIVANTS" or "SURVIVORS EXTRACTING"
+					instruction = waitLine or (fr and "EXTRACTION DES SURVIVANTS" or "SURVIVORS EXTRACTING")
 				elseif not armed then
 					instruction = inside and (fr and "ACTIVEZ LA BALISE" or "ACTIVATE THE BEACON")
 						or (fr and "REJOIGNEZ LA BALISE AU DÉPART" or "REACH THE BEACON AT SPAWN")

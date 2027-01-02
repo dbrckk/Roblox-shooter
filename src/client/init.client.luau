@@ -138,6 +138,7 @@ local function applyMenuMouseState(isOpen)
     local needsPointer = isOpen
         or playerGui:GetAttribute("IronYardDuelMenuOpen") == true
         or playerGui:GetAttribute("IronYardHub") == true
+        or playerGui:GetAttribute("TZSurvivalWatching") == true
         or (workspace:GetAttribute("IronYardDedicatedDuel")
             and workspace:GetAttribute("NeonMatchPhase") ~= "LIVE")
     if playerGui:GetAttribute("IronYardSpectating") then
@@ -2232,6 +2233,10 @@ if SurvivalPlan.ENABLED then
             end
         end
     end,function() return ammoByWeapon[currentWeaponId] end)
+    require(script:WaitForChild("SurvivalSpectator"))(gui,player,function(watching)
+        visuals:setSpectating(watching)
+        hud:setSpectating(watching)
+    end)
     require(script:WaitForChild("SurvivalEnemyAnimation"))()
     require(script:WaitForChild("SurvivalRescuePresentation"))(gui,player)
     require(script:WaitForChild("SurvivalEvacPresentation"))(gui,player)

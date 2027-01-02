@@ -1924,7 +1924,17 @@ function HudController:updateCrosshair(moving, running)
     self.crosshairLines[4].Position = UDim2.new(0.5, radius, 0.5, 0)
 end
 
+function HudController:setSpectating(watching)
+    self.spectating=watching==true
+    self:setScoped(false)
+end
+
 function HudController:setScoped(scoped)
+    if self.spectating then
+        self.scopeOverlay.Visible,self.scopeRing.Visible,self.crosshair.Visible,self.adsDot.Visible=false,false,false,false
+        if self.loadoutBar then self.loadoutBar.Visible=false end
+        return
+    end
 	local isOptical = self.currentWeaponId == "Sniper"
     self.scopeOverlay.Visible = scoped and isOptical
     self.scopeRing.Visible = scoped and isOptical

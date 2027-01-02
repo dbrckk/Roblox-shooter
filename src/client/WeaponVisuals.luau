@@ -1053,10 +1053,10 @@ function WeaponVisuals:setWeapon(weaponId)
                 entry.part.CFrame = root * entry.offset
             end
         end
-        model.Parent = camera or workspace
+        if not self.spectating then model.Parent = camera or workspace end
         model:SetAttribute("IronYardWeaponUpgrade", nil)
     else
-        model.Parent = workspace.CurrentCamera or workspace
+        if not self.spectating then model.Parent = workspace.CurrentCamera or workspace end
         self.model = model
 
         self:_buildGeometry(model, weaponId)
@@ -1146,6 +1146,15 @@ end
 function WeaponVisuals:setSprinting(isSprinting)
 	self.sprinting = isSprinting
     if isSprinting then self.inspectActive = false end
+end
+
+function WeaponVisuals:setSpectating(watching)
+    self.spectating=watching==true
+    if self.spectating and self.model then
+        self.model.Parent=nil
+        self.pendingCartridge=nil
+        self.pendingLocalFlashAt=nil
+    end
 end
 
 function WeaponVisuals:_syncScopeVisibility()
@@ -1436,7 +1445,7 @@ function WeaponVisuals:_render(deltaTime)
         self:_updateTransientFx(clock)
     end
 	local camera = workspace.CurrentCamera
-	if not camera or not self.model then
+	if self.spectating or not camera or not self.model then
         self:_finishPrivatePerfFrame(privatePerfStart, deltaTime)
 		return
 	end

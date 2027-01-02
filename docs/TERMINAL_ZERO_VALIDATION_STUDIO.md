@@ -134,3 +134,10 @@ Regarder les deux bords du seuil : les balises au sol s’allument depuis la por
 Partir d’une partie naturelle, sans attribut de scénario Studio et avec un record de zéro. Vérifier la consigne de déplacement au compte à rebours, le rappel de tir au début de la vague 1, puis le rappel de rechargement uniquement quand le chargeur réellement confirmé est bas. Il disparaît dès que le serveur confirme un rechargement. Comparer écran tactile (FIRE/RLD), clavier-souris et manette (RT/R2 et X/Carré). Aucune de ces consignes ne doit recouvrir des commandes ou remplacer un signal urgent.
 
 Après la première vague, vérifier que le bonus affiché correspond aux points réellement versés et que le module est annoncé seulement tant qu’il est proposé. Aucun clic n’est nécessaire pour continuer. Les joueurs avec un record existant, les scénarios préparés et une relance après la première manche ne doivent pas refaire le tutoriel.
+
+
+### Arrivée après le départ et suivi de l’escouade
+
+Connecter un client alors qu’une vague est en cours : il suit un équipier vivant, et le texte différencie l’arrivée à la prochaine vague, une escouade pleine ou l’attente de la décision d’extraction. Avec plusieurs équipiers debout, le bouton de suivi permet d’en choisir un autre. Si l’équipier quitte ou tombe à terre, la caméra reprend un autre survivant sans accorder de nouveau personnage ni de commande de combat.
+
+Valider un retour réussi avant la vague suivante et une réapparition lente : l’arme, le réticule et les commandes de combat restent masqués en observation et reviennent quand le personnage est prêt. Comparer un joueur réellement mort à un joueur à terre : ce dernier conserve sa propre caméra pour le secours. Vérifier également l’entrée de deux nouveaux joueurs pour une place : les réservations existantes sont conservées et les arrivants sont admis dans l’ordre de connexion. Aucun droit au résultat de la vague en cours n’est accordé à un spectateur.
