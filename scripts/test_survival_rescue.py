@@ -1746,6 +1746,41 @@ do
 end
 print("PASS: five double-sided equipment signs, bounded collision-free geometry and exact prices")
 '''
+program += r'''
+do
+    local Guide=require("../src/shared/SurvivalRackGuide")
+    local owned={Revolver=true,Shotgun=true}
+    local function locked(id) return not owned[id] end
+    assert(Guide.next(nil,locked)=="VectorSMG")
+    assert(Guide.next("VectorSMG",locked)=="Marksman")
+    assert(Guide.next("Marksman",locked)=="Sniper")
+    assert(Guide.next("Sniper",locked)==nil)
+    local mark=Guide.encode("Marksman",100)
+    assert(Guide.read(mark,100)=="Marksman" and Guide.read(mark,131.999)=="Marksman")
+    assert(not Guide.read(mark,132) and not Guide.read(mark,95))
+    assert(not Guide.read("Other:132.000",100) and not Guide.encode("Other",100))
+    assert(not Guide.read("VectorSMG:999999999.000",100))
+    assert(Guide.priority("PREPARE","RELAY","MOVE",nil,false))
+    assert(Guide.priority("WAVE",nil,nil,nil,false))
+    for _,goal in ipairs({"RESCUE","FIELD_AID","FIELD_ARMOR","AID","ARMOR","EXTRACT"}) do
+        assert(not Guide.priority("WAVE",goal,nil,nil,false))
+    end
+    assert(not Guide.priority("EXTRACT",nil,nil,nil,false))
+    assert(not Guide.priority("WAVE","RELAY","RELOAD",nil,false))
+    assert(not Guide.priority("PREPARE",nil,"CHOOSE_MODULE",nil,false))
+    assert(not Guide.priority("WAVE","RELAY",nil,"HANDOFF",false))
+    assert(not Guide.priority("WAVE",nil,nil,nil,true))
+    local d,arrow=Guide.approach(28,0,true,true)
+    assert(d=="contourner" and not arrow)
+    d,arrow=Guide.approach(28,10,false,false)
+    assert(d=="above" and not arrow)
+    d,arrow=Guide.approach(8,0,false,true)
+    assert(d=="ici" and not arrow)
+    d,arrow=Guide.approach(12,0,false,true)
+    assert(d==nil and arrow)
+end
+print("PASS: optional rack guide skips owned slots, expires, yields to survival priorities and avoids arrows through barriers")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")

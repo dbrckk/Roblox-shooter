@@ -8,6 +8,7 @@ local WatchPlan=require(game:GetService("ReplicatedStorage"):WaitForChild("Share
 local HordeFront=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalHordeFront)
 local StationOffer=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalStationOffer)
 local RackOffer=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalRackOffer)
+local RackGuide=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalRackGuide)
 local INCOMING={
 	[0]={"Renforts dans le secteur","Reinforcements nearby"},
 	{"Infectés devant","Infected ahead"},
@@ -98,6 +99,20 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 	buttonCorner.CornerRadius = UDim.new(0,7)
 	buttonCorner.Parent = loadout
 	loadout.Activated:Connect(cycleKit)
+	-- A separate prepare-only control: cycling this never changes equipment or sends a purchase.
+	local racks=loadout:Clone()
+	racks.Name,racks.Position,racks.Text,racks.Visible="SurvivalFindRack",UDim2.new(1,-16,0,138),
+		fr and "CASIERS" or "RACKS",false
+	racks.Parent=parent
+	local function locked(id)
+		return localPlayer:GetAttribute(Plan.kitAttribute(id))~=true
+	end
+	racks.Activated:Connect(function()
+		if not racks.Visible or workspace:GetAttribute("IYSurvivalStage")~="PREPARE" then return end
+		local now=workspace:GetServerTimeNow()
+		local id=RackGuide.read(parent:GetAttribute(RackGuide.ATTRIBUTE),now)
+		parent:SetAttribute(RackGuide.ATTRIBUTE,RackGuide.encode(RackGuide.next(id,locked),now))
+	end)
 	local stay = Instance.new("TextButton")
 	stay.Name="SurvivalStayVote"
 	stay.AnchorPoint,stay.Position=Vector2.new(.5,0),UDim2.new(.5,0,0,126)
@@ -143,6 +158,18 @@ return function(parent, localPlayer, cycleKit, readAmmo)
 			local waitLine=waitStatus and WAIT[waitStatus][fr and 1 or 2]
 			loadout.Visible = alive and member and not current:GetAttribute("IYSurvivalDowned")
 				and (stage == "WAVE" or stage == "PREPARE")
+			local guideId=RackGuide.read(parent:GetAttribute(RackGuide.ATTRIBUTE),now)
+			if not loadout.Visible or (guideId and not locked(guideId)) or not guideId then
+				if parent:GetAttribute(RackGuide.ATTRIBUTE)~=nil then parent:SetAttribute(RackGuide.ATTRIBUTE,nil) end
+				guideId=nil
+			end
+			local moduleSlot=Modules.slot(wave)
+			local pickerOpen=moduleSlot~=nil and not localPlayer:GetAttribute(moduleSlot) and time>0
+				and localPlayer:GetAttribute("IYSurvivalModuleOfferWave")==wave
+				and localPlayer:GetAttribute("IYSurvivalModuleOffer")~=nil
+			racks.Visible=loadout.Visible and stage=="PREPARE" and not pickerOpen and RackGuide.next(nil,locked)~=nil
+			racks.Text=guideId and (RackGuide.next(guideId,locked) and (fr and "CASIER SUIV." or "NEXT RACK")
+				or (fr and "MASQUER" or "HIDE")) or (fr and "CASIERS" or "RACKS")
 			local armor = localPlayer:GetAttribute("IYSurvivalArmor") or 0
 			local waveAward = localPlayer:GetAttribute("IYSurvivalLastWaveAward") or 0
 			local power = workspace:GetAttribute("IYSurvivalPowerCount") or 0

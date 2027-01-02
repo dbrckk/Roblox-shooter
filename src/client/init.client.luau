@@ -9,7 +9,8 @@ local playerGui = player:WaitForChild("PlayerGui")
 local shared = ReplicatedStorage:WaitForChild("Shared")
 local Kit = require(shared:WaitForChild("OperatorKit"))
 local SurvivalPlan = require(shared:WaitForChild("SurvivalPlan"))
-local SurvivalRackOffer = require(ReplicatedStorage:WaitForChild("Shared").SurvivalRackOffer)
+local SurvivalRackOffer = require(shared:WaitForChild("SurvivalRackOffer"))
+local SurvivalRackGuide = require(shared:WaitForChild("SurvivalRackGuide"))
 local MovementConfig = require(shared:WaitForChild("MovementConfig"))
 local WeaponConfig = require(shared:WaitForChild("WeaponConfig"))
 local WeaponAimReloadPolicy = require(shared:WaitForChild("WeaponAimReloadPolicy"))
@@ -898,6 +899,14 @@ local function equipWeapon(weaponId, fromServer, slotInput)
                     or (fr and "%s au casier · %d pts" or "%s at rack · %d pts"):format(name,offer.cost)
                 playerGui:SetAttribute("IYSurvivalKitHint",text)
                 playerGui:SetAttribute("IYSurvivalKitHintUntil",os.clock()+2.8)
+                local character=player.Character
+                local human=character and character:FindFirstChildOfClass("Humanoid")
+                local stage=workspace:GetAttribute("IYSurvivalStage")
+                if not fromServer and slotInput and not combatInputBlocked() and human and human.Health>0
+                    and player:GetAttribute("IYSurvivalMember")==true and not character:GetAttribute("IYSurvivalDowned")
+                    and (stage=="PREPARE" or stage=="WAVE") then
+                    gui:SetAttribute(SurvivalRackGuide.ATTRIBUTE,SurvivalRackGuide.encode(weaponId,workspace:GetServerTimeNow()))
+                end
             end
             return
         end

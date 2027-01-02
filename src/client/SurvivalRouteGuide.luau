@@ -7,6 +7,9 @@ local HelpView = require(Shared.SurvivalCrewRescueView)
 local GridView = require(Shared.SurvivalGridView)
 local GateLayout = require(Shared.SurvivalGatePlan)
 
+local RackGuide = require(Shared.SurvivalRackGuide)
+local RackOffer = require(Shared.SurvivalRackOffer)
+
 local FR = {EXTRACT="Extraction",RESCUE="Allié à relever",RELAY="Relais",AID="Soins",ARMOR="Armure",
 	FIELD_AID="Trousse gratuite",FIELD_ARMOR="Plaque gratuite"}
 local EN = {EXTRACT="Extraction",RESCUE="Revive teammate",RELAY="Relay",AID="Aid",ARMOR="Armor",
@@ -132,7 +135,7 @@ return function(parent,player)
 			local hum = character and character:FindFirstChildOfClass("Humanoid")
 			local camera = workspace.CurrentCamera
 			local active = stage == "EXTRACT" or stage == "PREPARE" or stage == "WAVE"
-			local target,goal,index,rescue,field,notice,energized,gatePoint
+			local target,goal,index,rescue,field,notice,energized,gatePoint,rack,rackBlocked
 			local now = workspace:GetServerTimeNow()
 			if active and root and hum and hum.Health>0 and player:GetAttribute("IYSurvivalMember")==true
 				and not character:GetAttribute("IYSurvivalDowned") and camera then
@@ -176,6 +179,24 @@ return function(parent,player)
 				if goal=="RELAY" and not notice and (firstCue=="MOVE" or firstCue=="FIRE") then
 					target=nil
 				end
+				local selected=RackGuide.read(parent:GetAttribute(RackGuide.ATTRIBUTE),now)
+				local _,nearEnd=Plan.waveClock(workspace:GetAttribute("IYSurvivalDeadline") or 0,now)
+				local warning=stage=="WAVE" and (nearEnd
+					or (workspace:GetAttribute("IYPhaseWarningUntil") or 0)>now
+					or (workspace:GetAttribute("IYPhaserArrivalUntil") or 0)>now
+					or (workspace:GetAttribute("IYBreakerArrivalUntil") or 0)>now)
+				if selected and RackGuide.priority(stage,goal,firstCue,notice,warning) then
+					local candidate=part("Survival equipment "..selected)
+					local ray=candidate and sightParams(workspace:FindFirstChild("NeonStrikeArena"))
+					if ray and candidate:GetAttribute("TZRackOfferId")==selected and player:GetAttribute(Plan.kitAttribute(selected))~=true then
+						rack=RackOffer.get(selected,false,points)
+						if rack then
+							local eye=root.Position+Vector3.new(0,1.3,0)
+							rackBlocked=blocked(eye,candidate.Position+Vector3.new(0,1.3,0)-eye,ray)
+							target,goal=candidate,"RACK"
+						end
+					end
+				end
 				if goal=="EXTRACT" and target and workspace:GetAttribute("IYSurvivalEvacArmed")==true then
 					local delta=root.Position-target.Position
 					if Plan.evacuationContains(delta.X,delta.Y,delta.Z) then target=nil end
@@ -213,6 +234,15 @@ return function(parent,player)
 					end
 					caption.Text=(fr and "Relever %s · %ds\n%s · %d st" or "Revive %s · %ds\n%s · %d st")
 						:format(shortName(rescue.name),math.ceil(rescue.expires-now),direction,studs)
+				elseif rack then
+					local approach,draw=RackGuide.approach(delta.Magnitude,delta.Y,rackBlocked,fr)
+					arrow.Visible=draw
+					if not draw then
+						caption.Position,caption.Size=UDim2.fromOffset(9,0),UDim2.new(1,-18,1,0)
+					end
+					local price=rack.missing>0 and (fr and "Manque %d pts" or "Need %d pts"):format(rack.missing)
+						or ("%d pts"):format(rack.cost)
+					caption.Text=("%s · %s\n%s · %d st"):format(RackOffer.name(rack.id),price,approach or direction,studs)
 				elseif notice=="HANDOFF" then
 					local code=energized==1 and "A" or "B"
 					caption.Text=(fr and "Relais %s rétabli · %s\n%s · %d st" or "Relay %s online · %s\n%s · %d st")
