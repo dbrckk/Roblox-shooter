@@ -1977,6 +1977,78 @@ do
 end
 print("PASS: muster diagram shares live objective coordinates, truthful gate label and non-physical forward sign")
 '''
+hall_src=(root / "src/server/SurvivalHallArt.luau").read_text(encoding="utf-8")
+hall_art=hall_src[hall_src.index("local Art={}"):].rstrip()
+program += r'''
+do
+    local Plan=require("../src/shared/SurvivalHallPlan")
+    local function raw(...) return {...} end
+    local function v(x,y,z)
+        return setmetatable({X=x,Y=y,Z=z},{__add=function(a,b) return v(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end})
+    end
+    local function enum() return setmetatable({}, {__index=function(_,k) return k end}) end
+    local Enum={NormalId=enum(),Font=enum(),TextXAlignment=enum(),Material=enum()}
+    local Color3,Vector2,Vector3,UDim2={fromRGB=raw},{new=raw},{new=v},{fromOffset=raw}
+    local CFrame={new=function(a,b,c) return type(a)=="table" and a or v(a,b,c) end,
+        lookAt=function(a,b) return {position=a,look=b} end}
+    local nodes,counts,connections={}, {},0
+    local Instance={new=function(class)
+        local n={class=class}
+        function n:SetAttribute(k,val) self[k]=val end
+        n.Destroying={Connect=function(_,f) n.cleanup=f end}
+        table.insert(nodes,n)
+        return n
+    end}
+    local attrs,changed={}
+    local workspace={
+        GetAttribute=function(_,k) return attrs[k] end,
+        GetAttributeChangedSignal=function(_,k)
+            assert(k=="IYSurvivalRelayMask")
+            return {Connect=function(_,f) connections+=1; changed=f
+                return {Disconnect=function() connections-=1 end}
+            end}
+        end,
+    }
+    local function wall(x)
+        return {Position=v(x,8,11),Size=v(3,16,72),CanCollide=true,
+            CFrame={RightVector=v(1,0,0),UpVector=v(0,1,0)},IsA=function() return true end}
+    end
+    local walls={["WAREHOUSE / west wall"]=wall(-30),["WAREHOUSE / east wall"]=wall(30)}
+    local arena={FindFirstChild=function(_,name) return walls[name] end}
+    local Art=(function()
+''' + hall_art + r'''
+    end)()
+    assert(not Plan.wallMatches(1,30,8,11,3,16,72,0))
+    Art.build(arena)
+    assert(nodes[1].TZSorterCircuits==2 and nodes[1].Parent==arena and connections==1)
+    local applied,rendered={},0
+    for _,n in ipairs(nodes) do
+        if n.class=="Part" then
+            rendered+=1
+            assert(n.Anchored and not n.CanCollide and not n.CanQuery and not n.CanTouch and not n.CastShadow)
+        elseif n.class=="TextLabel" and n.Text:find("CIRCUIT") then
+            table.insert(applied,n)
+        end
+    end
+    assert(rendered==20 and #applied==6)
+    for mask=0,3 do
+        attrs.IYSurvivalRelayMask=mask
+        changed()
+        for i,n in ipairs(applied) do
+            local index=i<=3 and 1 or 2
+            assert((n.Text:find("ONLINE")~=nil)==Plan.circuit(mask,index))
+        end
+    end
+    nodes[1].cleanup()
+    assert(connections==0)
+    table.clear(nodes)
+    walls["WAREHOUSE / east wall"].Size=v(3,18,72)
+    Art.build(arena)
+    assert(nodes[1].TZSorterCircuits==1,"do not paint on a wall that does not match the physical bay")
+    nodes[1].cleanup()
+end
+print("PASS: hall geometry is passive; each interior circuit follows only its own relay and releases its listener")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")
