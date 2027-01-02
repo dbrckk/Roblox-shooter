@@ -96,3 +96,22 @@ for _, side in ipairs({ -1, 1 }) do
     end
 end
 print("IRON YARD two decks, ten steps, two landings and two symmetric access ramps: OK")
+
+for _,side in ipairs({-1,1}) do
+    local r=Plan.ramp(side)
+    local headY=r.y+math.cos(r.pitch)*r.thickness/2+math.sin(r.pitch)*r.length/2-11.5
+    local headZ=r.z+math.sin(r.pitch)*r.thickness/2-math.cos(r.pitch)*r.length/2
+    local footZ=r.z+math.sin(r.pitch)*r.thickness/2+math.cos(r.pitch)*r.length/2
+    assert(Plan.survivalRampAligned(1.5,26,headY,headZ,footZ))
+    assert(not Plan.survivalRampAligned(1.5,26,headY,footZ,headZ))
+    assert(not Plan.survivalRampAligned(1.5,26,headY+1,headZ,footZ))
+    local landing=Plan.landing(side)
+    assert(Plan.survivalLandingAligned(32,1.5,landing.x-side*118,landing.y+landing.height/2-11.5,side))
+    assert(not Plan.survivalLandingAligned(32,1.5,landing.x-side*118,1.5,side))
+    local m=Plan.survivalMarkers(64,52,r.width,r.length,r.x-side*118,landing.z,side)
+    assert(m.top.x==side*16 and m.top.z+2.9+.86<26)
+    assert(m.approach.z+1.25<r.length/2 and m.rampEdge<r.width/2)
+    assert(m.stair.x*side<0 and math.abs(m.stair.x)+2.87+.86<32 and m.stair.z==-5)
+end
+assert(not Plan.survivalMarkers(64,52,10,34,31,0,1))
+print("PASS: mirrored survival wayfinding aligns with the real ramp mouths and stays on each walking surface")
