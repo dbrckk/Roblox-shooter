@@ -298,6 +298,7 @@ function MapService.start()
         require(script.Parent.SurvivalGate).build(folder)
         require(script.Parent.SurvivalStructureArt).rest(folder)
         require(script.Parent.SurvivalSectorArt).build(folder)
+        require(script.Parent.SurvivalYardPassageArt).build(folder)
         require(script.Parent.SurvivalRouteArt).build(folder)
         require(script.Parent.SurvivalHallArt).build(folder)
     end

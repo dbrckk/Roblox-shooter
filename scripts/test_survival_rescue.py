@@ -2049,6 +2049,75 @@ do
 end
 print("PASS: hall geometry is passive; each interior circuit follows only its own relay and releases its listener")
 '''
+yard_src=(root / "src/server/SurvivalYardPassageArt.luau").read_text(encoding="utf-8")
+yard_art=yard_src[yard_src.index("local Art={}"):].rstrip()
+program += r'''
+do
+    local Plan=require("../src/shared/SurvivalYardPassages")
+    assert(Plan.candidate(Plan.ZONES[1].options[1]) and Plan.candidate(Plan.ZONES[2].options[1]))
+    assert(not Plan.candidate({x=43,z=101}) and not Plan.candidate({x=65,z=149}))
+    local checked=0
+    local alternate=Plan.select(Plan.ZONES[1],function()
+        checked+=1
+        return checked==2
+    end)
+    assert(alternate==Plan.ZONES[1].options[2])
+    assert(not Plan.select(Plan.ZONES[2],function() return false end))
+    local solids=Plan.blocks()
+    assert(#solids==3 and solids[3].y-solids[3].h/2==Plan.CLEAR_HEIGHT)
+    local inset=math.abs(solids[1].x)-solids[1].w/2
+    assert(math.abs(2*inset-Plan.CLEAR_WIDTH)<.001 and Plan.CLEAR_WIDTH>=8)
+    local envelope=Plan.bounds(Plan.ZONES[1].options[1])
+    assert(math.abs((envelope.w-Plan.WIDTH)/2-8)<.001 and (envelope.d-Plan.DEPTH)/2==8)
+    local function raw(...) return {...} end
+    local function v(x,y,z) return {X=x,Y=y,Z=z} end
+    local function enum() return setmetatable({}, {__index=function(_,k) return k end}) end
+    local Enum={NormalId=enum(),Font=enum(),TextXAlignment=enum(),Material=enum(),RaycastFilterType=enum()}
+    local Color3,Vector2,Vector3,UDim2={fromRGB=raw},{new=raw},{new=v},{fromOffset=raw}
+    local CFrame={new=v}
+    local OverlapParams,RaycastParams={new=function() return {} end},{new=function() return {} end}
+    local obstruction,badFloor=false,false
+    local probes=0
+    local workspace={
+        GetPartBoundsInBox=function(_,center,size,params)
+            assert(center.Y-size.Y/2>0 and params.RespectCanCollide and params.MaxParts==1)
+            return obstruction and {true} or {}
+        end,
+        Raycast=function()
+            probes+=1
+            return {Instance={Name=badFloor and "pallet" or "TERMINAL / floor"},Normal=v(0,1,0),Position=v(0,0,0)}
+        end,
+    }
+    local nodes,painted={},0
+    local WorldPbr={apply=function(_,kind) assert(kind=="freight_steel"); painted+=1 end}
+    local Instance={new=function(class)
+        local n={class=class}
+        function n:SetAttribute(k,val) self[k]=val end
+        table.insert(nodes,n)
+        return n
+    end}
+    local Art=(function()
+''' + yard_art + r'''
+    end)()
+    Art.build({})
+    assert(nodes[1].TZPhysicalCrossings==2 and probes==18 and painted==6)
+    local physics,visual=0,0
+    for _,n in ipairs(nodes) do
+        if n.class=="Part" then
+            assert(n.Anchored and not n.CanTouch and n.CanQuery==n.CanCollide)
+            if n.CanCollide then physics+=1 else visual+=1 end
+        end
+    end
+    assert(physics==6 and visual==40)
+    table.clear(nodes); probes=0; obstruction=true
+    Art.build({})
+    assert(#nodes==1 and nodes[1].TZPhysicalCrossings==0 and probes==0)
+    table.clear(nodes); obstruction=false; badFloor=true
+    Art.build({})
+    assert(#nodes==1 and nodes[1].TZPhysicalCrossings==0 and probes>0)
+end
+print("PASS: yard passages reserve both flanks, leave physical openings and mount nothing over occupied or wrong terrain")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")
