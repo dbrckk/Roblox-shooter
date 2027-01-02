@@ -1177,6 +1177,35 @@ do
     assert(Scenario.select(true,"EXTRACTION",1).extract==true)
 end
 print("PASS: named Studio scenarios do not activate outside Studio")
+do
+    local Grid=require("../src/shared/SurvivalGridView")
+    for first=1,2 do
+        local other=3-first
+        local one=Plan.activateRelay(0,first)
+        local two=Plan.activateRelay(one,other)
+        assert(one==first and two==3 and Plan.activateRelay(one,first)==one)
+        assert(Plan.supplyPrice("AID",one)==200 and Plan.supplyPrice("ARMOR",one)==350)
+        assert(Plan.supplyPrice("AID",two)==150 and Plan.supplyPrice("ARMOR",two)==250)
+        local p=Grid.encode(first,one,100.002)
+        assert(Grid.decode(p,one,101)==first and not Grid.decode(p,two,101))
+        assert(not Grid.decode(p,one,99) and not Grid.decode(p,one,104.1))
+        assert(Grid.notice("RELAY",first,one,false,false)=="HANDOFF")
+        assert(Grid.notice("RESCUE",first,one,false,false)==nil)
+        assert(Grid.decode(Grid.encode(other,two,105),3,105)==other)
+        assert(Grid.notice(nil,other,3,true,true)=="PASSAGE")
+        assert(Grid.notice(nil,other,3,true,false)=="OPEN")
+        assert(Grid.notice(nil,other,3,false,false)=="GRID")
+        assert(Grid.notice("FIELD_AID",other,3,true,true)==nil)
+        assert(Grid.notice("EXTRACT",other,3,true,true)==nil)
+    end
+    assert(not Grid.decode("2:1:100.000",1,101))
+    assert(Grid.powered(3,true,true) and not Grid.powered(0,true,true))
+    assert(not Grid.powered(3,true,false) and not Grid.powered(3,false,true))
+    assert(Grid.rungs(0,false)==1 and Grid.rungs(.4,false)==3 and Grid.rungs(1,false)==4)
+    assert(Grid.rungs(0,true)==4 and Grid.rungs(nil,false)==4)
+end
+print("PASS: relay order, truthful passage, priority and reduced-motion inlays")
+
 '''
 art_source = (root / "src/server/SurvivalEnemyArt.luau").read_text(encoding="utf-8")
 art_body = art_source[art_source.index("local Art = {}"):]

@@ -4,6 +4,8 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalPlan)
 local Supply = require(Shared.SurvivalFieldSupply)
 local HelpView = require(Shared.SurvivalCrewRescueView)
+local GridView = require(Shared.SurvivalGridView)
+local GateLayout = require(Shared.SurvivalGatePlan)
 
 local FR = {EXTRACT="Extraction",RESCUE="Allié à relever",RELAY="Relais",AID="Soins",ARMOR="Armure",
 	FIELD_AID="Trousse gratuite",FIELD_ARMOR="Plaque gratuite"}
@@ -130,7 +132,7 @@ return function(parent,player)
 			local hum = character and character:FindFirstChildOfClass("Humanoid")
 			local camera = workspace.CurrentCamera
 			local active = stage == "EXTRACT" or stage == "PREPARE" or stage == "WAVE"
-			local target,goal,index,rescue,field
+			local target,goal,index,rescue,field,notice,energized,gatePoint
 			local now = workspace:GetServerTimeNow()
 			if active and root and hum and hum.Health>0 and player:GetAttribute("IYSurvivalMember")==true
 				and not character:GetAttribute("IYSurvivalDowned") and camera then
@@ -152,21 +154,48 @@ return function(parent,player)
 				field=goal=="FIELD_AID" and fieldAid or goal=="FIELD_ARMOR" and fieldArmor
 				target=goal=="RESCUE" and rescue.target or goal=="RELAY" and relay
 					or (field and field.target) or (goal and STATIONS[goal] and part(STATIONS[goal]))
+				energized=GridView.decode(workspace:GetAttribute("TZGridPulse"),mask,now)
+				if energized then
+					local open=GridView.powered(mask,workspace:GetAttribute("IYSurvivalGatePresent"),
+						workspace:GetAttribute("IYSurvivalGateOpen"))
+					local routeable=false
+					if not goal and open then
+						local gate=Vector3.new(GateLayout.X,root.Position.Y,GateLayout.Z)
+						local delta=gate-root.Position
+						local ray=sightParams(workspace:FindFirstChild("NeonStrikeArena"))
+						-- Never draw a straight arrow through a wall or from the catwalk.
+						if ray and root.Position.Y>=0 and root.Position.Y<=5 and delta.Magnitude>4
+							and delta.Magnitude<36 and not blocked(root.Position,delta,ray) then
+							gatePoint=gate
+							routeable=true
+						end
+					end
+					notice=GridView.notice(goal,energized,mask,open,routeable)
+				end
 				if goal=="EXTRACT" and target and workspace:GetAttribute("IYSurvivalEvacArmed")==true then
 					local delta=root.Position-target.Position
 					if Plan.evacuationContains(delta.X,delta.Y,delta.Z) then target=nil end
 				end
 			end
-			card.Visible = target ~= nil
-			if target and goal then
-				local delta = target.Position - root.Position
+			local point=target and target.Position or gatePoint
+			card.Visible=point~=nil or notice=="OPEN" or notice=="GRID"
+			arrow.Visible=point~=nil
+			caption.Position=UDim2.fromOffset(point and 33 or 9,0)
+			caption.Size=UDim2.new(1,point and -36 or -18,1,0)
+			if not point and notice then
+				local title=notice=="OPEN" and (fr and "PASSAGE NORD OUVERT" or "NORTH GATE OPEN")
+					or (fr and "RÉSEAU ACTIF" or "GRID ONLINE")
+				caption.Text=title..(fr and "\nSoins %d · Armure %d" or "\nAid %d · Armor %d")
+					:format(Plan.supplyPrice("AID",3),Plan.supplyPrice("ARMOR",3))
+			elseif point then
+				local delta = point - root.Position
 				local cameraRight = camera.CFrame.RightVector
 				local right = cameraRight.X*delta.X+cameraRight.Z*delta.Z
 				local forward = cameraRight.Z*delta.X-cameraRight.X*delta.Z
 				local sector,degrees = Plan.routeSector(right,forward)
 				local studs = math.floor(delta.Magnitude+.5)
 				arrow.Rotation = degrees
-				local name = labels[goal]
+				local name = gatePoint and (fr and "Passage nord ouvert" or "North gate open") or labels[goal]
 				if goal == "RELAY" then name ..= index == 1 and " A" or " B" end
 				local direction = studs < 4 and (fr and "ici" or "here") or sectors[sector]
 				if math.abs(delta.Y)>=7 then
@@ -180,6 +209,10 @@ return function(parent,player)
 					end
 					caption.Text=(fr and "Relever %s · %ds\n%s · %d st" or "Revive %s · %ds\n%s · %d st")
 						:format(shortName(rescue.name),math.ceil(rescue.expires-now),direction,studs)
+				elseif notice=="HANDOFF" then
+					local code=energized==1 and "A" or "B"
+					caption.Text=(fr and "Relais %s rétabli · %s\n%s · %d st" or "Relay %s online · %s\n%s · %d st")
+						:format(code,name,direction,studs)
 				elseif field then
 					caption.Text=("%s · %ds\n%s · %d st"):format(name,math.ceil(field.expires-now),direction,studs)
 				else

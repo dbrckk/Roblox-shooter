@@ -7,6 +7,7 @@ local Plan = require(Shared.SurvivalPlan)
 local StudioScenario = require(Shared.SurvivalStudioScenario)
 local StayVote = require(Shared.SurvivalStayVote)
 local EvacView = require(Shared.SurvivalEvacView)
+local GridView = require(Shared.SurvivalGridView)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Modules = require(Shared.SurvivalModules)
 local ModuleService = require(script.Parent.SurvivalModuleService)
@@ -604,6 +605,7 @@ local function createRelays()
 				relayMask = nextMask
 				RunStats.note(player,"relays")
 				refreshPower()
+				workspace:SetAttribute("TZGridPulse",GridView.encode(index,relayMask,workspace:GetServerTimeNow()))
 			end
 		end)
 		relay.Parent = workspace
@@ -856,6 +858,7 @@ function Service.start()
 						continue
 					end
 					relayMask = 0
+					workspace:SetAttribute("TZGridPulse",nil)
 					refreshPower()
 					if not deployFirstWave(preset and preset.minimum) then
 						-- Character loading is not a loss or a record event.

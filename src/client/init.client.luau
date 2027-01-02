@@ -2229,6 +2229,7 @@ if SurvivalPlan.ENABLED then
     require(script:WaitForChild("SurvivalEnemyAnimation"))()
     require(script:WaitForChild("SurvivalRescuePresentation"))(gui,player)
     require(script:WaitForChild("SurvivalEvacPresentation"))(gui,player)
+    require(script:WaitForChild("SurvivalGridPresentation"))(gui,player)
     require(script:WaitForChild("SurvivalAudio"))(player)
     require(script:WaitForChild("SurvivalRouteGuide"))(gui,player)
     require(script:WaitForChild("SurvivalLighting"))()

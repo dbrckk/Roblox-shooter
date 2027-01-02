@@ -120,3 +120,10 @@ Comparer un avatar qui attend de l’aide et un avatar qui tend les bras pour re
 Vérifier quatre états distincts dans le scénario `EXTRACTION` : **balise à activer**, **balise armée** avec compteur, **restez dans le cercle** avec anneau en progression, puis **départ confirmé**. L’anneau ne se ferme qu’après la confirmation du serveur ; en mouvement réduit, l’état reste lisible sans animation progressive. Les segments sont purement visuels et ne changent pas le rayon de 9 studs, la hauteur permise ni le maintien de 2,5 s.
 
 À deux, armer et laisser un équipier dehors : le HUD nomme la personne attendue. La faire entrer puis sortir avant la fin : l’anneau revient au regroupement, sans confirmation. Entrer à nouveau, attendre le départ, puis comparer les résultats individuels au groupe présent à l’instant validé. Refaire en choisissant **Rester** ou en laissant expirer la fenêtre : aucun signal de départ ni crédit d’extraction. Confirmer l’absence de repère résiduel à la manche suivante.
+
+
+### Relais et passage nord
+
+Dans `ASSAULT`, rétablir les relais dans les deux ordres. Au premier, vérifier la confirmation **Relais A/B rétabli** et la direction du relais restant quand aucun soin ou secours n’est prioritaire. Au second, le résumé annonce le passage nord s’il est réellement ouvert, sinon seulement le réseau rétabli et les nouveaux prix. La flèche de porte ne doit pas viser au travers d’un mur, depuis la passerelle ou trop loin.
+
+Regarder les deux bords du seuil : les balises au sol s’allument depuis la porte en s’éloignant, ou d’un seul coup avec Mouvement réduit. Elles ne s’affichent que sur un sol proche du niveau du quai. Les traverser librement des deux côtés. Relancer avec un joueur dans la baie : le signal au sol doit s’éteindre même si la fermeture physique attend que le seuil soit libre. Vérifier également l’absence de signal sur une carte sans passage compatible.
