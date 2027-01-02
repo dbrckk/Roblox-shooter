@@ -32,6 +32,7 @@ local Rig = require(script.Parent.SurvivalRig)
 local CrewArt = require(script.Parent.SurvivalCrewArt)
 local Wayfinding = require(script.Parent.SurvivalWayfinding)
 local ObjectiveArt = require(script.Parent.SurvivalObjectiveArt)
+local RelayLandmark = require(script.Parent.SurvivalRelayLandmark)
 local Rescue = require(script.Parent.SurvivalRescue)
 local Records = require(script.Parent.SurvivalRecords)
 local Service = {}
@@ -546,6 +547,7 @@ local function refreshPower()
 		relay.prompt.Enabled = not lit
 		relay.lamp.Enabled = lit
 		if relay.setModel then relay.setModel(lit and "ARMED" or "LOCKED") end
+		relay.setLandmark(lit)
 		relay.lampPart.Color = lit and Color3.fromRGB(102,234,189) or Color3.fromRGB(233,135,58)
 		relay.label.Text = ("RELAIS %s / RELAY %s · %s"):format(
 			index == 1 and "A" or "B",index == 1 and "A" or "B",lit and "ON" or "OFF")
@@ -704,7 +706,7 @@ local function createRelays()
 		lamp.Color,lamp.Brightness,lamp.Range,lamp.Shadows = Color3.fromRGB(102,234,189),.6,14,false
 		lamp.Parent = lampPart
 		local tag = Instance.new("BillboardGui")
-		tag.StudsOffsetWorldSpace,tag.Size,tag.MaxDistance = Vector3.new(0,2.4,0),UDim2.fromOffset(168,25),75
+		tag.StudsOffsetWorldSpace,tag.Size,tag.MaxDistance = Vector3.new(0,2.4,0),UDim2.fromOffset(168,25),20
 		tag.Adornee,tag.Parent = relay,relay
 		local label = Instance.new("TextLabel")
 		label.Size,label.BackgroundTransparency,label.TextColor3 = UDim2.fromScale(1,1),.2,Color3.fromRGB(244,235,214)
@@ -717,7 +719,8 @@ local function createRelays()
 		local setModel=ObjectiveArt.mount("RELAY",relay,CFrame.new(pos-Vector3.new(0,relay.Size.Y/2,0)))
 		relay:SetAttribute("TZVisualState",setModel and "MOUNTED" or "NATIVE_FALLBACK")
 		if setModel then relay.Transparency,relay.CastShadow,lampPart.Transparency=1,false,1 end
-		relays[index] = {prompt=prompt,lamp=lamp,lampPart=lampPart,label=label,setModel=setModel}
+		local setLandmark=RelayLandmark.mount(relay,index)
+		relays[index] = {prompt=prompt,lamp=lamp,lampPart=lampPart,label=label,setModel=setModel,setLandmark=setLandmark}
 		prompt.Triggered:Connect(function(player)
 			if not validInteraction(player,relay) then return end
 			local nextMask = Plan.activateRelay(relayMask,index)

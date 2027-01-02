@@ -196,3 +196,16 @@ Partir du point de ralliement : les chevrons bleus « 03 » longent les deux cô
 
 
 **Peaux Blender des traverses** : importer les quatre modèles `CROSSING_…` du kit. La traverse fret reçoit la paire Ouest cuivrée et la traverse relais la paire Est bleutée. Omettre l’insert volontairement dans un exemplaire : son habillage natif doit rester visible, sans partie importée isolée. Avec les deux pièces, contrôler l’alignement des jambages et que ni la largeur (10 studs) ni la hauteur (8,2 studs) ne sont réduites. Les panneaux et les trois volumes physiques natifs restent en place. Aucun envoi vers Roblox ni rendu Studio validé par le contrôle des GLB.
+
+### Repères des relais A et B
+
+- Depuis chaque approche au sol, vérifier que les couronnes à quatre faces
+  indiquent la lettre et l’état du relais, sans texte visible à travers le hall.
+  A porte une barre cuivrée ; B deux barres bleues. Le texte d’état reste
+  distinct des couleurs d’identité.
+- Activer B avant A : seul B doit afficher « ACTIF / ONLINE ». Activer A,
+  puis relancer : à la réinitialisation réelle des relais, les deux repères
+  doivent revenir à « À RÉTABLIR / OFF ».
+- Avec et sans les GLB d’objectifs, vérifier la silhouette, le prompt tactile
+  à courte portée et la lisibilité à la distance d’approche. La couronne
+  native ne crée ni collision, ni lumière supplémentaire, ni déclencheur.

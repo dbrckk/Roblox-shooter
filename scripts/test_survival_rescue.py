@@ -2207,6 +2207,76 @@ do
 end
 print("PASS: live yard mover bounds queries, keeps its turn, rechecks new obstructions and ignores removed passages")
 '''
+relay_art=(root / "src/server/SurvivalRelayLandmark.luau").read_text(encoding="utf-8")
+program += r'''
+do
+    local Muster=require("../src/shared/SurvivalMusterPlan")
+    local function raw(...) return {...} end
+    local vector
+    local mt={
+        __add=function(a,b) return vector(a.X+b.X,a.Y+b.Y,a.Z+b.Z) end,
+        __sub=function(a,b) return vector(a.X-b.X,a.Y-b.Y,a.Z-b.Z) end,
+    }
+    vector=function(x,y,z) return setmetatable({X=x,Y=y,Z=z},mt) end
+    local function enum() return setmetatable({}, {__index=function(_,k) return k end}) end
+    local Enum={NormalId=enum(),Font=enum(),Material=enum()}
+    local Color3,Vector2,Vector3,UDim2={fromRGB=raw},{new=raw},{new=vector},{fromOffset=raw}
+    local nodes={}
+    local Instance={new=function(class)
+        local n={class=class,SetAttribute=function(self,k,v) self[k]=v end}
+        nodes[#nodes+1]=n
+        return n
+    end}
+    local Art=(function()
+''' + relay_art + r'''
+    end)()
+    local Plan=require("../src/shared/SurvivalPlan")
+    local marks,states={},{ }
+    for i,point in ipairs(Muster.RELAYS) do
+        table.clear(nodes)
+        local relay={Position=vector(point.x,2,point.z),Size=vector(2.4,4,1.5)}
+        states[i]=Art.mount(relay,i)
+        assert(nodes[1].Parent==relay and states[i])
+        local signs,parts,ribbons={},0,0
+        marks[i]={}
+        for _,n in ipairs(nodes) do
+            if n.class=="Part" then
+                parts+=1
+                assert(n.Anchored and not n.CanCollide and not n.CanTouch and not n.CanQuery and not n.CastShadow)
+                assert(n.Position.Y-n.Size.Y/2>3.8 and n.Position.Y+n.Size.Y/2<8.5)
+                assert(math.abs(n.Position.X-point.x)+n.Size.X/2<1.6)
+                assert(math.abs(n.Position.Z-point.z)+n.Size.Z/2<1.6)
+            elseif n.class=="SurfaceGui" then
+                assert(not signs[n.Face] and not n.AlwaysOnTop and n.MaxDistance==95)
+                signs[n.Face]=true
+            elseif n.Text=="À RÉTABLIR / OFF" then
+                marks[i][#marks[i]+1]=n
+            elseif n.class=="Frame" and n.Size[1]==24 then
+                ribbons+=1
+            end
+        end
+        assert(signs.Front and signs.Back and signs.Left and signs.Right)
+        assert(parts==7 and #marks[i]==4 and ribbons==i*4)
+    end
+    local function applied(mask)
+        for i,state in ipairs(states) do state(mask==i or mask==3) end
+        for i,labels in ipairs(marks) do
+            for _,label in ipairs(labels) do
+                local powered=mask==i or mask==3
+                assert(label.Text==(powered and "ACTIF / ONLINE" or "À RÉTABLIR / OFF"))
+            end
+        end
+    end
+    for _,first in ipairs({1,2}) do
+        applied(0)
+        local mask=Plan.activateRelay(0,first)
+        applied(mask)
+        applied(Plan.activateRelay(mask,3-first))
+        applied(0)
+    end
+end
+print("PASS: relay landmarks are four-sided, passive, bounded and reflect both activation orders and resets")
+'''
 with tempfile.TemporaryDirectory(dir=root) as tmp:
     script = Path(tmp) / "rescue.luau"
     script.write_text(program, encoding="utf-8")
