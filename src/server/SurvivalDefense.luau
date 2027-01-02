@@ -174,7 +174,7 @@ local function shareActivation(player,center,team,code,untilTime)
 	end
 end
 
-local function buildSlot(group,zone,center,valid,team,armorCapacity,ray,bounds)
+local function buildSlot(group,zone,center,valid,team,armorCapacity,ray,bounds,note)
 	local accent=zone.support and SUPPORT or zone.lure and LURE or ICE
 	local title=zone.support and "BALISE D’ARMURE / ARMOR BEACON" or zone.lure and "LEURRE / LURE" or "CHAMP GIVRANT / FROST FIELD"
 	local assembly=Instance.new("Folder")
@@ -263,13 +263,17 @@ local function buildSlot(group,zone,center,valid,team,armorCapacity,ray,bounds)
 		end
 		local duration=Plan.duration(zone.lure,zone.support,powered)
 		if not Plan.activate(field,now,deadline,true,duration) then return end
+		if note then note(player,"defenses",1) end
 		if offers then
+			local armorShared=0
 			local gotArmor=false
 			for _,offer in ipairs(offers) do
 				offer.player:SetAttribute("IYSurvivalArmor",offer.after)
 				offer.player:SetAttribute(Plan.NOTICE_ATTRIBUTE,Plan.notice("ARMOR",receiptEnds,offer.gain))
 				gotArmor=gotArmor or offer.player==player
+				armorShared+=offer.gain
 			end
+			if note then note(player,"beaconArmor",armorShared) end
 			if not gotArmor then
 				player:SetAttribute(Plan.NOTICE_ATTRIBUTE,Plan.notice("TEAM",receiptEnds,#offers))
 			end
@@ -284,7 +288,7 @@ local function buildSlot(group,zone,center,valid,team,armorCapacity,ray,bounds)
 	end)
 end
 
-function Defense.build(arena,valid,team,armorCapacity)
+function Defense.build(arena,valid,team,armorCapacity,note)
 	if not arena then return {} end
 	local group=Instance.new("Folder")
 	group.Name="TERMINAL ZÉRO / frost defenses"
@@ -303,7 +307,7 @@ function Defense.build(arena,valid,team,armorCapacity)
 			if floorAt(center,ray)
 				and #workspace:GetPartBoundsInBox(CFrame.new(center+Vector3.new(0,3.55,0)),
 					Vector3.new(width,7,width),bounds)==0 then
-				buildSlot(group,zone,center,valid,team,armorCapacity,ray,bounds)
+				buildSlot(group,zone,center,valid,team,armorCapacity,ray,bounds,note)
 				break
 			end
 		end

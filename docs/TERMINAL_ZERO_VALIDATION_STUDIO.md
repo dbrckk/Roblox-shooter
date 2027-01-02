@@ -347,3 +347,11 @@ Le deuxième joueur, debout, au même niveau et à moins de 28 studs sans mur,
 voit le code du poste et le temps restant. Refaire de l’autre côté d’un mur
 ou depuis la passerelle : aucun signal. Les reçus personnels, les secours et
 la fin de vague doivent rester prioritaires.
+
+
+**Bilan des défenses** : terminer une manche avec et sans activation. La ligne
+personnelle compte les postes effectivement déclenchés par le joueur et le
+total d’armure réellement distribué lors de ses activations. Un échec, un
+doublon ou une balise sans bénéficiaire ne comptent pas. En petit format,
+vérifier que le conseil et le bouton de relance restent lisibles. Relancer et
+confirmer l’absence de report entre les manches.

@@ -75,6 +75,7 @@ return function(parent,player)
 	local modules = label(120,18,paper,12,false)
 	local recordLine = label(138,15,Color3.fromRGB(255,215,146),12,true)
 	local action = label(155,30,mint,13,false)
+	local defenseLine=label(119,17,mint,12,true)
 	local replay = Instance.new("TextButton")
 	replay.Name = "ReplayReady"
 	replay.Position,replay.Size = UDim2.fromOffset(10,188),UDim2.new(1,-20,0,46)
@@ -136,6 +137,15 @@ return function(parent,player)
 		local data = Summary.decode(player:GetAttribute(Summary.ATTRIBUTE))
 		frame.Visible = data~=nil and (stage=="DEFEAT" or stage=="EXTRACTED")
 		if not frame.Visible then return end
+		local defenseText=Summary.defenseLine(data,fr)
+		local compact=defenseText~=nil
+		defenseLine.Visible=compact
+		defenseLine.Text=defenseText or ""
+		modules.Position,modules.Size=UDim2.fromOffset(10,compact and 136 or 120),
+			UDim2.new(1,-20,0,compact and 14 or 18)
+		recordLine.Position,recordLine.Size=UDim2.fromOffset(10,compact and 150 or 138),UDim2.new(1,-20,0,compact and 13 or 15)
+		action.Position,action.Size=UDim2.fromOffset(10,compact and 163 or 155),
+			UDim2.new(1,-20,0,compact and 24 or 30)
 		local wave=workspace:GetAttribute("IYSurvivalWave")
 		local result=Debrief.decode(workspace:GetAttribute(Debrief.ATTRIBUTE))
 		if result and (result.wave~=wave or (stage=="EXTRACTED")~=(result.outcome=="EXTRACTED")) then result=nil end

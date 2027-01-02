@@ -1365,6 +1365,8 @@ do
     assert(kills==10 and cleared==2 and breakers==1 and phasers==1)
     RunStats.note(x,"downs")
     RunStats.note(x,"relays",1)
+    RunStats.note(x,"defenses",2)
+    RunStats.note(x,"beaconArmor",26)
     RunStats.note(y,"revives",2)
     d,r=RunStats.rescues()
     assert(d==1 and r==1,"one confirmation event; personal tally still has amount")
@@ -1374,6 +1376,11 @@ do
     local a=Summary.decode(x:GetAttribute(Summary.ATTRIBUTE))
     local b=Summary.decode(y:GetAttribute(Summary.ATTRIBUTE))
     assert(a.kills==10 and a.relays==1 and not a.extracted)
+    assert(a.defenses==2 and a.beaconArmor==26 and Summary.defenseLine(a,true)=="Défenses activées : 2 · +26 armure distribuée")
+    assert(b.defenses==0 and b.beaconArmor==0 and not Summary.defenseLine(b,true))
+    local legacy=Summary.decode("1,2,3,4,0,0,0,0")
+    assert(legacy.extracted and legacy.kills==2 and legacy.defenses==0 and legacy.beaconArmor==0)
+    assert(not Summary.decode("0,0,0,0,0,0,0,0,1"))
     assert(b.revives==2 and b.combos==1 and b.extracted and Summary.feature(b)=="combos")
     assert(spectator:GetAttribute(Summary.ATTRIBUTE)==nil)
     RunStats.reset(x)
@@ -2454,7 +2461,12 @@ do
     local player=holder.player
     local far=fighter(0,164,3,155)
     local team=function() return {holder,ally,distant,upstairs,far} end
-    local mounted=Defense.build({},function(p) return p==player end,team,60)
+    local totals={}
+    local function note(p,key,n)
+        assert(p==player)
+        totals[key]=(totals[key] or 0)+n
+    end
+    local mounted=Defense.build({},function(p) return p==player end,team,60,note)
     assert(#mounted==4 and mounted[1].code=="G-01" and mounted[1].x==-57 and mounted[1].z==96)
     assert(mounted[3].lure and mounted[3].code=="L-01")
     assert(mounted[1].assembly.TZDefenseState=="OFF")
@@ -2564,7 +2576,7 @@ do
     Defense.phase(true,100)
     local armor=prompts[4]
     armor.fire(player)
-    assert(armor.Enabled and #timers==4, "full or out-of-range squad does not spend the charge")
+    assert(armor.Enabled and #timers==4 and totals.defenses==4 and not totals.beaconArmor, "empty activation not credited")
     assert(Plan.readNotice(player.TZDefenseReceipt,now,true)=="AUCUN GAIN · CHARGE CONSERVÉE")
     assert(ally.player.TZDefenseReceipt==nil)
     holder.player.IYSurvivalArmor=52
@@ -2576,7 +2588,7 @@ do
     armor.fire({})
     assert(armor.Enabled and ally.player.IYSurvivalArmor==21)
     armor.fire(player); armor.fire(player)
-    assert(not armor.Enabled and #timers==5)
+    assert(not armor.Enabled and #timers==5 and totals.defenses==5 and totals.beaconArmor==26)
     assert(holder.player.IYSurvivalArmor==60 and ally.player.IYSurvivalArmor==39)
     assert(distant.player.IYSurvivalArmor==0 and upstairs.player.IYSurvivalArmor==0)
     assert(Plan.readNotice(player.TZDefenseReceipt,now,true)=="BALISE · +8 ARMURE")
