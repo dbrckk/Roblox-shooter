@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.SurvivalPlan)
 local Supply = require(Shared.SurvivalFieldSupply)
+local HelpView = require(Shared.SurvivalCrewRescueView)
 
 local FR = {EXTRACT="Extraction",RESCUE="Allié à relever",RELAY="Relais",AID="Soins",ARMOR="Armure",
 	FIELD_AID="Trousse gratuite",FIELD_ARMOR="Plaque gratuite"}
@@ -36,7 +37,9 @@ local function nearestTeammate(player,origin,human,now,ray)
 		local ch=other.Character
 		local root=ch and ch:FindFirstChild("HumanoidRootPart")
 		if other~=player and other:GetAttribute("IYSurvivalMember")==true and root and root:IsA("BasePart")
-			and ch:GetAttribute("IYSurvivalDowned")==true and type(deadline)=="number" and deadline>now then
+			and ch:GetAttribute("IYSurvivalDowned")==true and type(deadline)=="number" and deadline>now
+			and not (HelpView.active(now,ch:GetAttribute("TZRescueHelpUntil"))
+				and ch:GetAttribute("TZRescueHelper")~=player.UserId) then
 			local delta=root.Position-origin
 			local distance,remaining=delta.Magnitude,deadline-now
 			if Plan.rescueGuideScore(distance,remaining,human.WalkSpeed,false) then

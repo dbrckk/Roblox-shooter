@@ -3,11 +3,12 @@ local Players = game:GetService("Players")
 local Plan = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalPlan)
 local Modules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalModules)
 local RunStats = require(script.Parent.SurvivalRunStats)
+local HelpView = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").SurvivalCrewRescueView)
 local Rescue = {}
 Rescue.__index = Rescue
 
 function Rescue.new(isMember, hasStandingAlly)
-	return setmetatable({pending={}, rewarded={},isMember=isMember,hasStandingAlly=hasStandingAlly},Rescue)
+	return setmetatable({pending={}, rewarded={},assistByPlayer={},isMember=isMember,hasStandingAlly=hasStandingAlly},Rescue)
 end
 
 function Rescue:beginWave()
@@ -33,10 +34,25 @@ function Rescue:isDown(player)
 	return self.pending[player] ~= nil
 end
 
+local function clearHelp(self,e)
+	local help=e.help
+	if not help then return end
+	e.help=nil
+	if self.assistByPlayer[help.player]==e then
+		self.assistByPlayer[help.player]=nil
+		if help.character.Parent then help.character:SetAttribute("TZRescueWorkingUntil",nil) end
+	end
+	if e.character.Parent then
+		e.character:SetAttribute("TZRescueHelpUntil",nil)
+		e.character:SetAttribute("TZRescueHelper",nil)
+	end
+end
+
 function Rescue:resolve(player, outcome, shield)
 	local e = self.pending[player]
 	if not e then return end
 	self.pending[player] = nil
+	clearHelp(self,e)
 	e.prompt:Destroy()
 	if player.Parent == Players then player:SetAttribute("IYSurvivalDownUntil",nil) end
 	if e.character.Parent then
@@ -62,17 +78,6 @@ function Rescue:finish(revive)
 	for _, player in ipairs(players) do self:resolve(player,revive and "revive" or "expire") end
 end
 
-function Rescue:tick(now)
-	local due = {}
-	for player, e in pairs(self.pending) do
-		if player.Parent ~= Players or player.Character ~= e.character
-			or not e.root.Parent or e.humanoid.Health <= 0 or now >= e.deadline then
-			table.insert(due,player)
-		end
-	end
-	for _, player in ipairs(due) do self:resolve(player,"expire") end
-end
-
 local function canReach(rescuer, e)
 	local character = rescuer.Character
 	local hum = character and character:FindFirstChildOfClass("Humanoid")
@@ -88,6 +93,27 @@ local function canReach(rescuer, e)
 	ray.FilterDescendantsInstances = {character,e.character}
 	ray.RespectCanCollide, ray.IgnoreWater = true,true
 	return not workspace:Raycast(root.Position,offset,ray)
+end
+
+function Rescue:tick(now)
+	local due = {}
+	for player, e in pairs(self.pending) do
+		if player.Parent ~= Players or player.Character ~= e.character
+			or not e.root.Parent or e.humanoid.Health <= 0 or now >= e.deadline then
+			table.insert(due,player)
+		elseif e.help then
+			local h=e.help
+			if now>=h.untilTime or h.player.Parent~=Players or h.player.Character~=h.character
+				or self.pending[h.player] or not self.isMember(h.player)
+				or workspace:GetAttribute("NeonMatchPhase")~="LIVE" then
+				clearHelp(self,e)
+			elseif now>=h.checkAt then
+				h.checkAt=now+HelpView.RECHECK
+				if not canReach(h.player,e) then clearHelp(self,e) end
+			end
+		end
+	end
+	for _, player in ipairs(due) do self:resolve(player,"expire") end
 end
 
 function Rescue:hit(target, amount, now)
@@ -111,12 +137,34 @@ function Rescue:hit(target, amount, now)
 	prompt.MaxActivationDistance = Plan.RESCUE_REACH
 	prompt.HoldDuration = Plan.RESCUE_HOLD
 	prompt.RequiresLineOfSight = true
+	local priorHelp=self.assistByPlayer[player]
+	if priorHelp then clearHelp(self,priorHelp) end
 	local e = {character=char,humanoid=hum,root=root,prompt=prompt,deadline=now+Plan.BLEEDOUT,
 		wasAnchored=root.Anchored,wasAutoRotate=hum.AutoRotate}
 	self.pending[player] = e
 	hum.Health, hum.AutoRotate, root.Anchored = 1,false,true
 	char:SetAttribute("IYSurvivalDowned",true)
 	player:SetAttribute("IYSurvivalDownUntil",e.deadline)
+	-- This is only an acknowledgement of the hold for teammates. It
+	-- never awards a rescue and does not change Triggered validation.
+	prompt.PromptButtonHoldBegan:Connect(function(rescuer)
+		local clock=workspace:GetServerTimeNow()
+		if rescuer==player or self.pending[player]~=e or self.pending[rescuer] or e.help
+			or self.assistByPlayer[rescuer] or rescuer.Parent~=Players
+			or workspace:GetAttribute("NeonMatchPhase")~="LIVE" or e.deadline-clock<Plan.RESCUE_HOLD
+			or not self.isMember(rescuer) or not self.isMember(player) or player.Character~=char
+			or hum.Health<=0 or not canReach(rescuer,e) then return end
+		local untilTime=clock+Plan.RESCUE_HOLD+HelpView.NET_GRACE
+		local helper=rescuer.Character
+		e.help={player=rescuer,character=helper,untilTime=untilTime,checkAt=clock+HelpView.RECHECK}
+		self.assistByPlayer[rescuer]=e
+		helper:SetAttribute("TZRescueWorkingUntil",untilTime)
+		char:SetAttribute("TZRescueHelper",rescuer.UserId)
+		char:SetAttribute("TZRescueHelpUntil",untilTime)
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function(rescuer)
+		if self.pending[player]==e and e.help and e.help.player==rescuer then clearHelp(self,e) end
+	end)
 	prompt.Triggered:Connect(function(rescuer)
 		if rescuer == player or self.pending[player] ~= e or self.pending[rescuer]
 			or workspace:GetAttribute("NeonMatchPhase") ~= "LIVE"

@@ -6,6 +6,7 @@ local PRESETS = {
 	ASSAULT={wave=5,points=650,first="FROST",second="COIL"},
 	FRACTURE={wave=10,points=840,first="FROST",second="COIL"},
 	EXTRACTION={wave=5,points=0,extract=true},
+	RESCUE={wave=1,points=0,rescue=true},
 }
 
 function Scenario.select(studio,name,minimum)
@@ -13,7 +14,7 @@ function Scenario.select(studio,name,minimum)
 	local preset = PRESETS[name]
 	if not preset then return nil end
 	local result = table.clone(preset)
-	result.name,result.minimum = name,minimum==2 and 2 or 1
+	result.name,result.minimum = name,(preset.rescue or minimum==2) and 2 or 1
 	return result
 end
 

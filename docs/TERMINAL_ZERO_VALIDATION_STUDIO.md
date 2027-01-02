@@ -10,6 +10,7 @@ Utiliser une **copie locale** du dernier `IRON-YARD-Survie.rbxlx` généré par 
 
 | Valeur exacte | Point de départ | Contrôle à noter |
 |---|---|---|
+| `RESCUE` | Première vague, deux clients minimum | Le premier joueur est mis à terre à l’ouverture. Faire un maintien annulé, puis un secours complet ; avec un troisième client, vérifier que le guide cesse d’envoyer un renfort vers un secours déjà engagé. |
 | `MODULES` | Avant vague 2, 160 points | Trois cartes lisibles et choix personnel sans bloquer l’autre client ; passer ou attendre n’achète rien. |
 | `BUILD` | Avant vague 4, Cryogivre équipé, 420 points | Cryogivre ne peut pas être choisi deux fois. Ajouter Bobine puis faire deux impacts successifs sur le même infecté, en confirmant la synergie. |
 | `ASSAULT` | Avant vague 5, Cryogivre + Bobine, 650 points | Observer le Brise-quai, la zone avant impact, une esquive et une annulation par élimination. Activer ensuite les deux relais, vérifier remises et porte nord depuis les deux côtés. |
@@ -106,3 +107,10 @@ Dans le scénario `FRACTURE`, le modèle importé `TZ-PHASER-STUDIO.glb` doit ê
 ### Démarches et télégraphes animés
 
 Comparer Marcheur, Sprinteur et Cogneur dans une vraie vague : identifier la jambe traînante, les grandes foulées et le pas court avec les coudes écartés. Observer de profil, puis avec la couleur du décor dominante ; identifier la silhouette avant le contact. Vérifier la transition marche → arrêt → attaque ainsi que la posture en mode Mouvement réduit. En scénario `FRACTURE`, vérifier le geste asymétrique du Déphaseur, distinct du coup de mêlée, qui tient jusqu’à la résolution du serveur, puis revient au repos. En scénario `ASSAULT`, distinguer la garde serrée, l’ouverture des deux bras maintenue jusqu’à l’onde, puis la retombée. Vérifier la lisibilité de l’ouverture depuis l’avant et de trois quarts, sans audio. En mouvement réduit, le Brise-quai montre immédiatement la pose ouverte. En mouvement réduit, la démarche s’efface mais la pose d’avertissement reste visible. Aucun mouvement de caméra, chevauchement de combat autoritaire ni changement dans le délai de frappe.
+
+
+### Gestes et suivi des secours
+
+Le marqueur proche alterne **À TERRE** (temps restant) et **SECOURS EN COURS** (barre pendant le maintien accepté). Vérifier que le maintien annulé remet immédiatement le secours à disposition, sans crédit ni soins. Répéter en s’éloignant, derrière un obstacle, puis à l’expiration. Le guide de l’escouade n’envoie pas un deuxième joueur sur un secours déjà engagé.
+
+Comparer un avatar qui attend de l’aide et un avatar qui tend les bras pour relever. Ces gestes des équipiers utilisent seulement la nuque et les épaules côté client ; ils ne changent ni la caméra du joueur concerné ni sa position. En mouvement réduit, le texte reste visible, la barre animée est masquée et les gestes passent directement à leur pose. Tester les rigs R6 et R15, la sortie du champ et le retour, puis la relance de manche. Le scénario local ne modifie aucun record et n’est jamais actif dans une partie publique.

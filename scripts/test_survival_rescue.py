@@ -13,6 +13,7 @@ program = r'''
 local Plan = require("../src/shared/SurvivalPlan")
 
 local Supply=require("../src/shared/SurvivalFieldSupply")
+local HelpView=require("../src/shared/SurvivalCrewRescueView")
 local Pose=require("../src/shared/SurvivalPosePlan")
 do
     local W=math.pi/2
@@ -110,11 +111,15 @@ local Instance = {new=function()
     local prompt = {dead=false}
     function prompt:Destroy() self.dead=true end
     prompt.Triggered={Connect=function(_,callback) prompt.fire=callback end}
+    prompt.PromptButtonHoldBegan={Connect=function(_,callback) prompt.hold=callback end}
+    prompt.PromptButtonHoldEnded={Connect=function(_,callback) prompt.stop=callback end}
     return prompt
 end}
+local nextId=0
 local function operator(x)
+    nextId+=1
     local attrs={}
-    local p={Parent=Players,DisplayName="Operator"}
+    local p={Parent=Players,DisplayName="Operator",UserId=nextId}
     function p:SetAttribute(k,v) attrs[k]=v end
     function p:GetAttribute(k) return attrs[k] end
     local h={Health=100,MaxHealth=100,AutoRotate=true,Parent=true}
@@ -124,6 +129,7 @@ local function operator(x)
     function c:FindFirstChildOfClass(k) if k=="Humanoid" then return h end end
     function c:FindFirstChild(k) if k=="HumanoidRootPart" then return r end end
     function c:SetAttribute(k,v) attrs[k]=v end
+    function c:GetAttribute(k) return attrs[k] end
     p.Character=c
     return p,{player=p,character=c,root=r,humanoid=h}
 end
@@ -287,6 +293,56 @@ t.humanoid.Health=100;r:hit(t,100,now);r:finish(true);assert(t.humanoid.Health==
 r:hit(t,100,now);r:finish(false);assert(t.humanoid.Health==0 and not r:isDown(a))
 t.humanoid.Health=100;allow=false;r:hit(t,100,now);assert(t.humanoid.Health==0 and not r:isDown(a))
 print("PASS: coop rescue enforces team, distance, line of sight, expiry, wave cleanup, and solo defeat")
+do
+    now=200
+    local down,target=operator(0)
+    local medic,helper=operator(5)
+    local extra,other=operator(6)
+    local spectator=operator(2)
+    local team={[down]=true,[medic]=true,[extra]=true}
+    local rescue=Rescue.new(function(player) return team[player]==true end,function() return true end)
+    rescue:hit(target,100,now)
+    local downPrompt=rescue.pending[down].prompt
+    downPrompt.hold(spectator); downPrompt.hold(down)
+    assert(not target.character:GetAttribute("TZRescueHelpUntil"))
+    blocked=true
+    downPrompt.hold(medic)
+    assert(not target.character:GetAttribute("TZRescueHelpUntil"))
+    blocked=false
+    downPrompt.hold(medic)
+    local deadline=target.character:GetAttribute("TZRescueHelpUntil")
+    assert(target.character:GetAttribute("TZRescueHelper")==medic.UserId)
+    assert(helper.character:GetAttribute("TZRescueWorkingUntil")==deadline)
+    assert(HelpView.active(now,deadline) and HelpView.progress(now+.6,deadline,1.2)>.49)
+    assert(HelpView.progress(deadline-.01,deadline,1.2)<1)
+    assert(target.humanoid.Health==1 and not medic:GetAttribute("IYSurvivalPoints"))
+    downPrompt.hold(extra); downPrompt.stop(extra)
+    assert(target.character:GetAttribute("TZRescueHelper")==medic.UserId)
+    downPrompt.stop(medic)
+    assert(not target.character:GetAttribute("TZRescueHelpUntil") and not helper.character:GetAttribute("TZRescueWorkingUntil"))
+    downPrompt.hold(extra)
+    other.root.Position=pos(12)
+    now+=.2
+    rescue:tick(now)
+    assert(not target.character:GetAttribute("TZRescueHelpUntil") and not other.character:GetAttribute("TZRescueWorkingUntil"))
+    downPrompt.hold(medic)
+    rescue:hit(helper,100,now)
+    assert(not target.character:GetAttribute("TZRescueHelpUntil") and not helper.character:GetAttribute("TZRescueWorkingUntil"))
+    other.root.Position=pos(6)
+    downPrompt.hold(extra)
+    now+=1.46
+    rescue:tick(now)
+    assert(not target.character:GetAttribute("TZRescueHelpUntil") and target.humanoid.Health==1)
+    downPrompt.hold(extra)
+    downPrompt.fire(extra)
+    assert(not target.character:GetAttribute("TZRescueHelpUntil")
+        and not other.character:GetAttribute("TZRescueWorkingUntil") and target.humanoid.Health==45)
+    assert(extra:GetAttribute("IYSurvivalPoints")==75)
+    assert(HelpView.pose(false,false,false)==nil)
+    assert(HelpView.pose(true,true,false)<HelpView.pose(true,false,false))
+    assert(not HelpView.active(now,nil) and not HelpView.active(now,now+20))
+end
+print("PASS: teammate hold indicators are accurate, bounded and do not award rescue")
 '''
 drop_source=(root / "src/server/SurvivalFieldDrops.luau").read_text(encoding="utf-8")
 drop_body=drop_source[drop_source.index("local Drops={}"):].removesuffix("return Drops\n")
@@ -1075,7 +1131,7 @@ print("PASS: solo replay, group consent, timeout, departure, stale and spectator
 program += r'''
 do
     local Scenario=require("../src/shared/SurvivalStudioScenario")
-    local expected={MODULES=2,BUILD=4,ASSAULT=5,FRACTURE=10,EXTRACTION=5}
+    local expected={MODULES=2,BUILD=4,ASSAULT=5,FRACTURE=10,EXTRACTION=5,RESCUE=1}
     for name,wave in pairs(expected) do
         assert(Scenario.select(false,name,2)==nil and Scenario.select(nil,name,2)==nil)
         local scenario=Scenario.select(true,name,2)
@@ -1089,6 +1145,7 @@ do
     end
     assert(not Scenario.select(true,"LIVE",1) and not Scenario.select(true,{},1))
     assert(Scenario.select(true,"EXTRACTION",99).minimum==1)
+    assert(Scenario.select(true,"RESCUE",1).minimum==2 and Scenario.select(true,"RESCUE",1).rescue)
     assert(Scenario.select(true,"ASSAULT",1).extract==nil)
     assert(Scenario.select(true,"EXTRACTION",1).extract==true)
 end

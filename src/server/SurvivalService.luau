@@ -375,6 +375,16 @@ local function runWave(wave, spec)
 	workspace:SetAttribute("IYPhaseWarningUntil",nil)
 	local deadline = workspace:GetServerTimeNow()+Plan.TIME_LIMIT
 	status("LIVE","WAVE",wave,spec.enemies,deadline)
+	-- Offline Studio acceptance fixture only, once at the start of the run.
+	if scenarioRun and scenarioRun.rescue and not scenarioRun.rescueSeeded and RunService:IsStudio() then
+		local team=living()
+		if #team>=2 then
+			scenarioRun.rescueSeeded=true
+			table.sort(team,function(a,b) return a.player.UserId<b.player.UserId end)
+			local target=team[1]
+			rescue:hit(target,target.humanoid.MaxHealth*2,workspace:GetServerTimeNow())
+		end
+	end
 	while true do
 		local now = workspace:GetServerTimeNow()
 		rescue:tick(now)
