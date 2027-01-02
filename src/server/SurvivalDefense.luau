@@ -22,6 +22,48 @@ local function piece(group,name,size,cf,tint)
 	p.Parent=group
 	return p
 end
+-- Short approaches, not a promise of a navigation route across the map.
+local APPROACHES={{0,1},{0,-1},{1,0},{-1,0}}
+local function floorAt(point,ray)
+	local hit=workspace:Raycast(point+Vector3.new(0,1,0),Vector3.new(0,-2,0),ray)
+	return hit and hit.Instance.Name=="TERMINAL / floor" and math.abs(hit.Position.Y)<.03
+end
+local function approachClear(center,out,side,ray,bounds)
+	local mid=center+out*8.9+Vector3.new(0,2.4,0)
+	if #workspace:GetPartBoundsInBox(CFrame.lookAt(mid,mid-out),Vector3.new(3.6,4.7,18.2),bounds)>0 then
+		return false
+	end
+	for _,depth in ipairs({4,12,17}) do
+		for _,width in ipairs({-1.6,1.6}) do
+			if not floorAt(center+out*depth+side*width,ray) then return false end
+		end
+	end
+	return true
+end
+local function markApproaches(assembly,center,ray,bounds)
+	local marks,count={},0
+	for _,axis in ipairs(APPROACHES) do
+		local out=Vector3.new(axis[1],0,axis[2])
+		local side=Vector3.new(-axis[2],0,axis[1])
+		if approachClear(center,out,side,ray,bounds) then
+			for _,depth in ipairs({12.5,16.3}) do
+				local tip=center+out*depth+Vector3.new(0,.067,0)
+				for _,sign in ipairs({-1,1}) do
+					local tail=tip+out*1.03+side*sign*.85
+					local mark=piece(assembly,"Defense approach chevron",Vector3.new(.23,.018,1.33),
+						CFrame.lookAt((tip+tail)*.5,tip),IDLE)
+					mark.Material=Enum.Material.SmoothPlastic
+					marks[#marks+1]=mark
+				end
+			end
+			count+=1
+			if count==2 then break end
+		end
+	end
+	assembly:SetAttribute("TZDefenseApproaches",count)
+	return marks
+end
+
 local function display(slot,state,refresh)
 	local duration=Plan.duration(slot.lure,slot.support,powered)
 	if slot.visible==state and not refresh then return end
@@ -35,6 +77,9 @@ local function display(slot,state,refresh)
 	for _,mark in ipairs(slot.ring) do
 		mark.Color=state=="ACTIVE" and slot.accent or state=="READY" and WHITE or IDLE
 		mark.Material=state=="ACTIVE" and Enum.Material.Neon or Enum.Material.Metal
+	end
+	for _,mark in ipairs(slot.approaches) do
+		mark.Color=(state=="ACTIVE" or state=="READY") and slot.accent or IDLE
 	end
 	for _,lens in ipairs(slot.lenses) do
 		lens.Color=(state=="ACTIVE" or state=="READY") and slot.accent or IDLE
@@ -113,7 +158,7 @@ local function armorOffers(center,team,capacity)
 	return offers
 end
 
-local function buildSlot(group,zone,center,valid,team,armorCapacity)
+local function buildSlot(group,zone,center,valid,team,armorCapacity,ray,bounds)
 	local accent=zone.support and SUPPORT or zone.lure and LURE or ICE
 	local title=zone.support and "BALISE D’ARMURE / ARMOR BEACON" or zone.lure and "LEURRE / LURE" or "CHAMP GIVRANT / FROST FIELD"
 	local assembly=Instance.new("Folder")
@@ -178,7 +223,8 @@ local function buildSlot(group,zone,center,valid,team,armorCapacity)
 		or zone.lure and "Détourner / Distract" or "Ralentir / Slow"
 	prompt.MaxActivationDistance,prompt.HoldDuration,prompt.RequiresLineOfSight=8,Plan.ACTIVATION,true
 	prompt.Parent=mast
-	local slot={center=center,field=Plan.new(),ring=ring,lenses=lenses,readout=readout,prompt=prompt,lure=zone.lure,assembly=assembly,code=zone.code,support=zone.support,accent=accent}
+	local approaches=markApproaches(assembly,center,ray,bounds)
+	local slot={approaches=approaches,center=center,field=Plan.new(),ring=ring,lenses=lenses,readout=readout,prompt=prompt,lure=zone.lure,assembly=assembly,code=zone.code,support=zone.support,accent=accent}
 	if not slot.support then
 		assembly:SetAttribute("TZDefenseDuration",Plan.duration(slot.lure,false,powered))
 	end
@@ -236,12 +282,11 @@ function Defense.build(arena,valid,team,armorCapacity)
 	for _,zone in ipairs(Plan.ZONES) do
 		for _,spot in ipairs(zone.spots) do
 			local center=Vector3.new(spot[1],0,spot[2])
-			local hit=workspace:Raycast(center+Vector3.new(0,1,0),Vector3.new(0,-2,0),ray)
 			local width=zone.support and Plan.SUPPORT_RADIUS*2 or zone.lure and 9 or Plan.RADIUS*2
-			if hit and hit.Instance.Name=="TERMINAL / floor" and math.abs(hit.Position.Y)<.03
+			if floorAt(center,ray)
 				and #workspace:GetPartBoundsInBox(CFrame.new(center+Vector3.new(0,3.55,0)),
 					Vector3.new(width,7,width),bounds)==0 then
-				buildSlot(group,zone,center,valid,team,armorCapacity)
+				buildSlot(group,zone,center,valid,team,armorCapacity,ray,bounds)
 				break
 			end
 		end

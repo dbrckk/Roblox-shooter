@@ -332,3 +332,11 @@ verticaux du givre, les deux caissons du leurre et les trois cartouches
 horizontales de l’armure. Les témoins doivent rester lisibles de dos et ne
 briller que pendant l’activation, sans flash. Le script de diagnostic ne doit
 signaler aucune nouvelle collision ou modification d’interaction.
+
+
+**Approches balisées** : chaque poste peut avoir jusqu’à deux approches
+courtes, indiquées par des chevrons au sol. Ils convergent vers le poste
+depuis le vrai emplacement retenu. Aucun chevron ne doit être posé sur
+une rampe, à un étage ou devant un obstacle entre le repère et le poste.
+Le diagnostic affiche leur nombre ; zéro est acceptable si aucun passage
+n’a l’espace requis. Confirmer le sens et la lecture sur mobile.

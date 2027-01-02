@@ -31,7 +31,8 @@ for _,station in ipairs(group:GetChildren()) do
 		local plinth=station:FindFirstChild("Defense plinth")
 		local prompt=station:FindFirstChild(expected[code],true)
 		local state=station:GetAttribute("TZDefenseState")
-		local item={code=code,state=state,duration=station:GetAttribute("TZDefenseDuration")}
+		local item={code=code,state=state,duration=station:GetAttribute("TZDefenseDuration"),
+			approaches=station:GetAttribute("TZDefenseApproaches")}
 		if plinth and plinth:IsA("BasePart") then
 			item.x,item.z=plinth.Position.X,plinth.Position.Z
 		else flag(code,"missing plinth") end

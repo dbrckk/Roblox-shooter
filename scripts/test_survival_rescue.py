@@ -2422,10 +2422,16 @@ do
     local RaycastParams,OverlapParams={new=function() return {} end},{new=function() return {} end}
     local obstruction
     local workspace={Raycast=function(_,from,direction)
-            if direction.Y==-2 then return {Position=vector(0,0,0),Instance={Name="TERMINAL / floor"}} end
+            if direction.Y==-2 then
+                local floor=from.Z==79 and math.abs(from.X+57)<2 and "RAMP" or "TERMINAL / floor"
+                return {Position=vector(0,0,0),Instance={Name=floor}}
+            end
             return obstruction and from.Y<=obstruction and {Instance={Name="barrier"}} or nil
         end,
-        GetPartBoundsInBox=function(_,c) return c.Position.X==-59 and {true} or {} end,
+        GetPartBoundsInBox=function(_,c)
+            local p=c.Position
+            return (p.X==-59 or p.X==-57 and math.abs(p.Z-104.9)<.001) and {true} or {}
+        end,
         GetServerTimeNow=function() return now end}
     local Signs={plate=function()
         local index=#labels+1; labels[index]=""
@@ -2450,7 +2456,7 @@ do
     assert(#mounted==4 and mounted[1].code=="G-01" and mounted[1].x==-57 and mounted[1].z==96)
     assert(mounted[3].lure and mounted[3].code=="L-01")
     assert(mounted[1].assembly.TZDefenseState=="OFF")
-    assert(#prompts==4 and #parts==98)
+    assert(#prompts==4 and #parts==130)
     assert(mounted[4].support and mounted[4].code=="S-01")
     assert(prompts[3].Name=="LureDefense" and not prompts[3].Enabled)
     assert(prompts[1].Parent.CFrame.Position.X==-57 and not prompts[1].Enabled)
@@ -2458,7 +2464,14 @@ do
     for _,p in ipairs(parts) do
         assert(p.Anchored and not p.CanCollide and not p.CanTouch and not p.CanQuery and not p.CastShadow)
         counts[p.Name]=(counts[p.Name] or 0)+1
-        if p.Name~="Defense perimeter" then
+        if p.Name=="Defense approach chevron" then
+            local code=p.Parent.Name:sub(1,4)
+            assert(p.Material==Enum.Material.SmoothPlastic)
+            if code=="G-01" then
+                assert(math.abs(p.CFrame.Position.X+57)>12 and math.abs(p.CFrame.Position.Z-96)<1,
+                    "do not mark a blocked or raised approach")
+            end
+        elseif p.Name~="Defense perimeter" then
             local code=p.Parent.Name:sub(1,4)
             local station
             for _,m in ipairs(mounted) do if m.code==code then station=m end end
@@ -2469,6 +2482,7 @@ do
             if p.Name=="Defense status lens" and code=="G-01" then firstLens[#firstLens+1]=p end
         end
     end
+    assert(counts["Defense approach chevron"]==32 and mounted[1].assembly.TZDefenseApproaches==2)
     assert(counts["Cryo upright"]==4 and counts["Lure resonator"]==2 and counts["Armor cartridge"]==3)
     assert(#firstLens==6 and firstLens[1].Material==Enum.Material.Metal)
     Defense.phase(true,40)
