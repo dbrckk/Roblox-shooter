@@ -690,6 +690,7 @@ local function createEvacuation()
 				evacPad.Transparency = .36
 				showEvacMarkers("ARMED")
 				workspace:SetAttribute("IYSurvivalEvacArmed",true)
+				workspace:SetAttribute("TZExtractArmedAt",workspace:GetServerTimeNow())
 				return
 			end
 		end

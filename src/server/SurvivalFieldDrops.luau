@@ -1,5 +1,6 @@
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Supply=require(Shared.SurvivalFieldSupply)
+local AudioPlan=require(Shared.SurvivalAudioPlan)
 local Plan=require(Shared.SurvivalPlan)
 local Stats=require(script.Parent.SurvivalRunStats)
 local Drops={}
@@ -135,7 +136,7 @@ function Drops.spawn(pos,kind,boss,now,living)
 			end
 			t.player:SetAttribute("TZSupplyKind",kind)
 			t.player:SetAttribute("TZSupplyAmount",math.round(g.amount*10)/10)
-			t.player:SetAttribute("TZSupplyUntil",at+2.6)
+			t.player:SetAttribute("TZSupplyUntil",at+AudioPlan.SUPPLY_NOTICE_SECONDS)
 		end
 		for i,item in ipairs(active) do
 			if item==entry then remove(i);break end

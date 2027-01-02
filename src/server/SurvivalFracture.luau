@@ -91,6 +91,7 @@ function Fracture.update(enemy,team,best,direct,now,rescue)
 	local deadline=now+Plan.FRACTURE_WINDUP
 	enemy.fracture={deadline=deadline,spots=spots}
 	enemy.model:SetAttribute("IYAttackWindupAt",now)
+	enemy.model:SetAttribute("TZBossCueAt",now)
 	enemy.model:SetAttribute("IYAttackWindupUntil",deadline)
 	workspace:SetAttribute("IYPhaseWarningUntil",deadline)
 	enemy.humanoid:MoveTo(enemy.root.Position)

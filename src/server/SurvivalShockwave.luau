@@ -60,6 +60,7 @@ function Shockwave.update(enemy, team, best, direct, now, rescue)
 	local deadline = now+Plan.SHOCK_WINDUP
 	enemy.shock = {origin=from,deadline=deadline,marker=mark(enemy,floor.Position)}
 	enemy.model:SetAttribute("IYAttackWindupAt",now)
+	enemy.model:SetAttribute("TZBossCueAt",now)
 	enemy.model:SetAttribute("IYAttackWindupUntil",deadline)
 	enemy.humanoid:MoveTo(enemy.root.Position)
 	return true

@@ -87,3 +87,9 @@ Tester avec deux joueurs : le bouton **Partager** bénéficie aux survivants à 
 Le guide n’affiche qu’un objectif à la fois. Une extraction en cours reste prioritaire. En combat, un secours encore faisable affiche le nom de l’allié, les secondes restantes et sa distance. Le guide indique si la cible est à un autre niveau ou derrière un obstacle ; il ne prétend pas calculer l’itinéraire.
 
 À défaut de secours, vérifier le repère des trousses et plaques gratuites lorsqu’elles sont utiles, proches, à peu près au même niveau et visibles. Il doit disparaître si la caisse expire, est partagée ou si le joueur n’en a plus besoin. Les stations payantes et les relais restent des solutions de repli. Essayer à deux, avec un allié en hauteur, puis avec deux alliés à terre et des échéances différentes. Vérifier la lisibilité sur un petit écran.
+
+### Signaux sonores
+
+Le Brise-quai produit un choc grave et le Déphaseur un son cristallin au début d’une capacité spéciale, localisés sur le boss. Un soin et une plaque reçus ont deux confirmations distinctes ; l’armement de la balise en a une troisième. Le jeu ne lit pas d’anciens signaux en entrant dans la portée ou en réactivant le son. Les sons utilisent le réglage **Effets**, les repères visuels et le HUD fonctionnent sans audio.
+
+Dans Studio, tester les deux scénarios de boss avec les effets à 0 %, puis au volume normal, à proximité et hors de portée. Vérifier que les attaques normales ne déclenchent pas le même avertissement. Partager une caisse à deux : seuls les joueurs ayant effectivement reçu le gain doivent entendre la confirmation.
