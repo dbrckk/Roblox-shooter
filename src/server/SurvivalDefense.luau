@@ -23,6 +23,7 @@ end
 local function display(slot,state)
 	if slot.visible==state then return end
 	slot.visible=state
+	slot.assembly:SetAttribute("TZDefenseState",state)
 	slot.prompt.Enabled=state=="READY"
 	slot.readout(state=="ACTIVE" and (slot.lure and "LEURRE ACTIF / LURE ACTIVE" or "GIVRE ACTIF / FROST ACTIVE")
 		or state=="READY" and "PRÊT · 1/VAGUE / READY · 1/WAVE"
@@ -112,7 +113,7 @@ local function buildSlot(group,zone,center,valid)
 	prompt.ActionText="Activer / Activate"
 	prompt.MaxActivationDistance,prompt.HoldDuration,prompt.RequiresLineOfSight=8,Plan.ACTIVATION,true
 	prompt.Parent=mast
-	local slot={center=center,field=Plan.new(),ring=ring,readout=readout,prompt=prompt,lure=zone.lure}
+	local slot={center=center,field=Plan.new(),ring=ring,readout=readout,prompt=prompt,lure=zone.lure,assembly=assembly,code=zone.code}
 	slots[#slots+1]=slot
 	display(slot,"OFF")
 	prompt.Triggered:Connect(function(player)
@@ -128,7 +129,7 @@ local function buildSlot(group,zone,center,valid)
 end
 
 function Defense.build(arena,valid)
-	if not arena then return end
+	if not arena then return {} end
 	local group=Instance.new("Folder")
 	group.Name="TERMINAL ZÉRO / frost defenses"
 	group.Parent=arena
@@ -153,11 +154,15 @@ function Defense.build(arena,valid)
 		end
 	end
 	local frost,lures=0,0
+	local mounted={}
 	for _,slot in ipairs(slots) do
 		if slot.lure then lures+=1 else frost+=1 end
+		mounted[#mounted+1]={code=slot.code,x=slot.center.X,z=slot.center.Z,
+			lure=slot.lure==true,assembly=slot.assembly}
 	end
 	group:SetAttribute("TZDefenseStations",frost)
 	group:SetAttribute("TZLureStations",lures)
+	return mounted
 end
 
 return Defense

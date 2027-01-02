@@ -260,3 +260,10 @@ jusqu’à la fin de la fenêtre.
 - En vague active, maintenir « Activer » près du socle. Le leurre gratuit ne peut servir qu'une fois par vague pour toute l'équipe. Il attire pendant 5 s les infectés ordinaires à moins de 16 studs, au même niveau et sans obstacle, puis ils reprennent la poursuite.
 - Vérifier qu'un muret bloque l'effet. Un boss ou un infecté dont l'attaque a déjà été annoncée ne doit pas changer de cible à cause du leurre. Aucun dégât, point ou élimination ne doit être attribué au dispositif.
 - Activer juste avant la fin d'une vague : l'effet doit cesser à la transition et la charge revenir au prochain assaut. Vérifier en solo, puis à deux joueurs activant le socle presque simultanément.
+
+
+**Défenses sur le plan de départ** : si une position préférée est occupée, le
+repère du plan doit suivre le socle de repli, pas les coordonnées du premier
+choix. Un poste non posé n'a ni repère ni ligne dans la légende. Vérifier la
+lecture de G-01/G-02/L-01 et de « prêt », « actif », « recharge » et « hors vague »
+dans le format mobile ; le panneau de raccourci continue de refléter la porte.

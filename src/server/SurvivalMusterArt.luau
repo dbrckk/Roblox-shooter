@@ -2,6 +2,8 @@ local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan=require(Shared.SurvivalMusterPlan)
 local Gate=require(Shared.SurvivalGatePlan)
 local Art={}
+local mountByBoard={}
+local DEFENSE_OFFSETS={["G-01"]={-52,-13},["G-02"]={44,-18},["L-01"]={-38,-21}}
 local colors={
 	INK=Color3.fromRGB(20,30,37), PANEL=Color3.fromRGB(28,43,51), WHITE=Color3.fromRGB(249,241,219),
 	HALL=Color3.fromRGB(125,200,225), DOCK=Color3.fromRGB(190,166,229),
@@ -98,12 +100,12 @@ function Art.board(physicalSign,title)
 		{"06  EXTRACTION / EXTRACTION",colors.EXIT},
 	}
 	for i,row in ipairs(rows) do
-		local ny=83+(i-1)*53
-		rect(g,878,ny+23,426,46,colors.PANEL)
-		rect(g,667,ny+23,5,46,row[2])
-		label(g,row[1],682,ny,411,46,row[2],19)
+		local ny=79+(i-1)*45
+		rect(g,878,ny+21,426,42,colors.PANEL)
+		rect(g,667,ny+21,5,42,row[2])
+		label(g,row[1],682,ny,411,42,row[2],19)
 	end
-	local gateText=label(g,"",675,410,421,58,colors.WHITE,18)
+	local gateText=label(g,"",675,354,421,45,colors.WHITE,18)
 	label(g,"PLAN SIMPLIFIÉ / SCHEMATIC",30,479,550,28,colors.HALL,16)
 	local function update()
 		local state=Plan.gateState(workspace:GetAttribute("IYSurvivalGatePresent")==true,
@@ -113,10 +115,48 @@ function Art.board(physicalSign,title)
 			or state=="CLOSED" and "RACCOURCI : 2 RELAIS / SHORTCUT: 2 RELAYS"
 			or "HALL PAR LES CÔTÉS / HALL VIA SIDE LANES"
 	end
+	local bindings={}
+	mountByBoard[physicalSign]=function(mounted)
+		if #mounted==0 or #bindings>0 then return end
+		label(g,"DÉFENSES GRATUITES · 1 FOIS/VAGUE / FREE · 1/WAVE",674,404,420,24,colors.WHITE,15)
+		for index,station in ipairs(mounted) do
+			local offset=DEFENSE_OFFSETS[station.code] or {0,-23}
+			local mx,my=Plan.toBoard(station.x,station.z)
+			local px,py=mx+offset[1],my+offset[2]
+			local tint=station.lure and colors.RELAY or colors.HALL
+			line(drawing,{mx,my},{px,py},tint,2)
+			local mark=rect(drawing,mx,my,11,11,tint,station.lure and 0 or 45)
+			rect(drawing,px,py,50,21,colors.INK)
+			label(drawing,station.code,px-21,py-10,46,20,tint,15)
+			local role=station.lure and "LEURRE / LURE" or "GIVRE / FROST"
+			local y=430+(index-1)*25
+			label(g,station.code.."   "..role,675,y,216,24,tint,16)
+			local stateText=label(g,"",893,y,197,24,colors.WHITE,15)
+			local function refresh()
+				local state=station.assembly:GetAttribute("TZDefenseState")
+				stateText.Text=state=="READY" and "PRÊT / READY"
+					or state=="ACTIVE" and "ACTIF / ACTIVE"
+					or state=="SPENT" and "RECHARGE / SPENT" or "HORS VAGUE / OFF"
+				mark.BackgroundColor3=(state=="ACTIVE" or state=="READY") and tint or colors.FREIGHT
+			end
+			table.insert(bindings,station.assembly:GetAttributeChangedSignal("TZDefenseState"):Connect(refresh))
+			refresh()
+		end
+	end
 	local a=workspace:GetAttributeChangedSignal("IYSurvivalGatePresent"):Connect(update)
 	local b=workspace:GetAttributeChangedSignal("IYSurvivalGateOpen"):Connect(update)
-	physicalSign.Destroying:Connect(function() a:Disconnect(); b:Disconnect() end)
+	physicalSign.Destroying:Connect(function()
+		a:Disconnect()
+		b:Disconnect()
+		for _,binding in ipairs(bindings) do binding:Disconnect() end
+		mountByBoard[physicalSign]=nil
+	end)
 	update()
+end
+
+function Art.defenses(physicalSign,mounted)
+	local mount=physicalSign and mountByBoard[physicalSign]
+	if mount then mount(mounted) end
 end
 
 function Art.forward(arena)

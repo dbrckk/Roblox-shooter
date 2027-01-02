@@ -2027,8 +2027,42 @@ do
     attrs.IYSurvivalGateOpen=true
     listeners.IYSurvivalGateOpen()
     assert(status.Text=="RACCOURCI OUVERT / SHORTCUT OPEN")
+    local base=#nodes
+    Art.defenses(plate,{})
+    assert(#nodes==base,"no phantom stations")
+    local state,refresh="OFF",nil
+    local assembly={
+        GetAttribute=function(_,key) assert(key=="TZDefenseState"); return state end,
+        GetAttributeChangedSignal=function(_,key)
+            assert(key=="TZDefenseState")
+            return {Connect=function(_,f)
+                refresh=f
+                return {Disconnect=function() disconnects+=1 end}
+            end}
+        end,
+    }
+    local mounted={{code="G-01",x=-57,z=96,lure=false,assembly=assembly}}
+    Art.defenses(plate,mounted)
+    local boardState,correctPin,phantom
+    local px,py=Plan.toBoard(-57,96)
+    for i=base+1,#nodes do
+        local n=nodes[i]
+        if n.Text=="HORS VAGUE / OFF" then boardState=n end
+        if n.Text=="L-01" or n.Text=="G-02" then phantom=true end
+        if n.class=="Frame" and n.Position[1]==px and n.Position[2]==py then correctPin=true end
+    end
+    assert(correctPin and boardState and not phantom)
+    local mountedCount=#nodes
+    Art.defenses(plate,mounted)
+    assert(#nodes==mountedCount,"duplicated defense markers")
+    state="READY"; refresh(); assert(boardState.Text=="PRÊT / READY")
+    state="ACTIVE"; refresh(); assert(boardState.Text=="ACTIF / ACTIVE")
+    state="SPENT"; refresh(); assert(boardState.Text=="RECHARGE / SPENT")
+    state="OFF"; refresh(); assert(boardState.Text=="HORS VAGUE / OFF")
     disposed()
-    assert(disconnects==2)
+    assert(disconnects==3)
+    Art.defenses(plate,mounted)
+    assert(#nodes==mountedCount,"destroyed board mounted again")
     local arena={}
     Art.forward(arena)
     for _,n in ipairs(nodes) do
@@ -2048,7 +2082,7 @@ do
         end
     end
 end
-print("PASS: muster diagram shares live objective coordinates, truthful gate label and non-physical forward sign")
+print("PASS: muster diagram shares live objective coordinates, truthful gate and live mounted defense markers")
 '''
 hall_src=(root / "src/server/SurvivalHallArt.luau").read_text(encoding="utf-8")
 hall_art=hall_src[hall_src.index("local Art={}"):].rstrip()
@@ -2395,7 +2429,10 @@ do
 ''' + defense_body + r'''
     end)()
     local player={}
-    Defense.build({},function(p) return p==player end)
+    local mounted=Defense.build({},function(p) return p==player end)
+    assert(#mounted==3 and mounted[1].code=="G-01" and mounted[1].x==-57 and mounted[1].z==96)
+    assert(mounted[3].lure and mounted[3].code=="L-01")
+    assert(mounted[1].assembly.TZDefenseState=="OFF")
     assert(#prompts==3 and #parts==43)
     assert(prompts[3].Name=="LureDefense" and not prompts[3].Enabled)
     assert(prompts[1].Parent.CFrame.Position.X==-57 and not prompts[1].Enabled)
@@ -2407,6 +2444,7 @@ do
     assert(prompts[1].Enabled and #timers==0)
     prompts[1].fire(player); prompts[1].fire(player)
     assert(not prompts[1].Enabled and prompts[2].Enabled and #timers==1)
+    assert(mounted[1].assembly.TZDefenseState=="ACTIVE" and mounted[2].assembly.TZDefenseState=="READY")
     local enemy={speed=10}
     local ice=vector(-57,3,96)
     assert(Defense.speed(enemy,ice,16.9,7.2)==6.2)
